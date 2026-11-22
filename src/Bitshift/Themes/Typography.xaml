@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <FontFamily x:Key="PlusJakartaSans">Segoe UI Variable Text, Segoe UI</FontFamily>
-    
+
     <!-- Windows 11 Native Segoe Fluent Icons (System Font with MDL2 fallback) -->
     <FontFamily x:Key="SegoeFluentIcons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
