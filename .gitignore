@@ -1,4 +1,4 @@
-# Node.js
+
 node_modules/
 build/
 dist/
@@ -8,7 +8,6 @@ coverage/
 .env*
 !.env.example
 
-# .NET / Visual Studio
 bin/
 obj/
 [Bb]in/
