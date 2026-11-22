@@ -1,35 +1,96 @@
-# BITSHIFT - Core Engine
+# BITSHIFT
 
-> Apresentando o **BITSHIFT**, com interface nativa ultra-responsiva e ferramentas avançadas de telemetria e otimização do Windows.
+> Aplicativo desktop nativo para Windows, desenvolvido em C# e WPF, com telemetria, ferramentas de otimização e interface em português brasileiro e inglês.
 
-**Author:** **Alyson** · [github.com/Alyson256](https://github.com/Alyson256) 
-**License:** MIT License | Licença MIT
+[🇧🇷 Português (Brasil)](./README.md) · [🇺🇸 English](./src/Bitshift/Services/documents/readmeENG.md)
 
-## General
+**Desenvolvimento:** [Alyson Araújo](https://github.com/Alyson256) · [Repositório](https://github.com/Alyson256/Vantege-OS)
 
-BITSHIFT não é apenas um script de limpeza. É um dashboard de telemetria de baixo nível e otimização cirúrgica com interface moderna, desenvolvido para monitorar hardware em tempo real (CPU, RAM, Latência DPC/ISR) e aplicar ajustes de alto desempenho sem overhead.
+## Sobre o projeto
 
-*Note: BITSHIFT is a native C#/.NET WPF application. The repository no longer includes the separate React/Vite preview frontend.*
+O BITSHIFT é um aplicativo WPF organizado com MVVM e injeção de dependências. A interface conversa com contratos de serviço; no modo de desenvolvimento, implementações mock permitem experimentar a UI sem executar scripts ou coletar dados reais do hardware.
 
-## Key Features
-- **Real-Time Telemetry:** Monitor usage, temperature, and power consumption.
-- **Latency Analysis:** Track DPC and ISR to ensure zero FPS drops in real-time tasks.
-- **One-Click Optimization:** Safely clean RAM cache and system junk.
-- **Native Modern UI/UX:** Clean, performance-focused desktop design built with XAML, featuring native Dark Mode support.
+O projeto está em desenvolvimento ativo. O código da aplicação está em um único projeto .NET; as abstrações de serviço não são, por enquanto, um backend ou uma biblioteca separados.
 
-## Project Status: Active Development
-**Current Phase:** Native UI/UX Implementation & Low-Level API Integration
+## Funcionalidades atuais
 
-The visual foundation and core engine have successfully migrated to a C#/.NET WPF architecture. Current focus is on expanding native system controls and refining the MVVM structure.
+- **Visão geral e especificações:** exibe métricas disponíveis de CPU, GPU, memória e disco, além de informações do hardware.
+- **PC Boost:** oferece ações de limpeza de memória e arquivos e seleção de perfis de energia.
+- **Customização:** reúne ajustes do sistema em categorias, incluindo rede, privacidade e interface.
+- **Configurações e Sobre:** incluem idioma, tema, bandeja do sistema e links do projeto.
+- **Interface localizada:** português brasileiro e inglês, com troca de idioma nas configurações.
 
-## Safe Debug Mode
+O modelo de telemetria atual não fornece temperatura nem latência DPC/ISR; portanto, o projeto não apresenta essas métricas como recursos disponíveis.
 
-Debug builds use mock services by default. Mock mode returns sample hardware data and simulates optimization, script, update, and UAC outcomes without executing system commands or reading hardware details. Settings, localization, Windows theme, and tray services remain real.
+## Tecnologias
 
-Set `BITSHIFT_MOCK_SCENARIO` to `normal`, `slow`, `empty`, `error`, or `uac-denied` to test UI states. `BITSHIFT_MOCK_DELAY_MS` overrides the mock delay (0–30000 ms), and `BITSHIFT_MOCK_UPDATE_AVAILABLE=true` simulates an available update. `BITSHIFT_USE_MOCK_SERVICES=true|false` overrides the Debug/Release default.
+- C# e .NET 10 para Windows
+- WPF, XAML e WPF-UI
+- MVVM com CommunityToolkit.Mvvm
+- Injeção de dependências com Microsoft.Extensions.DependencyInjection
+- WMI e APIs do Windows nas implementações reais dos serviços
 
-### Recent Updates (Native-WPF Branch):
-- **Safe Native Optimizations:** Implemented RAM cleaning (via `EmptyWorkingSet` P/Invoke) and Junk Files removal directly through safe Windows APIs, avoiding third-party driver dependencies or kernel risks.
-- **Real-Time Localization (i18n):** Added a dynamic language switching system (PT/EN) directly linked to the MVVM layer, updating the UI instantly without reloads.
-- **Low-Overhead Telemetry:** Integrated `WMI` for static hardware polling (run-once) and safe `P/Invoke` (e.g., `GlobalMemoryStatusEx`) for high-frequency metrics, guaranteeing near-zero DPC Latency generation by the app itself.
-- **Native MVVM Styling:** Uses XAML ResourceDictionaries to keep the visual system native while maximizing performance.
+## Requisitos
+
+- Windows 10 (build 19041 ou superior) ou Windows 11
+- .NET 10 SDK
+- Visual Studio 2022 com a carga de trabalho de desenvolvimento para desktop .NET, ou VS Code com o SDK instalado
+
+## Compilar e executar
+
+Execute os comandos na raiz do repositório, usando PowerShell:
+
+```powershell
+dotnet restore .\Bitshift.slnx
+dotnet build .\Bitshift.slnx --configuration Debug
+dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
+```
+
+Uma compilação Debug usa serviços mock por padrão. A configuração Release usa serviços reais por padrão; operações que aplicam ajustes podem alterar o Windows.
+
+## Modo mock
+
+Os mocks fornecem dados de exemplo e simulam telemetria, especificações, otimizações, ajustes, atualizações, saída de scripts e resultados de UAC. O mock de execução de scripts nunca executa comandos. Configurações, localização, tema do Windows, bandeja e diálogos WPF continuam reais.
+
+Defina as variáveis no PowerShell antes de iniciar o aplicativo:
+
+```powershell
+$env:BITSHIFT_MOCK_SCENARIO = "slow"
+$env:BITSHIFT_MOCK_DELAY_MS = "1000"
+$env:BITSHIFT_MOCK_UPDATE_AVAILABLE = "true"
+dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
+```
+
+| Variável | Valores | Uso |
+|---|---|---|
+| `BITSHIFT_USE_MOCK_SERVICES` | `true` ou `false` | Substitui o padrão (mock em Debug, real em Release). |
+| `BITSHIFT_MOCK_SCENARIO` | `normal`, `slow`, `empty`, `error`, `uac-denied` | Simula estados comuns da interface. |
+| `BITSHIFT_MOCK_DELAY_MS` | `0` a `30000` | Define o atraso simulado em milissegundos. |
+| `BITSHIFT_MOCK_UPDATE_AVAILABLE` | `true` ou `false` | Simula uma atualização disponível. |
+
+O cenário `slow` impõe pelo menos 2,5 segundos de atraso. Para evitar operações reais, mantenha `BITSHIFT_USE_MOCK_SERVICES=true` e execute em Debug.
+
+## Estrutura do projeto
+
+```text
+src/Bitshift/
+├── Models/                 # Dados e resultados usados pelos serviços e pela UI
+├── Services/
+│   ├── Abstractions/       # Contratos consumidos pelos ViewModels
+│   ├── Localization/       # Textos em português e inglês
+│   └── Mocks/              # Implementações simuladas para desenvolvimento
+├── Scripts/                # Scripts .BAT usados pelos serviços reais
+├── Themes/                 # Recursos e estilos XAML
+├── ViewModels/             # Estado e comandos da interface
+└── Views/                  # Telas WPF
+```
+
+O registro de dependências e a seleção entre mocks e serviços reais ficam em `src\Bitshift\App.xaml.cs`.
+
+## Idiomas da interface
+
+O código de idioma `pt` representa português brasileiro; `en` representa inglês. As traduções ficam em `src\Bitshift\Services\Localization\`. Ao adicionar um texto, inclua as duas traduções e registre as novas chaves na classe de traduções apropriada.
+
+## Uso responsável
+
+Os serviços reais e scripts podem consultar ou alterar configurações do Windows. Revise as ações antes de aplicá-las, mantenha cópias de segurança e conceda elevação pelo UAC somente quando necessário. Os mocks de Debug não executam os scripts.
