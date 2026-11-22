@@ -68,8 +68,6 @@ namespace Bitshift.ViewModels
         [ObservableProperty]
         private string openReleaseLabel = "Baixar no GitHub";
 
-        [ObservableProperty]
-        private string brandTaglineLabel = "seu sistema suas regras";
 
         [ObservableProperty]
         private string sidebarProfileLabel = "Perfil";
@@ -111,7 +109,7 @@ namespace Bitshift.ViewModels
         private string themeStatusLabel = "Escuro";
 
         [ObservableProperty]
-        private string currentVersion = "v2.1.0";
+        private string currentVersion = "v2.5.0";
 
         public MainViewModel(
             DashboardViewModel dashboardViewModel,
