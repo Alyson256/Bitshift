@@ -1,6 +1,4 @@
-
 *.log
-
 bin/
 obj/
 [Bb]in/
@@ -13,3 +11,6 @@ obj/
 bitshift_profiles.json
 publish/
 dist-release/
+.env
+.env.*
+!.env.example
