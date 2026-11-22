@@ -1,0 +1,56 @@
+import type { Win32HardwareSnapshot } from "../types/bitshift";
+
+export const EMPTY_SPEC_VALUE = "—";
+
+export const EMPTY_WIN32_SNAPSHOT: Win32HardwareSnapshot = {
+  connected: false,
+  timestamp: "",
+  cpu: {
+    model: EMPTY_SPEC_VALUE,
+    manufacturer: EMPTY_SPEC_VALUE,
+    architecture: EMPTY_SPEC_VALUE,
+    physicalCores: null,
+    logicalThreads: null,
+    baseClockGhz: null,
+    boostClockGhz: null,
+    cacheSummary: EMPTY_SPEC_VALUE,
+    socket: EMPTY_SPEC_VALUE,
+    virtualizationEnabled: null,
+    usagePercent: null,
+  },
+  gpu: {
+    model: EMPTY_SPEC_VALUE,
+    manufacturerInterface: EMPTY_SPEC_VALUE,
+    vramTotalGb: null,
+    vramUsedGb: null,
+    vramBusSummary: EMPTY_SPEC_VALUE,
+    baseClockMhz: null,
+    boostClockMhz: null,
+    driverVersion: EMPTY_SPEC_VALUE,
+    resolutionRefresh: EMPTY_SPEC_VALUE,
+    usagePercent: null,
+  },
+  ram: {
+    model: EMPTY_SPEC_VALUE,
+    totalGb: null,
+    usableGb: null,
+    usedGb: null,
+    freeGb: null,
+    usagePercent: null,
+    memoryBus: EMPTY_SPEC_VALUE,
+    configuredSpeed: EMPTY_SPEC_VALUE,
+    slotsUsed: null,
+    slotsTotal: null,
+    installedModules: EMPTY_SPEC_VALUE,
+    partNumber: EMPTY_SPEC_VALUE,
+  },
+  drives: [],
+  host: {
+    computerName: EMPTY_SPEC_VALUE,
+    osEdition: EMPTY_SPEC_VALUE,
+    bootMode: EMPTY_SPEC_VALUE,
+    motherboard: EMPTY_SPEC_VALUE,
+    biosVersion: EMPTY_SPEC_VALUE,
+    networkAdapter: EMPTY_SPEC_VALUE,
+  },
+};
