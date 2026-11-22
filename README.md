@@ -1,117 +1,181 @@
-# BITSHIFT
+<<<<<<< HEAD
+<div align="center">
 
-> Aplicativo desktop nativo para Windows, desenvolvido em C# e WPF, com telemetria, ferramentas de otimização e interface em português brasileiro e inglês.
+# windows-optimizer( new Bitshift) 
 
-[🇧🇷 Português (Brasil)](./README.md) · [🇺🇸 English](./src/Bitshift/Services/documents/readmeENG.md)
+**Post-install Windows 11 optimization scripts — safe, documented, and fully reversible.**
 
-**Desenvolvimento:** [Alyson Araújo](https://github.com/Alyson256) · [Repositório](https://github.com/Alyson256/Vantege-OS)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Windows 11](https://img.shields.io/badge/Windows-11-0078D4?logo=windows)](https://www.microsoft.com/windows/windows-11)
+[![Batch + PowerShell](https://img.shields.io/badge/Batch_%2B_PowerShell-hybrid-5391FE?logo=powershell)](scripts/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-## Sobre o projeto
+** Language / Idioma:** &nbsp; [🇺🇸 English](README.md) &nbsp;|&nbsp; [🇧🇷 Português](docs/pt-BR.md)
 
-O BITSHIFT é um aplicativo WPF organizado com MVVM e injeção de dependências. A interface conversa com contratos de serviço; no modo de desenvolvimento, implementações mock permitem experimentar a UI sem executar scripts ou coletar dados reais do hardware.
+</div>
 
-O projeto está em desenvolvimento ativo. O código da aplicação está em um único projeto .NET; as abstrações de serviço não são, por enquanto, um backend ou uma biblioteca separados.
+---
 
-## Funcionalidades atuais
+> ** MAJOR UPDATE IN PROGRESS **  
+>  * i will keep studying ways to connect the front end and back end and solve some memory leaks, until all is fixed i will test and send a beta branch to test...
+> * **Next Steps:** finish the interface, connect data to the backend and finalizing the documentation to reflect the new API integrations and workflow automation. The legacy scripts remain functional during this transition phase.
+> * what can you expect from this major update?
+> * - new interface, new features and revamp code
+>   - new project stack: xaml + c#
+>   - less memory usage
+> * * - soon...
 
-- **Visão geral e especificações:** exibe métricas disponíveis de CPU, GPU, memória e disco, além de informações do hardware.
-- **PC Boost:** oferece ações de limpeza de memória e arquivos e seleção de perfis de energia.
-- **Customização:** reúne ajustes do sistema em categorias, incluindo rede, privacidade e interface.
-- **Configurações e Sobre:** incluem idioma, tema, bandeja do sistema e links do projeto.
-- **Interface localizada:** português brasileiro e inglês, com troca de idioma nas configurações.
+---
+##  What it does
 
-O modelo de telemetria atual não fornece temperatura nem latência DPC/ISR; portanto, o projeto não apresenta essas métricas como recursos disponíveis.
+A collection of `.bat` scripts (with inline PowerShell for system ops) designed to make a clean Windows 11 install feel faster, quieter, and more private — **without touching anything that would break your system**.
 
-## Tecnologias
+Every script is:
+-  **Safe** — targets only non-essential services and policy registry keys
+-  **Reversible** — `10_undo_all.bat` restores Windows defaults
+-  **Transparent** — each change is logged with a timestamp
+-  **Documented** — see [docs/RISKS.md](docs/RISKS.md) for a full breakdown
 
-- C# e .NET 10 para Windows
-- WPF, XAML e WPF-UI
-- MVVM com CommunityToolkit.Mvvm
-- Injeção de dependências com Microsoft.Extensions.DependencyInjection
-- WMI e APIs do Windows nas implementações reais dos serviços
+---
 
-## Requisitos
+## Quick Start
 
-- Windows 10 (build 19041 ou superior) ou Windows 11
-- .NET 10 SDK
-- Visual Studio 2022 com a carga de trabalho de desenvolvimento para desktop .NET, ou VS Code com o SDK instalado
+> **Requires:** Windows 11, Administrator privileges.
 
-## Compilar e executar
+```batch
+git clone https://github.com/YOUR_USER/win-optimizer.git
+cd win-optimizer\scripts
 
-Execute os comandos na raiz do repositório, usando PowerShell:
-
-```powershell
-dotnet restore .\Bitshift.slnx
-dotnet build .\Bitshift.slnx --configuration Debug
-dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
+:: Right-click > Run as administrator
+00_run_all.bat
 ```
 
-Uma compilação Debug usa serviços mock por padrão. A configuração Release usa serviços reais por padrão; operações que aplicam ajustes podem alterar o Windows.
+You can also run each script **individually** — they work standalone.
 
-## Download e verificação
+---
 
-O workflow de release gera `Bitshift-win-x64-portable.zip` e `SHA256SUMS.txt`. Baixe os dois arquivos da página de Releases ou do artefato `Bitshift-win-x64` de uma execução manual do workflow e mantenha-os na mesma pasta.
+## Project Structure
 
-Para conferir o SHA-256 do arquivo ZIP no PowerShell:
-
-```powershell
-$checksum = Select-String -Path .\SHA256SUMS.txt -Pattern '^\s*([0-9a-fA-F]{64})\s+Bitshift-win-x64-portable\.zip$' | Select-Object -First 1
-if (-not $checksum) { throw "Hash do ZIP não encontrado em SHA256SUMS.txt." }
-$expected = $checksum.Matches[0].Groups[1].Value
-$actual = (Get-FileHash .\Bitshift-win-x64-portable.zip -Algorithm SHA256).Hash
-if ($actual -ne $expected) { throw "O hash não confere; não execute o arquivo." }
-"SHA-256 verificado."
+```
+win-optimizer/
+├── scripts/
+│   ├── 00_run_all.bat          ← Master launcher (admin auto-elevation)
+│   ├── 01_restore_point.bat    ← Creates restore point FIRST
+│   ├── 02_services_manual.bat  ← Non-essential services → Manual
+│   ├── 03_disable_recall.bat   ← Disable Windows Recall (AI snapshots)
+│   ├── 04_disable_telemetry.bat← Telemetry + DiagTrack off
+│   ├── 05_power_plan.bat       ← High Performance plan
+│   ├── 06_visual_tweaks.bat    ← Disable animations/transparency
+│   ├── 07_network_tweaks.bat   ← Nagle off, TCP tuning, DNS cache
+│   ├── 08_privacy_tweaks.bat   ← Ads ID, location, activity history
+│   ├── 09_startup_cleanup.bat  ← Startup audit (read-only)
+│   ├── 10_undo_all.bat         ← Revert EVERYTHING to defaults
+│   ├── 11_remove_bloatware.bat ← Remove non-essential UWP apps
+│   ├── 12_system_cleanup.bat   ← Clear DNS cache, Temp, and Recycle Bin
+│   └── _lib/                   ← Shared: colors, logger, admin-check
+├── tools/
+│   └── check_status.bat        ← Audit current state (no changes)
+└── docs/
+    ├── TIPS.md                 ← Clean install tips & best practices
+    ├── RISKS.md                ← Risk breakdown per script
+    └── pt-BR.md                ← Portuguese documentation
 ```
 
-O executável ainda não é assinado digitalmente. O SmartScreen ou o antivírus pode exibir um alerta; confirme a origem do download e o hash antes de executar.
+---
 
-### Testar o workflow sem publicar um Release
+## Scripts Reference ( more will be add)
 
-No GitHub, abra **Actions → Build and Release Windows Desktop App → Run workflow**, escolha a branch `ui` e mantenha a versão de teste `0.0.0-dev` (ou informe outra versão válida). Essa execução compila e disponibiliza o artefato `Bitshift-win-x64`, mas não cria nem publica um GitHub Release.
+| Script | Category | Risk | Reversible |
+|--------|----------|------|-----------|
+| `01_restore_point` | Safety | None | — |
+| `02_services_manual` | Performance | 🟢 Low | ✓ |
+| `03_disable_recall` | Privacy | 🟢 Low | ✓ |
+| `04_disable_telemetry` | Privacy | 🟢 Low | ✓ |
+| `05_power_plan` | Performance | 🟢 Low | ✓ |
+| `06_visual_tweaks` | Performance | 🟢 Low | ✓ |
+| `07_network_tweaks` | Performance | 🟡 Medium | ✓ |
+| `08_privacy_tweaks` | Privacy | 🟢 Low | ✓ |
+| `09_startup_cleanup` | Audit | None (read-only) | — |
+| `10_undo_all` | Revert | None | — |
+| `11_remove_bloatware` | Cleanup | 🟢 Low | ✓ Store |
+| `12_system_cleanup` | Cleanup | None | — |
+| `check_status` | Audit | None (read-only) | — |
 
-## Modo mock
+> Full risk description for each script: [docs/RISKS.md](docs/RISKS.md)  
+> Clean install tips and best practices: [docs/TIPS.md](docs/TIPS.md)
 
-Os mocks fornecem dados de exemplo e simulam telemetria, especificações, otimizações, ajustes, atualizações, saída de scripts e resultados de UAC. O mock de execução de scripts nunca executa comandos. Configurações, localização, tema do Windows, bandeja e diálogos WPF continuam reais.
+---
 
-Defina as variáveis no PowerShell antes de iniciar o aplicativo:
+## Reverting Changes
 
-```powershell
-$env:BITSHIFT_MOCK_SCENARIO = "slow"
-$env:BITSHIFT_MOCK_DELAY_MS = "1000"
-$env:BITSHIFT_MOCK_UPDATE_AVAILABLE = "true"
-dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
-```
+Run `10_undo_all.bat` as Administrator to restore all settings to Windows defaults.
+Alternatively, use the System Restore point created in step 01.
 
-| Variável | Valores | Uso |
-|---|---|---|
-| `BITSHIFT_USE_MOCK_SERVICES` | `true` ou `false` | Substitui o padrão (mock em Debug, real em Release). |
-| `BITSHIFT_MOCK_SCENARIO` | `normal`, `slow`, `empty`, `error`, `uac-denied` | Simula estados comuns da interface. |
-| `BITSHIFT_MOCK_DELAY_MS` | `0` a `30000` | Define o atraso simulado em milissegundos. |
-| `BITSHIFT_MOCK_UPDATE_AVAILABLE` | `true` ou `false` | Simula uma atualização disponível. |
+---
 
-O cenário `slow` impõe pelo menos 2,5 segundos de atraso. Para evitar operações reais, mantenha `BITSHIFT_USE_MOCK_SERVICES=true` e execute em Debug.
+## What is NOT changed
 
-## Estrutura do projeto
+To avoid any chance of breaking your system, these are intentionally left alone:
 
-```text
-src/Bitshift/
-├── Models/                 # Dados e resultados usados pelos serviços e pela UI
-├── Services/
-│   ├── Abstractions/       # Contratos consumidos pelos ViewModels
-│   ├── Localization/       # Textos em português e inglês
-│   └── Mocks/              # Implementações simuladas para desenvolvimento
-├── Scripts/                # Scripts .BAT usados pelos serviços reais
-├── Themes/                 # Recursos e estilos XAML
-├── ViewModels/             # Estado e comandos da interface
-└── Views/                  # Telas WPF
-```
+-  No hosts file modifications (see [docs/RISKS.md](docs/RISKS.md) for optional extra steps)
+-  No Windows Defender / Security Center changes
+-  No core Windows Update policy changes
+-  No hardware driver tweaks
+-  No CPU/GPU overclocking
 
-O registro de dependências e a seleção entre mocks e serviços reais ficam em `src\Bitshift\App.xaml.cs`.
+---
 
-## Idiomas da interface
+## Português
 
-O código de idioma `pt` representa português brasileiro; `en` representa inglês. As traduções ficam em `src\Bitshift\Services\Localization\`. Ao adicionar um texto, inclua as duas traduções e registre as novas chaves na classe de traduções apropriada.
+Documentação em PT-BR disponível em [docs/pt-BR.md](docs/pt-BR.md).
 
-## Uso responsável
+---
 
-Os serviços reais e scripts podem consultar ou alterar configurações do Windows. Revise as ações antes de aplicá-las, mantenha cópias de segurança e conceda elevação pelo UAC somente quando necessário. Os mocks de Debug não executam os scripts.
+## Contributing
+
+Issues and PRs are welcome! Please read [docs/RISKS.md](docs/RISKS.md) before submitting new tweaks.
+New scripts must follow the `_lib/` conventions (admin check, logger, colors) and must include a corresponding undo step in `10_undo_all.bat`.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Author
+
+**Alyson** · [github.com/Alyson256](https://github.com/Alyson256)
+
+=======
+# Vantage OS - Core Engine
+
+> Introducing the brand new Vantage OS, featuring an upgraded interface and advanced tools. The next major update is just around the corner!
+
+**Author:** **Alyson** · [github.com/Alyson256](https://github.com/Alyson256) 
+**License:** MIT License | Licença MIT  
+**Language:**  [PT-BR](./assets/docs/pt-br.md)  
+
+---
+
+![Vantage OS Dashboard](./assets/dashboard.png)
+
+## The Vision
+Vantage OS is not just a cleaning script. It is a low-level telemetry and optimization dashboard featuring a next-generation interface, designed to monitor hardware in real-time (CPU, GPU, DPC Latency) and apply surgical optimizations without system overhead.
+
+*Note: The UI/UX foundation and component architecture were accelerated and structured utilizing AI tools. This approach allowed for rapid prototyping, ensuring a premium visual experience while maintaining absolute focus on the core engine's performance and low-level integrations.*
+
+## Key Features
+- **Real-Time Telemetry:** Monitor usage, temperature, and power consumption.
+- **Latency Analysis:** Track DPC and ISR to ensure zero FPS drops in real-time tasks.
+- **One-Click Optimization:** Safely clean RAM cache and system junk.
+- **Modern UI/UX:** Clean, performance-focused desktop design with native Dark Mode support.
+
+## Project Status: Active Development
+**Current Phase:** UI/UX Refactoring & Backend Integration
+
+The visual foundation is deployed, and I am currently running a sprint focused on stability and WebSocket integration to bind the React frontend with the C/Python hardware telemetry backend.
+
+- **Hotfixes:** Resolving React component lifecycle issues, reorganizing component architecture, and isolating data states.
+- **Code Cleanup:** Stripping redundant mobile-responsive CSS classes to ensure a strictly lightweight desktop experience.
+- **Up Next:** Building the local Python/C core engine to feed the `ws://localhost:3000` telemetry stream.
+>>>>>>> 4c999db (update: some hotfixes and more to the frontend)
