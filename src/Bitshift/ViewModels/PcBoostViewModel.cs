@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Models;
 using Bitshift.Services;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
 {

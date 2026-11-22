@@ -3,12 +3,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bitshift.Models;
 
-namespace Bitshift.Services
+namespace Bitshift.Services.Abstractions
 {
     public interface ITweakService
     {
-        IReadOnlyList<TweakItem> GetAllTweaks();
-        Task<ScriptExecutionResult> ExecuteTweakAsync(TweakItem tweak, CancellationToken cancellationToken = default);
+        IReadOnlyList<TweakSummary> GetAllTweaks();
+        Task<ScriptExecutionResult> ExecuteTweakAsync(string tweakId, CancellationToken cancellationToken = default);
         Task<ScriptExecutionResult> UndoAllAsync(CancellationToken cancellationToken = default);
     }
 }

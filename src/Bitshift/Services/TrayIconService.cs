@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows;
 using WinForms = System.Windows.Forms;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services
 {

@@ -6,6 +6,8 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Bitshift.Models;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services
 {

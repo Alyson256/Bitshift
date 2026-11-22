@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Media;
 
-namespace Bitshift.Services
+namespace Bitshift.Services.Abstractions
 {
     public interface IWindowsThemeService
     {

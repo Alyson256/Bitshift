@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bitshift.Services.Localization;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services
 {

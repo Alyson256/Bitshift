@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System.Diagnostics;
-using System.Windows;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
 {
@@ -25,6 +24,20 @@ namespace Bitshift.ViewModels
         [ObservableProperty]
         private string kofiStatusMessage = string.Empty;
 
+        private readonly ILauncher _launcher;
+        private readonly IClipboardService _clipboardService;
+        private readonly IDialogService _dialogService;
+
+        public AboutViewModel(
+            ILauncher launcher,
+            IClipboardService clipboardService,
+            IDialogService dialogService)
+        {
+            _launcher = launcher;
+            _clipboardService = clipboardService;
+            _dialogService = dialogService;
+        }
+
         [RelayCommand]
         private void OpenRepository()
         {
@@ -40,30 +53,21 @@ namespace Bitshift.ViewModels
         [RelayCommand]
         private void CopyKofiUrl()
         {
-            try
-            {
-                Clipboard.SetText(KofiUrl);
+            if (_clipboardService.TryCopy(KofiUrl))
                 KofiStatusMessage = "Link do Ko-fi copiado!";
-            }
-            catch
-            {
+            else
                 KofiStatusMessage = KofiUrl;
-            }
         }
 
-        private static void OpenUrl(string url)
+        private void OpenUrl(string url)
         {
             try
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = url,
-                    UseShellExecute = true
-                });
+                _launcher.OpenUrl(url);
             }
-            catch
+            catch (System.Exception ex)
             {
-                // Silently handle if default browser cannot launch
+                _dialogService.Show("BITSHIFT", ex.Message, DialogMessageType.Error);
             }
         }
     }

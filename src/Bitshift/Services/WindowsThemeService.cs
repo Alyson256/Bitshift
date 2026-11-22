@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
+using Bitshift.Services.Abstractions;
 
 using Wpf.Ui.Appearance;
 

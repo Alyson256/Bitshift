@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 using Bitshift.Models;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services
 {

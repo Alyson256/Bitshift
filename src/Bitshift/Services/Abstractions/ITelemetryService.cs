@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bitshift.Models;
 
-namespace Bitshift.Services
+namespace Bitshift.Services.Abstractions
 {
     public interface ITelemetryService
     {

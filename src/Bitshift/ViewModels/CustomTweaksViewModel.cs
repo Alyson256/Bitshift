@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Models;
 using Bitshift.Services;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
 {
@@ -16,8 +17,10 @@ namespace Bitshift.ViewModels
         private readonly ITweakService _tweakService;
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService _localizationService;
+        private readonly IDialogService _dialogService;
         private bool _disposed;
 
+        private readonly ObservableCollection<TweakItem> _allTweaks = new();
         public ObservableCollection<TweakItem> FilteredTweaks { get; } = new();
         public ObservableCollection<ConsoleLogEntry> ConsoleLogs { get; } = new();
 
@@ -48,17 +51,35 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string selectAllLabel = "Marcar Todos";
         [ObservableProperty] private string clearAllLabel = "Desmarcar Todos";
 
-        public CustomTweaksViewModel(ITweakService tweakService, IBatchExecutionService batchService, ILocalizationService localizationService)
+        public CustomTweaksViewModel(
+            ITweakService tweakService,
+            IBatchExecutionService batchService,
+            ILocalizationService localizationService,
+            IDialogService dialogService)
         {
             _tweakService = tweakService;
             _batchService = batchService;
             _localizationService = localizationService;
+            _dialogService = dialogService;
 
             _batchService.OutputReceived += OnBatchOutputReceived;
             _localizationService.LanguageChanged += UpdateLocalizedTexts;
 
-            foreach (var tweak in _tweakService.GetAllTweaks())
+            foreach (var summary in _tweakService.GetAllTweaks())
             {
+                var definition = summary.Definition;
+                var tweak = new TweakItem
+                {
+                    Id = definition.Id,
+                    ScriptFile = definition.ScriptFile,
+                    NameKey = definition.NameKey,
+                    DescKey = definition.DescKey,
+                    DefaultName = definition.DefaultName,
+                    DefaultDesc = definition.DefaultDesc,
+                    Category = definition.Category,
+                    IsApplied = summary.IsApplied
+                };
+                _allTweaks.Add(tweak);
                 tweak.PropertyChanged += OnTweakPropertyChanged;
             }
 
@@ -95,6 +116,14 @@ namespace Bitshift.ViewModels
             ApplySelectedLabel = _localizationService.Get("applySelected");
             SelectAllLabel = _localizationService.Get("selectAll");
             ClearAllLabel = _localizationService.Get("clearAll");
+
+            foreach (var tweak in _allTweaks)
+            {
+                string localizedName = _localizationService.Get(tweak.NameKey);
+                string localizedDesc = _localizationService.Get(tweak.DescKey);
+                tweak.LocalizedName = localizedName == tweak.NameKey ? tweak.DefaultName : localizedName;
+                tweak.LocalizedDesc = localizedDesc == tweak.DescKey ? tweak.DefaultDesc : localizedDesc;
+            }
         }
 
         [RelayCommand]
@@ -107,16 +136,14 @@ namespace Bitshift.ViewModels
         private void RefreshFilteredList()
         {
             FilteredTweaks.Clear();
-            var all = _tweakService.GetAllTweaks();
-
             var filtered = ActiveCategory switch
             {
-                "performance" => all.Where(t => t.Category == "performance"),
-                "privacy" => all.Where(t => t.Category == "privacy"),
-                "network" => all.Where(t => t.Category == "network"),
-                "system" => all.Where(t => t.Category == "system"),
-                "interface" => all.Where(t => t.Category == "interface"),
-                _ => all
+                "performance" => _allTweaks.Where(t => t.Category == "performance"),
+                "privacy" => _allTweaks.Where(t => t.Category == "privacy"),
+                "network" => _allTweaks.Where(t => t.Category == "network"),
+                "system" => _allTweaks.Where(t => t.Category == "system"),
+                "interface" => _allTweaks.Where(t => t.Category == "interface"),
+                _ => _allTweaks
             };
 
             foreach (var tweak in filtered)
@@ -142,15 +169,14 @@ namespace Bitshift.ViewModels
         [RelayCommand(CanExecute = nameof(CanClearAll))]
         private void ClearAll()
         {
-            var confirm = MessageBox.Show(
-                "Deseja desmarcar todos os ajustes selecionados em todas as categorias?",
-                "Desmarcar Todos os Ajustes",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
+            if (!_dialogService.Confirm(
+                    "Desmarcar Todos os Ajustes",
+                    "Deseja desmarcar todos os ajustes selecionados em todas as categorias?"))
+            {
+                return;
+            }
 
-            if (confirm != MessageBoxResult.Yes) return;
-
-            foreach (var tweak in _tweakService.GetAllTweaks())
+            foreach (var tweak in _allTweaks)
             {
                 tweak.IsSelected = false;
             }
@@ -159,7 +185,7 @@ namespace Bitshift.ViewModels
 
         private void UpdateSelectedCount()
         {
-            int count = _tweakService.GetAllTweaks().Count(t => t.IsSelected);
+            int count = _allTweaks.Count(t => t.IsSelected);
             SelectedCountText = $"{count} selecionado(s)";
             HasSelectedTweaks = count > 0;
         }
@@ -169,29 +195,39 @@ namespace Bitshift.ViewModels
         [RelayCommand(CanExecute = nameof(CanApplySelected))]
         private async Task ApplySelectedAsync()
         {
-            var selected = _tweakService.GetAllTweaks().Where(t => t.IsSelected).ToList();
+            var selected = _allTweaks.Where(t => t.IsSelected).ToList();
             if (selected.Count == 0 || IsExecuting) return;
 
-            var confirm = MessageBox.Show(
-                $"Deseja realmente aplicar os {selected.Count} scripts de otimização selecionados no Windows?",
-                "Confirmar Otimizações",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
-
-            if (confirm != MessageBoxResult.Yes) return;
+            if (!_dialogService.Confirm(
+                    "Confirmar Otimizações",
+                    $"Deseja realmente aplicar os {selected.Count} scripts de otimização selecionados no Windows?"))
+            {
+                return;
+            }
 
             IsExecuting = true;
+            bool hadFailures = false;
             try
             {
                 ExecutionStatus = "Executando otimizações selecionadas...";
-
                 foreach (var tweak in selected)
                 {
                     ExecutionStatus = $"Executando: {tweak.LocalizedName}...";
-                    await _tweakService.ExecuteTweakAsync(tweak);
+                    var result = await _tweakService.ExecuteTweakAsync(tweak.Id);
+                    tweak.IsApplied = result.Success;
+                    if (!result.Success)
+                    {
+                        hadFailures = true;
+                        ExecutionStatus = string.IsNullOrWhiteSpace(result.Error)
+                            ? $"Falha ao executar: {tweak.LocalizedName}."
+                            : $"Falha ao executar {tweak.LocalizedName}: {result.Error}";
+                    }
                 }
 
-                ExecutionStatus = "Otimizações aplicadas com sucesso!";
+                if (!hadFailures)
+                {
+                    ExecutionStatus = "Otimizações aplicadas com sucesso!";
+                }
             }
             catch (Exception ex)
             {
@@ -216,20 +252,33 @@ namespace Bitshift.ViewModels
         {
             if (IsExecuting) return;
 
-            var confirm = MessageBox.Show(
-                "Deseja reverter as otimizações para os padrões do Windows?",
-                "Confirmar Reversão (Undo)",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-
-            if (confirm != MessageBoxResult.Yes) return;
+            if (!_dialogService.Confirm(
+                    "Confirmar Reversão (Undo)",
+                    "Deseja reverter as otimizações para os padrões do Windows?",
+                    DialogMessageType.Warning))
+            {
+                return;
+            }
 
             IsExecuting = true;
             try
             {
                 ExecutionStatus = "Revertendo alterações para padrões do Windows...";
                 var res = await _tweakService.UndoAllAsync();
-                ExecutionStatus = res.Success ? "Configurações restauradas com sucesso!" : "Reversão finalizada com avisos.";
+                if (res.Success)
+                {
+                    foreach (var tweak in _allTweaks)
+                    {
+                        tweak.IsApplied = false;
+                    }
+                    ExecutionStatus = "Configurações restauradas com sucesso!";
+                }
+                else
+                {
+                    ExecutionStatus = string.IsNullOrWhiteSpace(res.Error)
+                        ? "Reversão finalizada com avisos."
+                        : $"Falha ao reverter: {res.Error}";
+                }
             }
             catch (Exception ex)
             {
@@ -251,7 +300,7 @@ namespace Bitshift.ViewModels
         {
             if (_disposed) return;
             _disposed = true;
-            foreach (var tweak in _tweakService.GetAllTweaks())
+            foreach (var tweak in _allTweaks)
             {
                 tweak.PropertyChanged -= OnTweakPropertyChanged;
             }

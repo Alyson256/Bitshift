@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Services;
+using Bitshift.Services.Abstractions;
 using Bitshift.ViewModels;
 using Wpf.Ui.Controls;
 

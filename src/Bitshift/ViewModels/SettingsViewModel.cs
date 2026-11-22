@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Windows;
 using Bitshift.Services;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
 {

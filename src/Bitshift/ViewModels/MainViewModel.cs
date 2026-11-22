@@ -2,11 +2,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using System;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using Bitshift.Models;
 using Bitshift.Services;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
 {
@@ -18,6 +19,8 @@ namespace Bitshift.ViewModels
         private readonly IBatchExecutionService _batchService;
         private readonly ISettingsService _settingsService;
         private readonly IUpdateCheckService _updateCheckService;
+        private readonly ILauncher _launcher;
+        private readonly IDialogService _dialogService;
         private readonly CancellationTokenSource _lifecycleCts = new();
         private UpdateCheckStatus _lastUpdateStatus = UpdateCheckStatus.Idle;
         private string _lastLatestVersion = "2.1.0";
@@ -49,6 +52,9 @@ namespace Bitshift.ViewModels
 
         [ObservableProperty]
         private string updatesLabel = "Verificar atualizações";
+
+        [ObservableProperty]
+        private string brandTaglineLabel = "seu sistema suas regras";
 
         [ObservableProperty]
         private string updateStatusLabel = "Atualizado";
@@ -118,7 +124,9 @@ namespace Bitshift.ViewModels
             IWindowsThemeService themeService,
             IBatchExecutionService batchService,
             ISettingsService settingsService,
-            IUpdateCheckService updateCheckService)
+            IUpdateCheckService updateCheckService,
+            ILauncher launcher,
+            IDialogService dialogService)
         {
             _localizationService = localizationService;
             _serviceProvider = serviceProvider;
@@ -126,6 +134,8 @@ namespace Bitshift.ViewModels
             _batchService = batchService;
             _settingsService = settingsService;
             _updateCheckService = updateCheckService;
+            _launcher = launcher;
+            _dialogService = dialogService;
             IsAdministratorMode = _batchService.IsAdministrator();
             CurrentVersion = $"v{_updateCheckService.CurrentVersion}";
             LatestReleaseUrl = $"{_updateCheckService.RepositoryUrl}/releases";
@@ -261,15 +271,11 @@ namespace Bitshift.ViewModels
         {
             try
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = LatestReleaseUrl,
-                    UseShellExecute = true
-                });
+                _launcher.OpenUrl(LatestReleaseUrl);
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore if browser cannot launch
+                _dialogService.Show("BITSHIFT", ex.Message, DialogMessageType.Error);
             }
         }
 
@@ -278,15 +284,11 @@ namespace Bitshift.ViewModels
         {
             try
             {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "https://ko-fi.com/alyson256",
-                    UseShellExecute = true
-                });
+                _launcher.OpenUrl("https://ko-fi.com/alyson256");
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore if browser cannot launch
+                _dialogService.Show("BITSHIFT", ex.Message, DialogMessageType.Error);
             }
         }
 
@@ -303,32 +305,34 @@ namespace Bitshift.ViewModels
             {
                 IsAdministratorMode = true;
                 AppStatusText = _localizationService.Get("modeAdmin");
-                MessageBox.Show(
-                    "O Bitshift já está sendo executado com privilégios de Administrador.",
+                _dialogService.Show(
                     "Privilégios UAC",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                    "O Bitshift já está sendo executado com privilégios de Administrador.",
+                    DialogMessageType.Information);
                 return;
             }
 
             try
             {
-                string? exePath = Environment.ProcessPath;
-                if (!string.IsNullOrEmpty(exePath))
+                if (_launcher.RelaunchAsAdministrator())
                 {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = exePath,
-                        UseShellExecute = true,
-                        Verb = "runas"
-                    });
                     Application.Current?.Shutdown();
                 }
+                else
+                {
+                    IsAdministratorMode = _batchService.IsAdministrator();
+                    AppStatusText = _localizationService.Get("modeStandard");
+                    _dialogService.Show(
+                        "Privilégios UAC",
+                        "A solicitação de elevação foi negada ou cancelada.",
+                        DialogMessageType.Warning);
+                }
             }
-            catch
+            catch (Exception ex)
             {
                 IsAdministratorMode = _batchService.IsAdministrator();
                 AppStatusText = _localizationService.Get("modeStandard");
+                _dialogService.Show("Privilégios UAC", ex.Message, DialogMessageType.Error);
             }
         }
 

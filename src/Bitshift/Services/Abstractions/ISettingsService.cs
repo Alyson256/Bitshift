@@ -1,7 +1,7 @@
 using System;
 using Bitshift.Models;
 
-namespace Bitshift.Services
+namespace Bitshift.Services.Abstractions
 {
     public interface ISettingsService
     {

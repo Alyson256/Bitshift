@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Bitshift.Models;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services
 {

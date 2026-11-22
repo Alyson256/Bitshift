@@ -22,6 +22,12 @@ BITSHIFT não é apenas um script de limpeza. É um dashboard de telemetria de b
 
 The visual foundation and core engine have successfully migrated to a C#/.NET WPF architecture. Current focus is on expanding native system controls and refining the MVVM structure.
 
+## Safe Debug Mode
+
+Debug builds use mock services by default. Mock mode returns sample hardware data and simulates optimization, script, update, and UAC outcomes without executing system commands or reading hardware details. Settings, localization, Windows theme, and tray services remain real.
+
+Set `BITSHIFT_MOCK_SCENARIO` to `normal`, `slow`, `empty`, `error`, or `uac-denied` to test UI states. `BITSHIFT_MOCK_DELAY_MS` overrides the mock delay (0–30000 ms), and `BITSHIFT_MOCK_UPDATE_AVAILABLE=true` simulates an available update. `BITSHIFT_USE_MOCK_SERVICES=true|false` overrides the Debug/Release default.
+
 ### Recent Updates (Native-WPF Branch):
 - **Safe Native Optimizations:** Implemented RAM cleaning (via `EmptyWorkingSet` P/Invoke) and Junk Files removal directly through safe Windows APIs, avoiding third-party driver dependencies or kernel risks.
 - **Real-Time Localization (i18n):** Added a dynamic language switching system (PT/EN) directly linked to the MVVM layer, updating the UI instantly without reloads.

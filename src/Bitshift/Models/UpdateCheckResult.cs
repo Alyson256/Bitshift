@@ -1,7 +1,4 @@
-using System.Threading;
-using System.Threading.Tasks;
-
-namespace Bitshift.Services
+namespace Bitshift.Models
 {
     public enum UpdateCheckStatus
     {
@@ -19,11 +16,4 @@ namespace Bitshift.Services
         string ReleaseUrl,
         long? LatencyMs,
         string? ErrorMessage);
-
-    public interface IUpdateCheckService
-    {
-        string CurrentVersion { get; }
-        string RepositoryUrl { get; }
-        Task<UpdateCheckResult> PingAsync(CancellationToken cancellationToken = default);
-    }
 }

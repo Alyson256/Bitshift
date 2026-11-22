@@ -1,7 +1,7 @@
 using System;
 using System.Threading.Tasks;
 
-namespace Bitshift.Services
+namespace Bitshift.Services.Abstractions
 {
     public interface ITrayIconService : IDisposable
     {

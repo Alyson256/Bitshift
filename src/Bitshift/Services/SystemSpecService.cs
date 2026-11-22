@@ -5,15 +5,11 @@ using System.Linq;
 using System.Management;
 using System.Threading.Tasks;
 using Bitshift.Models;
+using Bitshift.Services.Abstractions;
 using Microsoft.Win32;
 
 namespace Bitshift.Services
 {
-    public interface ISystemSpecService
-    {
-        Task<SystemSpecInfo> GetSpecsAsync();
-    }
-
     public class SystemSpecService : ISystemSpecService
     {
         public Task<SystemSpecInfo> GetSpecsAsync()

@@ -1,11 +1,9 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Bitshift.Models;
 
-namespace Bitshift.Services
+namespace Bitshift.Services.Abstractions
 {
-    public record ScriptExecutionResult(bool Success, int ExitCode, string Output, string Error);
-
     public interface IBatchExecutionService
     {
         event Action<string>? OutputReceived;
