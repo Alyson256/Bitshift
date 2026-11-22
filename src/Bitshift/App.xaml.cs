@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -40,7 +39,6 @@ namespace Bitshift
             services.AddSingleton<IWindowsThemeService, WindowsThemeService>();
             services.AddSingleton<ISettingsService, SettingsService>();
             services.AddSingleton<ITrayIconService, TrayIconService>();
-            services.AddSingleton<ILocalDevBridgeServer, LocalDevBridgeServer>();
             services.AddSingleton<IUpdateCheckService, UpdateCheckService>();
 
             // ViewModels
@@ -64,14 +62,6 @@ namespace Bitshift
 
             try
             {
-                bool isDevMode = e.Args.Any(arg =>
-                    string.Equals(arg, "dev", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(arg, "--dev", StringComparison.OrdinalIgnoreCase)) ||
-                    string.Equals(Environment.GetEnvironmentVariable("BITSHIFT_DEV_BRIDGE"), "1", StringComparison.Ordinal);
-
-                bool isHeadless = e.Args.Any(arg =>
-                    string.Equals(arg, "--headless", StringComparison.OrdinalIgnoreCase));
-
                 // Apply saved user language before building MainWindow
                 var settingsService = Services.GetRequiredService<ISettingsService>();
                 var localizationService = Services.GetRequiredService<ILocalizationService>();
@@ -82,22 +72,8 @@ namespace Bitshift
                 themeService.SetTheme(settingsService.Current.IsDarkMode);
                 themeService.ApplySystemAccentColor();
 
-                if (isDevMode)
-                {
-                    int port = ResolveBridgePort(e.Args);
-                    var snapshotService = Services.GetRequiredService<ISystemSnapshotService>();
-                    _ = snapshotService.RefreshStaticMetadataAsync();
-
-                    var bridge = Services.GetRequiredService<ILocalDevBridgeServer>();
-                    bridge.Start(port);
-                    Debug.WriteLine($"[Bitshift] Dev Bridge ativo em http://127.0.0.1:{port}/");
-                }
-
-                if (!isHeadless)
-                {
-                    var mainWindow = Services.GetRequiredService<MainWindow>();
-                    mainWindow.Show();
-                }
+                var mainWindow = Services.GetRequiredService<MainWindow>();
+                mainWindow.Show();
             }
             catch (Exception ex)
             {
@@ -155,30 +131,8 @@ namespace Bitshift
             }
         }
 
-        private static int ResolveBridgePort(string[] args)
-        {
-            foreach (string arg in args)
-            {
-                if (arg.StartsWith("--bridge-port=", StringComparison.OrdinalIgnoreCase) &&
-                    int.TryParse(arg.Substring("--bridge-port=".Length), out int argPort) &&
-                    argPort is >= 1024 and <= 65535)
-                {
-                    return argPort;
-                }
-            }
-
-            string? envPort = Environment.GetEnvironmentVariable("BITSHIFT_BRIDGE_PORT");
-            if (int.TryParse(envPort, out int parsedEnvPort) && parsedEnvPort is >= 1024 and <= 65535)
-            {
-                return parsedEnvPort;
-            }
-
-            return 38742;
-        }
-
         protected override void OnExit(ExitEventArgs e)
         {
-            Services.GetService<ILocalDevBridgeServer>()?.Stop();
             Services.GetService<ITrayIconService>()?.Dispose();
             if (Services is IDisposable disposableServices)
             {

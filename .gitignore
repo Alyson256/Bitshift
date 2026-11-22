@@ -1,12 +1,5 @@
 
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
 *.log
-.env*
-!.env.example
 
 bin/
 obj/
@@ -20,6 +13,3 @@ obj/
 bitshift_profiles.json
 publish/
 dist-release/
-
-# Local preview / tooling
-.aistudio/

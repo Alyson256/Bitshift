@@ -1,6 +1,0 @@
-{
-  "name": "Bitshift",
-  "description": "Interface para gerenciamento de diretivas de registro, telemetria de hardware e desinstalação de pacotes AppX no Windows 11.",
-  "requestFramePermissions": [],
-  "majorCapabilities": []
-}

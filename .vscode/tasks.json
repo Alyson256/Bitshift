@@ -39,20 +39,6 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "dotnet: run dev (Local Bridge + WPF)",
-      "command": "dotnet",
-      "type": "process",
-      "args": [
-        "run",
-        "--project",
-        "${workspaceFolder}/src/Bitshift/Bitshift.csproj",
-        "--",
-        "dev"
-      ],
-      "isBackground": true,
-      "problemMatcher": "$msCompile"
-    },
-    {
       "label": "dotnet: clean (Bitshift WPF)",
       "command": "dotnet",
       "type": "process",
@@ -77,28 +63,6 @@
         "false"
       ],
       "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "web: dev (Vite React)",
-      "type": "npm",
-      "script": "dev",
-      "isBackground": true,
-      "problemMatcher": []
-    },
-    {
-      "label": "web: build & lint",
-      "type": "shell",
-      "command": "npm run lint && npm run build",
-      "problemMatcher": "$tsc"
-    },
-    {
-      "label": "dev: Full Stack (Vite + .NET Bridge)",
-      "dependsOn": [
-        "web: dev (Vite React)",
-        "dotnet: run dev (Local Bridge + WPF)"
-      ],
-      "dependsOrder": "parallel",
-      "problemMatcher": []
     }
   ]
 }

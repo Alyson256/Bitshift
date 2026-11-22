@@ -9,7 +9,7 @@
 
 BITSHIFT não é apenas um script de limpeza. É um dashboard de telemetria de baixo nível e otimização cirúrgica com interface moderna, desenvolvido para monitorar hardware em tempo real (CPU, RAM, Latência DPC/ISR) e aplicar ajustes de alto desempenho sem overhead.
 
-*Note: The UI/UX foundation was initially accelerated utilizing AI tools for rapid prototyping. The project has since transitioned to a fully native C#/.NET architecture, ensuring a premium visual experience with absolute focus on the core engine's performance and low-level system integrations.*
+*Note: BITSHIFT is a native C#/.NET WPF application. The repository no longer includes the separate React/Vite preview frontend.*
 
 ## Key Features
 - **Real-Time Telemetry:** Monitor usage, temperature, and power consumption.
@@ -26,4 +26,4 @@ The visual foundation and core engine have successfully migrated to a C#/.NET WP
 - **Safe Native Optimizations:** Implemented RAM cleaning (via `EmptyWorkingSet` P/Invoke) and Junk Files removal directly through safe Windows APIs, avoiding third-party driver dependencies or kernel risks.
 - **Real-Time Localization (i18n):** Added a dynamic language switching system (PT/EN) directly linked to the MVVM layer, updating the UI instantly without reloads.
 - **Low-Overhead Telemetry:** Integrated `WMI` for static hardware polling (run-once) and safe `P/Invoke` (e.g., `GlobalMemoryStatusEx`) for high-frequency metrics, guaranteeing near-zero DPC Latency generation by the app itself.
-- **Native MVVM Styling:** Successfully ported web-based Tailwind design tokens into native XAML ResourceDictionaries, keeping the premium visual aesthetic while maximizing performance.
+- **Native MVVM Styling:** Uses XAML ResourceDictionaries to keep the visual system native while maximizing performance.

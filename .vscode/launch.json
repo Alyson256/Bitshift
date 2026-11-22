@@ -2,19 +2,6 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug Bitshift Dev Mode (.NET + Local Bridge)",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "dotnet: build (Bitshift WPF)",
-      "program": "${workspaceFolder}/src/Bitshift/bin/Debug/net10.0-windows/Bitshift.exe",
-      "args": [
-        "dev"
-      ],
-      "cwd": "${workspaceFolder}/src/Bitshift",
-      "console": "internalConsole",
-      "stopAtEntry": false
-    },
-    {
       "name": "Debug Bitshift Desktop (.NET WPF)",
       "type": "coreclr",
       "request": "launch",
@@ -30,9 +17,7 @@
       "type": "dotnet",
       "request": "launch",
       "projectPath": "${workspaceFolder}/src/Bitshift/Bitshift.csproj",
-      "args": [
-        "dev"
-      ]
+      "args": []
     }
   ]
 }
