@@ -48,6 +48,27 @@ dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
 
 A Debug build uses mock services by default. Release uses real services by default; operations that apply tweaks can change Windows.
 
+## Download and verification
+
+The release workflow produces `Bitshift-win-x64-portable.zip` and `SHA256SUMS.txt`. Download both files from the Releases page or from the `Bitshift-win-x64` artifact of a manual workflow run, and keep them in the same folder.
+
+To verify the ZIP's SHA-256 hash in PowerShell:
+
+```powershell
+$checksum = Select-String -Path .\SHA256SUMS.txt -Pattern '^\s*([0-9a-fA-F]{64})\s+Bitshift-win-x64-portable\.zip$' | Select-Object -First 1
+if (-not $checksum) { throw "ZIP hash not found in SHA256SUMS.txt." }
+$expected = $checksum.Matches[0].Groups[1].Value
+$actual = (Get-FileHash .\Bitshift-win-x64-portable.zip -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw "The hash does not match; do not run the file." }
+"SHA-256 verified."
+```
+
+The executable is not digitally signed yet. SmartScreen or antivirus software may show a warning; verify the download source and hash before running it.
+
+### Test the workflow without publishing a release
+
+On GitHub, open **Actions → Build and Release Windows Desktop App → Run workflow**, select the `ui` branch, and keep the `0.0.0-dev` test version (or enter another valid version). This run builds and uploads the `Bitshift-win-x64` artifact but does not create or publish a GitHub Release.
+
 ## Mock mode
 
 Mocks provide sample data and simulate telemetry, specifications, optimizations, tweaks, updates, script output, and UAC outcomes. The mock script executor never runs commands. Settings, localization, Windows theme, tray, and WPF dialogs remain real.

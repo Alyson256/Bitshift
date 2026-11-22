@@ -48,6 +48,27 @@ dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
 
 Uma compilação Debug usa serviços mock por padrão. A configuração Release usa serviços reais por padrão; operações que aplicam ajustes podem alterar o Windows.
 
+## Download e verificação
+
+O workflow de release gera `Bitshift-win-x64-portable.zip` e `SHA256SUMS.txt`. Baixe os dois arquivos da página de Releases ou do artefato `Bitshift-win-x64` de uma execução manual do workflow e mantenha-os na mesma pasta.
+
+Para conferir o SHA-256 do arquivo ZIP no PowerShell:
+
+```powershell
+$checksum = Select-String -Path .\SHA256SUMS.txt -Pattern '^\s*([0-9a-fA-F]{64})\s+Bitshift-win-x64-portable\.zip$' | Select-Object -First 1
+if (-not $checksum) { throw "Hash do ZIP não encontrado em SHA256SUMS.txt." }
+$expected = $checksum.Matches[0].Groups[1].Value
+$actual = (Get-FileHash .\Bitshift-win-x64-portable.zip -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw "O hash não confere; não execute o arquivo." }
+"SHA-256 verificado."
+```
+
+O executável ainda não é assinado digitalmente. O SmartScreen ou o antivírus pode exibir um alerta; confirme a origem do download e o hash antes de executar.
+
+### Testar o workflow sem publicar um Release
+
+No GitHub, abra **Actions → Build and Release Windows Desktop App → Run workflow**, escolha a branch `ui` e mantenha a versão de teste `0.0.0-dev` (ou informe outra versão válida). Essa execução compila e disponibiliza o artefato `Bitshift-win-x64`, mas não cria nem publica um GitHub Release.
+
 ## Modo mock
 
 Os mocks fornecem dados de exemplo e simulam telemetria, especificações, otimizações, ajustes, atualizações, saída de scripts e resultados de UAC. O mock de execução de scripts nunca executa comandos. Configurações, localização, tema do Windows, bandeja e diálogos WPF continuam reais.
