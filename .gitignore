@@ -34,6 +34,7 @@ TestResults/
 *.bak
 bitshift_profiles.json
 bitshift_settings.json
+.bat
 
 # Environment variables
 .env

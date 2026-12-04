@@ -33,6 +33,29 @@ namespace Bitshift.Services.Localization
             target["cleanJunk"] = new() { ["pt"] = "Limpar Lixo", ["en"] = "Clean Junk" };
             target["cleaningJunk"] = new() { ["pt"] = "Limpando...", ["en"] = "Cleaning..." };
             target["junkCleaned"] = new() { ["pt"] = "Limpo!", ["en"] = "Cleaned!" };
+
+            // Dashboard hardware card labels & quick actions
+            target["currentLoad"] = new() { ["pt"] = "Carga atual", ["en"] = "Current load" };
+            target["techSpecs"] = new() { ["pt"] = "ESPECIFICAÇÕES TÉCNICAS", ["en"] = "TECHNICAL SPECS" };
+            target["baseClock"] = new() { ["pt"] = "Clock Base", ["en"] = "Base Clock" };
+            target["boostClock"] = new() { ["pt"] = "Clock Boost", ["en"] = "Boost Clock" };
+            target["cores"] = new() { ["pt"] = "Núcleos", ["en"] = "Cores" };
+            target["threads"] = new() { ["pt"] = "Threads", ["en"] = "Threads" };
+            target["cacheL3"] = new() { ["pt"] = "Cache L3", ["en"] = "L3 Cache" };
+            target["socket"] = new() { ["pt"] = "Soquete", ["en"] = "Socket" };
+            target["memType"] = new() { ["pt"] = "Tipo", ["en"] = "Type" };
+            target["memSpeed"] = new() { ["pt"] = "Velocidade", ["en"] = "Speed" };
+            target["memSlots"] = new() { ["pt"] = "Slots", ["en"] = "Slots" };
+            target["memPartNo"] = new() { ["pt"] = "Part No.", ["en"] = "Part No." };
+            target["gpuVram"] = new() { ["pt"] = "VRAM", ["en"] = "VRAM" };
+            target["gpuDirectX"] = new() { ["pt"] = "DirectX", ["en"] = "DirectX" };
+            target["gpuDriver"] = new() { ["pt"] = "Driver", ["en"] = "Driver" };
+            target["gpuDisplay"] = new() { ["pt"] = "Monitor", ["en"] = "Display" };
+            target["quickActions"] = new() { ["pt"] = "AÇÕES RÁPIDAS E SAÚDE DO SISTEMA", ["en"] = "QUICK ACTIONS & SYSTEM HEALTH" };
+            target["diskActivity"] = new() { ["pt"] = "Atividade do Disco", ["en"] = "Disk Activity" };
+            target["telemetryStatus"] = new() { ["pt"] = "Telemetria", ["en"] = "Telemetry" };
+            target["telemetryLive"] = new() { ["pt"] = "Ativa (1s)", ["en"] = "Live (1s)" };
+            target["quickRamCleanDesc"] = new() { ["pt"] = "Libera memória em cache e reduz processos ociosos.", ["en"] = "Flushes standby cache and trims idle working sets." };
         }
     }
 }

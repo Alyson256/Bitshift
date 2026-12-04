@@ -6,22 +6,34 @@ namespace Bitshift.Services.Mocks
 {
     internal static class MockHardwareData
     {
+        private static double _mockCpu = 23.4;
+        private static double _mockGpu = 17.2;
+        private static double _mockRam = 48.0;
+        private static double _mockDisk = 8.5;
+
         public static TelemetrySnapshot CreateTelemetry(bool empty = false)
         {
             if (empty) return new TelemetrySnapshot();
 
+            _mockCpu = Math.Clamp(_mockCpu + (Random.Shared.NextDouble() - 0.5) * 6.0, 12.0, 48.0);
+            _mockGpu = Math.Clamp(_mockGpu + (Random.Shared.NextDouble() - 0.5) * 4.5, 8.0, 36.0);
+            _mockRam = Math.Clamp(_mockRam + (Random.Shared.NextDouble() - 0.5) * 1.6, 42.0, 56.0);
+            _mockDisk = Math.Clamp(_mockDisk + (Random.Shared.NextDouble() - 0.5) * 3.0, 2.0, 18.0);
+
+            double ramUsed = Math.Round(32.0 * (_mockRam / 100.0), 1);
+
             return new TelemetrySnapshot
             {
-                CpuUsage = 23.4,
+                CpuUsage = Math.Round(_mockCpu, 1),
                 CpuModel = "Mock Ryzen 7 7700",
-                GpuUsage = 17.2,
+                GpuUsage = Math.Round(_mockGpu, 1),
                 GpuModel = "Mock Radeon RX 7800 XT",
                 GpuVramUsedGB = 3.8,
                 GpuVramTotalGB = 16,
-                RamUsagePercentage = 48,
-                RamUsedGB = 15.4,
+                RamUsagePercentage = Math.Round(_mockRam, 1),
+                RamUsedGB = ramUsed,
                 RamTotalGB = 32,
-                DiskActiveTime = 8.5
+                DiskActiveTime = Math.Round(_mockDisk, 1)
             };
         }
 

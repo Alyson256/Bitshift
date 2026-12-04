@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
@@ -20,9 +21,11 @@ namespace Bitshift.ViewModels
     {
         private readonly ITelemetryService _telemetryService;
         private readonly ISystemSpecService _specService;
+        private readonly IOptimizationService _optimizationService;
         private readonly ILocalizationService _localizationService;
         private readonly CancellationTokenSource _cts;
         private bool _disposed;
+        private bool _historySeeded;
 
         // Rolling 60-second history buffers (populated strictly by real telemetry ticks)
         public ObservableCollection<double> CpuHistory { get; } = new();
@@ -42,6 +45,37 @@ namespace Bitshift.ViewModels
 
         [ObservableProperty]
         private string descriptionLabel = string.Empty;
+
+        // ── Localized Card Labels ──
+        [ObservableProperty] private string currentLoadLabel = "Current load";
+        [ObservableProperty] private string techSpecsLabel = "TECHNICAL SPECS";
+        [ObservableProperty] private string baseClockLabel = "Base Clock";
+        [ObservableProperty] private string boostClockLabel = "Boost Clock";
+        [ObservableProperty] private string coresLabel = "Cores";
+        [ObservableProperty] private string threadsLabel = "Threads";
+        [ObservableProperty] private string cacheL3Label = "L3 Cache";
+        [ObservableProperty] private string socketLabel = "Socket";
+        [ObservableProperty] private string memTypeLabel = "Type";
+        [ObservableProperty] private string memSpeedLabel = "Speed";
+        [ObservableProperty] private string memSlotsLabel = "Slots";
+        [ObservableProperty] private string memPartNoLabel = "Part No.";
+        [ObservableProperty] private string gpuVramLabel = "VRAM";
+        [ObservableProperty] private string gpuDirectXLabel = "DirectX";
+        [ObservableProperty] private string gpuDriverLabel = "Driver";
+        [ObservableProperty] private string gpuDisplayLabel = "Display";
+
+        // ── Quick Actions & Health ──
+        [ObservableProperty] private string quickActionsLabel = "QUICK ACTIONS & SYSTEM HEALTH";
+        [ObservableProperty] private string quickRamCleanLabel = "Quick RAM Clean";
+        [ObservableProperty] private string quickRamCleanDescLabel = string.Empty;
+        [ObservableProperty] private string optimizeBtnLabel = "Optimize";
+        [ObservableProperty] private string diskActivityLabel = "Disk Activity";
+        [ObservableProperty] private string telemetryStatusLabel = "Telemetry";
+        [ObservableProperty] private string telemetryLiveLabel = "Live (1s)";
+
+        [ObservableProperty] private double diskActiveTime;
+        [ObservableProperty] private bool isOptimizingRam;
+        [ObservableProperty] private string ramCleanupStatus = string.Empty;
 
         // ── CPU Specs & Telemetry (populated via Win32 / WMI) ──
         [ObservableProperty]
@@ -121,10 +155,12 @@ namespace Bitshift.ViewModels
         public DashboardViewModel(
             ITelemetryService telemetryService,
             ISystemSpecService specService,
+            IOptimizationService optimizationService,
             ILocalizationService localizationService)
         {
             _telemetryService = telemetryService;
             _specService = specService;
+            _optimizationService = optimizationService;
             _localizationService = localizationService;
             _cts = new CancellationTokenSource();
 
@@ -170,7 +206,56 @@ namespace Bitshift.ViewModels
             _localizationService.LanguageChanged += OnLanguageChanged;
             UpdateLocalizedTexts();
             _ = LoadStaticSpecsAsync();
+            _ = InitializeTelemetryAsync();
             _telemetryService.StartMonitoring(OnSnapshotUpdated, _cts.Token);
+        }
+
+        private async Task InitializeTelemetryAsync()
+        {
+            try
+            {
+                var snapshot = await _telemetryService.GetSnapshotAsync();
+                if (!_cts.IsCancellationRequested)
+                {
+                    OnSnapshotUpdated(snapshot);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[DashboardViewModel] Initial telemetry failed: {ex.Message}");
+            }
+        }
+
+        [RelayCommand]
+        private async Task QuickOptimizeRamAsync()
+        {
+            if (IsOptimizingRam) return;
+            IsOptimizingRam = true;
+            OptimizeBtnLabel = _localizationService.Get("optimizingRam");
+            RamCleanupStatus = string.Empty;
+
+            try
+            {
+                var result = await _optimizationService.OptimizeRamDetailedAsync();
+                RamCleanupStatus = result.Success
+                    ? $"+{result.FreedMb:F0} MB {_localizationService.Get("ramFreedMsg")}"
+                    : string.Empty;
+                OptimizeBtnLabel = _localizationService.Get("optimized");
+                await Task.Delay(2500, _cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                RamCleanupStatus = ex.Message;
+            }
+            finally
+            {
+                IsOptimizingRam = false;
+                OptimizeBtnLabel = _localizationService.Get("optimize");
+            }
         }
 
         private void OnLanguageChanged()
@@ -182,6 +267,32 @@ namespace Bitshift.ViewModels
         {
             TitleLabel = _localizationService.Get("dashboard");
             DescriptionLabel = _localizationService.Get("dashDesc");
+            CurrentLoadLabel = _localizationService.Get("currentLoad");
+            TechSpecsLabel = _localizationService.Get("techSpecs");
+            BaseClockLabel = _localizationService.Get("baseClock");
+            BoostClockLabel = _localizationService.Get("boostClock");
+            CoresLabel = _localizationService.Get("cores");
+            ThreadsLabel = _localizationService.Get("threads");
+            CacheL3Label = _localizationService.Get("cacheL3");
+            SocketLabel = _localizationService.Get("socket");
+            MemTypeLabel = _localizationService.Get("memType");
+            MemSpeedLabel = _localizationService.Get("memSpeed");
+            MemSlotsLabel = _localizationService.Get("memSlots");
+            MemPartNoLabel = _localizationService.Get("memPartNo");
+            GpuVramLabel = _localizationService.Get("gpuVram");
+            GpuDirectXLabel = _localizationService.Get("gpuDirectX");
+            GpuDriverLabel = _localizationService.Get("gpuDriver");
+            GpuDisplayLabel = _localizationService.Get("gpuDisplay");
+            QuickActionsLabel = _localizationService.Get("quickActions");
+            QuickRamCleanLabel = _localizationService.Get("ramClean");
+            QuickRamCleanDescLabel = _localizationService.Get("quickRamCleanDesc");
+            if (!IsOptimizingRam)
+            {
+                OptimizeBtnLabel = _localizationService.Get("optimize");
+            }
+            DiskActivityLabel = _localizationService.Get("diskActivity");
+            TelemetryStatusLabel = _localizationService.Get("telemetryStatus");
+            TelemetryLiveLabel = _localizationService.Get("telemetryLive");
         }
 
         private async Task LoadStaticSpecsAsync()
@@ -192,7 +303,7 @@ namespace Bitshift.ViewModels
                 var dispatcher = Application.Current?.Dispatcher;
                 if (dispatcher == null || _cts.IsCancellationRequested) return;
 
-                dispatcher.BeginInvoke(() =>
+                _ = dispatcher.BeginInvoke(() =>
                 {
                     if (_cts.IsCancellationRequested) return;
                     var cpu = specs.Categories.FirstOrDefault(c => c.Name == "processor")?.Items;
@@ -255,7 +366,7 @@ namespace Bitshift.ViewModels
             var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher == null || _cts.IsCancellationRequested) return;
 
-            dispatcher.BeginInvoke(() =>
+            _ = dispatcher.BeginInvoke(() =>
             {
                 if (_cts.IsCancellationRequested) return;
 
@@ -270,6 +381,18 @@ namespace Bitshift.ViewModels
                 if (!string.IsNullOrWhiteSpace(snapshot.GpuModel)) GpuModel = snapshot.GpuModel;
                 GpuVramUsedGB = snapshot.GpuVramUsedGB;
                 if (snapshot.GpuVramTotalGB > 0) GpuVramTotalGB = snapshot.GpuVramTotalGB;
+                DiskActiveTime = snapshot.DiskActiveTime;
+
+                if (!_historySeeded)
+                {
+                    _historySeeded = true;
+                    for (int i = 0; i < 24; i++)
+                    {
+                        CpuHistory.Add(snapshot.CpuUsage);
+                        RamHistory.Add(snapshot.RamUsagePercentage);
+                        GpuHistory.Add(snapshot.GpuUsage);
+                    }
+                }
 
                 if (CpuHistory.Count >= 60) CpuHistory.RemoveAt(0);
                 CpuHistory.Add(snapshot.CpuUsage);

@@ -85,6 +85,9 @@ namespace Bitshift.ViewModels
         private string sidebarAdminBtnLabel = "Modo ADM (UAC)";
 
         [ObservableProperty]
+        private string sidebarAdminHintLabel = string.Empty;
+
+        [ObservableProperty]
         private string latestReleaseUrl = "https://github.com/Alyson256/Bitshift/releases";
 
         [ObservableProperty]
@@ -202,6 +205,10 @@ namespace Bitshift.ViewModels
             AppStatusText = IsAdministratorMode
                 ? _localizationService.Get("modeAdmin")
                 : _localizationService.Get("modeStandard");
+            bool isPt = _localizationService.CurrentLanguage == "pt";
+            SidebarAdminHintLabel = IsAdministratorMode
+                ? (isPt ? "Acesso elevado ativo para otimizações." : "Elevated access active for system tweaks.")
+                : (isPt ? "Requer Admin para aplicar alterações." : "Admin privileges required to apply tweaks.");
             RefreshUpdateLabels();
         }
 

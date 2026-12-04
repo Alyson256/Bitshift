@@ -106,10 +106,7 @@
                                 <TextBlock Text="B" FontWeight="Bold" FontSize="16" Foreground="White"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource TextLg}" Text="BITSHIFT" Foreground="White" FontWeight="Bold" FontSize="15"/>
-                                <TextBlock Style="{StaticResource TextXs}" Text="{Binding BrandTaglineLabel}" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" FontSize="10"/>
-                            </StackPanel>
+                            <TextBlock Style="{StaticResource TextLg}" Text="BITSHIFT" Foreground="White" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Button Grid.Column="1" Command="{Binding ToggleSidebarCommand}"
                                 Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Zinc500Brush}"
@@ -123,7 +120,7 @@
                                 HorizontalAlignment="Center" Margin="0,0,0,4">
                         <!-- Top Logo Badge (Clickable) -->
                         <Button Command="{Binding ToggleSidebarCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand"
-                                ToolTip="BITSHIFT - seu sistema suas regras (Clique para expandir)">
+                                ToolTip="BITSHIFT">
                             <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource AccentBrush}"
                                     BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" Margin="0,0,0,8">
                                 <TextBlock Text="B" FontWeight="Bold" FontSize="16" Foreground="White"
@@ -149,8 +146,17 @@
                     <!-- Top Navigation Links -->
                     <StackPanel Grid.Row="0">
                         <!-- Dashboard -->
-                        <Button Command="{Binding NavigateCommand}" CommandParameter="dashboard"
-                                Style="{StaticResource SidebarButton}" ToolTip="{Binding DashboardLabel}">
+                        <Button Command="{Binding NavigateCommand}" CommandParameter="dashboard" ToolTip="{Binding DashboardLabel}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveView}" Value="dashboard">
+                                            <Setter Property="Background" Value="#181826"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="&#xE80F;" Style="{StaticResource FluentIcon}" FontSize="15" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding DashboardLabel}" VerticalAlignment="Center"
@@ -159,8 +165,17 @@
                         </Button>
 
                         <!-- PC Boost -->
-                        <Button Command="{Binding NavigateCommand}" CommandParameter="pcboost"
-                                Style="{StaticResource SidebarButton}" ToolTip="{Binding PcBoostLabel}" Margin="0,4,0,0">
+                        <Button Command="{Binding NavigateCommand}" CommandParameter="pcboost" ToolTip="{Binding PcBoostLabel}" Margin="0,4,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveView}" Value="pcboost">
+                                            <Setter Property="Background" Value="#181826"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="&#xE7E6;" Style="{StaticResource FluentIcon}" FontSize="15" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding PcBoostLabel}" VerticalAlignment="Center"
@@ -169,8 +184,17 @@
                         </Button>
 
                         <!-- Especificações -->
-                        <Button Command="{Binding NavigateCommand}" CommandParameter="specs"
-                                Style="{StaticResource SidebarButton}" ToolTip="{Binding SpecsLabel}" Margin="0,4,0,0">
+                        <Button Command="{Binding NavigateCommand}" CommandParameter="specs" ToolTip="{Binding SpecsLabel}" Margin="0,4,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveView}" Value="specs">
+                                            <Setter Property="Background" Value="#181826"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="&#xE7F8;" Style="{StaticResource FluentIcon}" FontSize="15" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding SpecsLabel}" VerticalAlignment="Center"
@@ -179,8 +203,17 @@
                         </Button>
 
                         <!-- Customização (.BAT) -->
-                        <Button Command="{Binding NavigateCommand}" CommandParameter="tweaks"
-                                Style="{StaticResource SidebarButton}" ToolTip="{Binding TweaksLabel}" Margin="0,4,0,0">
+                        <Button Command="{Binding NavigateCommand}" CommandParameter="tweaks" ToolTip="{Binding TweaksLabel}" Margin="0,4,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveView}" Value="tweaks">
+                                            <Setter Property="Background" Value="#181826"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="&#xE756;" Style="{StaticResource FluentIcon}" FontSize="15" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding TweaksLabel}" VerticalAlignment="Center"
@@ -189,8 +222,17 @@
                         </Button>
 
                         <!-- Configurações -->
-                        <Button Command="{Binding NavigateCommand}" CommandParameter="settings"
-                                Style="{StaticResource SidebarButton}" ToolTip="{Binding SettingsLabel}" Margin="0,4,0,0">
+                        <Button Command="{Binding NavigateCommand}" CommandParameter="settings" ToolTip="{Binding SettingsLabel}" Margin="0,4,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveView}" Value="settings">
+                                            <Setter Property="Background" Value="#181826"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="&#xE713;" Style="{StaticResource FluentIcon}" FontSize="15" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding SettingsLabel}" VerticalAlignment="Center"
@@ -252,8 +294,17 @@
                         </Button>
 
                         <!-- Sobre (abaixo do Ko-fi) -->
-                        <Button Command="{Binding NavigateCommand}" CommandParameter="about"
-                                Style="{StaticResource SidebarButton}" ToolTip="{Binding AboutLabel}" Margin="0,4,0,0">
+                        <Button Command="{Binding NavigateCommand}" CommandParameter="about" ToolTip="{Binding AboutLabel}" Margin="0,4,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveView}" Value="about">
+                                            <Setter Property="Background" Value="#181826"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="&#xE946;" Style="{StaticResource FluentIcon}" FontSize="15" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding AboutLabel}" VerticalAlignment="Center"
@@ -265,56 +316,96 @@
 
                 <!-- Footer / Campo Perfil (Status, Cor e Privilégio ADM) -->
                 <StackPanel Grid.Row="2" Margin="0,12,0,0">
-                    <!-- Perfil Card (Expanded) -->
-                    <Border Background="#12121a" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,8" Margin="0,0,0,8"
+                    <!-- Perfil / Privilégios Card (Expanded) -->
+                    <Border Background="#111119" BorderThickness="1" CornerRadius="10" Padding="11,10" Margin="0,0,0,10"
                             Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsAdministratorMode}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Emerald500Brush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <StackPanel>
-                            <!-- Header: Perfil & Status -->
+                            <!-- Header: Status Dot & Mode Badge -->
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="&#xE77B;" Style="{StaticResource FluentIcon}" FontSize="13" Foreground="White" Margin="0,0,6,0"/>
-                                    <TextBlock Text="{Binding SidebarProfileLabel}" Foreground="White" FontWeight="Bold" FontSize="11"/>
+                                    <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource Amber500Brush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAdministratorMode}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource Emerald500Brush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Text="{Binding SidebarProfileLabel}" Foreground="White" FontWeight="SemiBold" FontSize="11"/>
                                 </StackPanel>
-                                <Border Grid.Column="1" Background="#1c1c28" CornerRadius="4" Padding="6,2">
-                                    <TextBlock Text="{Binding AppStatusText}" Foreground="{DynamicResource AccentBrush}" FontSize="9" FontWeight="SemiBold"/>
+                                <Border Grid.Column="1" Background="#1a1a26" CornerRadius="4" Padding="6,2" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding AppStatusText}" FontSize="9" FontWeight="SemiBold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Amber500Brush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAdministratorMode}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Emerald500Brush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </Border>
                             </Grid>
 
-                            <!-- Cor do Sistema -->
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding SidebarColorLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="10" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1" Command="{Binding ReloadSystemAccentColorCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" ToolTip="Recarregar cor de destaque do Windows">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentBrush}" Margin="0,0,4,0"/>
-                                        <TextBlock Text="{Binding AccentColorHex}" Foreground="{DynamicResource Zinc300Brush}" FontSize="9" FontFamily="Consolas"/>
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
+                            <TextBlock Text="{Binding SidebarAdminHintLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
-                            <!-- Toggle Modo Seguro / ADM -->
-                            <Button Command="{Binding ToggleAdministratorModeCommand}" Background="#181824" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" Padding="6,4" Cursor="Hand" ToolTip="Alternar entre Modo Seguro e Modo Administrador (UAC)">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
+                            <!-- Toggle Modo Seguro / ADM (Flat High-Visibility Button) -->
+                            <Button Command="{Binding ToggleAdministratorModeCommand}" Cursor="Hand" ToolTip="{Binding SidebarAdminHintLabel}">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                        <Setter Property="BorderThickness" Value="0"/>
+                                        <Setter Property="Padding" Value="10,7"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Opacity" Value="0.9"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAdministratorMode}" Value="True">
+                                                <Setter Property="Background" Value="#142921"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Emerald500Brush}"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding SidebarAdminBtnLabel}" Foreground="White" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="1" Text="&#xE7EF;" Style="{StaticResource FluentIcon}" FontSize="11" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="0" Text="{Binding SidebarAdminBtnLabel}" Foreground="White" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="1" Text="&#xE7EF;" Style="{StaticResource FluentIcon}" FontSize="12" Foreground="White" VerticalAlignment="Center"/>
                                 </Grid>
                             </Button>
                         </StackPanel>
@@ -377,7 +468,6 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                             </Button>
-                            <TextBlock Text="{Binding CurrentVersion}" Foreground="{DynamicResource Zinc500Brush}" FontSize="10" FontFamily="Consolas" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0"/>
                         </StackPanel>
                     </StackPanel>
 
