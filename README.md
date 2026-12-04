@@ -1,44 +1,44 @@
 # BITSHIFT
 
-> Aplicativo desktop nativo para Windows, desenvolvido em C# e WPF, com telemetria, ferramentas de otimização e interface em português brasileiro e inglês.
+> A native Windows desktop application built with C# and WPF, featuring telemetry, optimization tools, and an English and Brazilian Portuguese interface.
 
-[🇧🇷 Português (Brasil)](./README.md) · [🇺🇸 English](./src/Bitshift/Services/documents/readmeENG.md)
+[🇺🇸 English](./README.md) · [🇧🇷 Português (Brasil)](./README.pt-BR.md)
 
-**Desenvolvimento:** [Alyson Araújo](https://github.com/Alyson256) · [Repositório](https://github.com/Alyson256/Vantege-OS)
+**Development:** [Alyson Araújo](https://github.com/Alyson256) · [Repository](https://github.com/Alyson256/Bitshift)
 
-## Sobre o projeto
+## About
 
-O BITSHIFT é um aplicativo WPF organizado com MVVM e injeção de dependências. A interface conversa com contratos de serviço; no modo de desenvolvimento, implementações mock permitem experimentar a UI sem executar scripts ou coletar dados reais do hardware.
+BITSHIFT is a WPF application organized with MVVM and dependency injection. The UI consumes service contracts; in development mode, mock implementations let you explore the UI without running scripts or collecting real hardware data.
 
-O projeto está em desenvolvimento ativo. O código da aplicação está em um único projeto .NET; as abstrações de serviço não são, por enquanto, um backend ou uma biblioteca separados.
+The project is under active development. The application currently lives in a single .NET project; its service abstractions are not a separate backend or library.
 
-## Funcionalidades atuais
+## Current features
 
-- **Visão geral e especificações:** exibe métricas disponíveis de CPU, GPU, memória e disco, além de informações do hardware.
-- **PC Boost:** oferece ações de limpeza de memória e arquivos e seleção de perfis de energia.
-- **Customização:** reúne ajustes do sistema em categorias, incluindo rede, privacidade e interface.
-- **Configurações e Sobre:** incluem idioma, tema, bandeja do sistema e links do projeto.
-- **Interface localizada:** português brasileiro e inglês, com troca de idioma nas configurações.
+- **Overview and specifications:** displays available CPU, GPU, memory, and disk metrics, along with hardware details.
+- **PC Boost:** provides memory and file cleanup actions and power profile selection.
+- **Customization:** groups system tweaks into categories, including network, privacy, and interface.
+- **Settings and About:** include language, theme, system tray, and project links.
+- **Localized interface:** English and Brazilian Portuguese, switchable in settings.
 
-O modelo de telemetria atual não fornece temperatura nem latência DPC/ISR; portanto, o projeto não apresenta essas métricas como recursos disponíveis.
+The current telemetry model does not provide temperature or DPC/ISR latency, so the project does not present those metrics as available features.
 
-## Tecnologias
+## Technology
 
-- C# e .NET 10 para Windows
-- WPF, XAML e WPF-UI
-- MVVM com CommunityToolkit.Mvvm
-- Injeção de dependências com Microsoft.Extensions.DependencyInjection
-- WMI e APIs do Windows nas implementações reais dos serviços
+- C# and .NET 10 for Windows
+- WPF, XAML, and WPF-UI
+- MVVM with CommunityToolkit.Mvvm
+- Dependency injection with Microsoft.Extensions.DependencyInjection
+- WMI and Windows APIs in the real service implementations
 
-## Requisitos
+## Requirements
 
-- Windows 10 (build 19041 ou superior) ou Windows 11
+- Windows 10 (build 19041 or later) or Windows 11
 - .NET 10 SDK
-- Visual Studio 2022 com a carga de trabalho de desenvolvimento para desktop .NET, ou VS Code com o SDK instalado
+- Visual Studio 2022 with the .NET desktop development workload, or VS Code with the SDK installed
 
-## Compilar e executar
+## Build and run
 
-Execute os comandos na raiz do repositório, usando PowerShell:
+Run these commands from the repository root in PowerShell:
 
 ```powershell
 dotnet restore .\Bitshift.slnx
@@ -46,34 +46,34 @@ dotnet build .\Bitshift.slnx --configuration Debug
 dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
 ```
 
-Uma compilação Debug usa serviços mock por padrão. A configuração Release usa serviços reais por padrão; operações que aplicam ajustes podem alterar o Windows.
+A Debug build uses mock services by default. Release uses real services by default; operations that apply tweaks can change Windows.
 
-## Download e verificação
+## Download and verification
 
-O workflow de release gera `Bitshift-win-x64-portable.zip` e `SHA256SUMS.txt`. Baixe os dois arquivos da página de Releases ou do artefato `Bitshift-win-x64` de uma execução manual do workflow e mantenha-os na mesma pasta.
+The release workflow produces `Bitshift-win-x64-portable.zip` and `SHA256SUMS.txt`. Download both files from the Releases page or from the `Bitshift-win-x64` artifact of a manual workflow run, and keep them in the same folder.
 
-Para conferir o SHA-256 do arquivo ZIP no PowerShell:
+To verify the ZIP's SHA-256 hash in PowerShell:
 
 ```powershell
 $checksum = Select-String -Path .\SHA256SUMS.txt -Pattern '^\s*([0-9a-fA-F]{64})\s+Bitshift-win-x64-portable\.zip$' | Select-Object -First 1
-if (-not $checksum) { throw "Hash do ZIP não encontrado em SHA256SUMS.txt." }
+if (-not $checksum) { throw "ZIP hash not found in SHA256SUMS.txt." }
 $expected = $checksum.Matches[0].Groups[1].Value
 $actual = (Get-FileHash .\Bitshift-win-x64-portable.zip -Algorithm SHA256).Hash
-if ($actual -ne $expected) { throw "O hash não confere; não execute o arquivo." }
-"SHA-256 verificado."
+if ($actual -ne $expected) { throw "The hash does not match; do not run the file." }
+"SHA-256 verified."
 ```
 
-O executável ainda não é assinado digitalmente. O SmartScreen ou o antivírus pode exibir um alerta; confirme a origem do download e o hash antes de executar.
+The executable is not digitally signed yet. SmartScreen or antivirus software may show a warning; verify the download source and hash before running it.
 
-### Testar o workflow sem publicar um Release
+### Test the workflow without publishing a release
 
-No GitHub, abra **Actions → Build and Release Windows Desktop App → Run workflow**, escolha a branch `ui` e mantenha a versão de teste `0.0.0-dev` (ou informe outra versão válida). Essa execução compila e disponibiliza o artefato `Bitshift-win-x64`, mas não cria nem publica um GitHub Release.
+On GitHub, open **Actions → Build and Release Windows Desktop App → Run workflow**, select the target branch (e.g., `Interface-UIUX`), and keep the `0.0.0-dev` test version (or enter another valid version). This run builds and uploads the `Bitshift-win-x64` artifact but does not create or publish a GitHub Release.
 
-## Modo mock
+## Mock mode
 
-Os mocks fornecem dados de exemplo e simulam telemetria, especificações, otimizações, ajustes, atualizações, saída de scripts e resultados de UAC. O mock de execução de scripts nunca executa comandos. Configurações, localização, tema do Windows, bandeja e diálogos WPF continuam reais.
+Mocks provide sample data and simulate telemetry, specifications, optimizations, tweaks, updates, script output, and UAC outcomes. The mock script executor never runs commands. Settings, localization, Windows theme, tray, and WPF dialogs remain real.
 
-Defina as variáveis no PowerShell antes de iniciar o aplicativo:
+Set environment variables in PowerShell before starting the application:
 
 ```powershell
 $env:BITSHIFT_MOCK_SCENARIO = "slow"
@@ -82,36 +82,36 @@ $env:BITSHIFT_MOCK_UPDATE_AVAILABLE = "true"
 dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
 ```
 
-| Variável | Valores | Uso |
+| Variable | Values | Purpose |
 |---|---|---|
-| `BITSHIFT_USE_MOCK_SERVICES` | `true` ou `false` | Substitui o padrão (mock em Debug, real em Release). |
-| `BITSHIFT_MOCK_SCENARIO` | `normal`, `slow`, `empty`, `error`, `uac-denied` | Simula estados comuns da interface. |
-| `BITSHIFT_MOCK_DELAY_MS` | `0` a `30000` | Define o atraso simulado em milissegundos. |
-| `BITSHIFT_MOCK_UPDATE_AVAILABLE` | `true` ou `false` | Simula uma atualização disponível. |
+| `BITSHIFT_USE_MOCK_SERVICES` | `true` or `false` | Overrides the default (mock in Debug, real in Release). |
+| `BITSHIFT_MOCK_SCENARIO` | `normal`, `slow`, `empty`, `error`, `uac-denied` | Simulates common UI states. |
+| `BITSHIFT_MOCK_DELAY_MS` | `0` to `30000` | Sets the simulated delay in milliseconds. |
+| `BITSHIFT_MOCK_UPDATE_AVAILABLE` | `true` or `false` | Simulates an available update. |
 
-O cenário `slow` impõe pelo menos 2,5 segundos de atraso. Para evitar operações reais, mantenha `BITSHIFT_USE_MOCK_SERVICES=true` e execute em Debug.
+The `slow` scenario enforces a delay of at least 2.5 seconds. To avoid real system operations, keep `BITSHIFT_USE_MOCK_SERVICES=true` and run a Debug build.
 
-## Estrutura do projeto
+## Project structure
 
 ```text
 src/Bitshift/
-├── Models/                 # Dados e resultados usados pelos serviços e pela UI
+├── Models/                 # Data and result models used by services and UI
 ├── Services/
-│   ├── Abstractions/       # Contratos consumidos pelos ViewModels
-│   ├── Localization/       # Textos em português e inglês
-│   └── Mocks/              # Implementações simuladas para desenvolvimento
-├── Scripts/                # Scripts .BAT usados pelos serviços reais
-├── Themes/                 # Recursos e estilos XAML
-├── ViewModels/             # Estado e comandos da interface
-└── Views/                  # Telas WPF
+│   ├── Abstractions/       # Contracts consumed by ViewModels
+│   ├── Localization/       # English and Portuguese strings
+│   └── Mocks/              # Simulated implementations for development
+├── Scripts/                # .BAT scripts used by real services
+├── Themes/                 # XAML resources and styles
+├── ViewModels/             # UI state and commands
+└── Views/                  # WPF screens
 ```
 
-O registro de dependências e a seleção entre mocks e serviços reais ficam em `src\Bitshift\App.xaml.cs`.
+Dependency registration and mock/real service selection are in `src\Bitshift\App.xaml.cs`.
 
-## Idiomas da interface
+## UI languages
 
-O código de idioma `pt` representa português brasileiro; `en` representa inglês. As traduções ficam em `src\Bitshift\Services\Localization\`. Ao adicionar um texto, inclua as duas traduções e registre as novas chaves na classe de traduções apropriada.
+The `en` language code represents English; `pt` represents Brazilian Portuguese. Translations are in `src\Bitshift\Services\Localization\`. When adding UI text, provide both translations and register new keys in the appropriate translation class.
 
-## Uso responsável
+## Responsible use
 
-Os serviços reais e scripts podem consultar ou alterar configurações do Windows. Revise as ações antes de aplicá-las, mantenha cópias de segurança e conceda elevação pelo UAC somente quando necessário. Os mocks de Debug não executam os scripts.
+Real services and scripts can inspect or change Windows settings. Review actions before applying them, keep backups, and grant UAC elevation only when needed. Debug mocks do not execute scripts.
