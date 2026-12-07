@@ -1,9 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
-using SkiaSharp;
 using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -31,14 +27,6 @@ namespace Bitshift.ViewModels
         public ObservableCollection<double> CpuHistory { get; } = new();
         public ObservableCollection<double> RamHistory { get; } = new();
         public ObservableCollection<double> GpuHistory { get; } = new();
-
-        // LiveCharts2 Series
-        public ISeries[] CpuSeries { get; private set; }
-        public ISeries[] RamSeries { get; private set; }
-        public ISeries[] GpuSeries { get; private set; }
-
-        public Axis[] HiddenXAxes { get; } = new Axis[] { new Axis { IsVisible = false } };
-        public Axis[] StandardYAxes { get; } = new Axis[] { new Axis { IsVisible = false, MinLimit = 0, MaxLimit = 100 } };
 
         [ObservableProperty]
         private string titleLabel = "Dashboard";
@@ -163,45 +151,6 @@ namespace Bitshift.ViewModels
             _optimizationService = optimizationService;
             _localizationService = localizationService;
             _cts = new CancellationTokenSource();
-
-            CpuSeries = new ISeries[]
-            {
-                new LineSeries<double>
-                {
-                    Values = CpuHistory,
-                    Fill = new SolidColorPaint(SKColor.Parse("183b82f6")),
-                    Stroke = new SolidColorPaint(SKColor.Parse("ff3b82f6")) { StrokeThickness = 1.8f },
-                    GeometryFill = null,
-                    GeometryStroke = null,
-                    LineSmoothness = 0.5
-                }
-            };
-
-            RamSeries = new ISeries[]
-            {
-                new LineSeries<double>
-                {
-                    Values = RamHistory,
-                    Fill = new SolidColorPaint(SKColor.Parse("1810b981")),
-                    Stroke = new SolidColorPaint(SKColor.Parse("ff10b981")) { StrokeThickness = 1.8f },
-                    GeometryFill = null,
-                    GeometryStroke = null,
-                    LineSmoothness = 0.5
-                }
-            };
-
-            GpuSeries = new ISeries[]
-            {
-                new LineSeries<double>
-                {
-                    Values = GpuHistory,
-                    Fill = new SolidColorPaint(SKColor.Parse("18f59e0b")),
-                    Stroke = new SolidColorPaint(SKColor.Parse("fff59e0b")) { StrokeThickness = 1.8f },
-                    GeometryFill = null,
-                    GeometryStroke = null,
-                    LineSmoothness = 0.5
-                }
-            };
 
             _localizationService.LanguageChanged += OnLanguageChanged;
             UpdateLocalizedTexts();

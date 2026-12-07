@@ -13,7 +13,7 @@
     <Color x:Key="Zinc800">#27272A</Color>
     <Color x:Key="Zinc900">#18181B</Color>
     <Color x:Key="Zinc950">#09090B</Color>
-    
+
     <Color x:Key="BackgroundBase">#0A0A0F</Color>
 
     <!-- Theme Brushes (Dark Default) -->

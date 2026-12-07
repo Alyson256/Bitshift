@@ -36,7 +36,7 @@
                     <StackPanel>
                         <TextBlock Text="Core Engine &amp; Desktop Runtime" Style="{StaticResource TextLg}" Foreground="{DynamicResource Blue500Brush}"/>
                         <TextBlock Text="C# 13, .NET 10 (net10.0-windows) e CommunityToolkit.Mvvm com injeção de dependências nativa." Foreground="{DynamicResource Zinc300Brush}" FontSize="12" Margin="0,6,0,8" TextWrapping="Wrap"/>
-                        <TextBlock Text="• GUI em XAML acelerada por GPU (DirectX) com LiveCharts2 SkiaSharp." Foreground="{DynamicResource Zinc400Brush}" FontSize="11" Margin="0,0,0,4"/>
+                        <TextBlock Text="• GUI em XAML acelerada por GPU (DirectX) com gráficos nativos StreamGeometry." Foreground="{DynamicResource Zinc400Brush}" FontSize="11" Margin="0,0,0,4"/>
                         <TextBlock Text="• Ciclo de vida modular com logging live stream assíncrono." Foreground="{DynamicResource Zinc400Brush}" FontSize="11"/>
                     </StackPanel>
                 </Border>
