@@ -73,81 +73,6 @@
             <TextBlock Text="{Binding GeneralSectionTitle}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" FontWeight="Bold" Margin="0,0,0,10" />
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel>
-                    <!-- Idioma -->
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="&#xF2B7;" Style="{StaticResource FluentIcon}" FontSize="14" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding LanguageTitle}" Style="{StaticResource TextSm}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="SemiBold" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding LanguageDesc}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="Português (BR)" Command="{Binding SetLanguageCommand}" CommandParameter="pt" Margin="0,0,8,0">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsPortuguese}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="English (US)" Command="{Binding SetLanguageCommand}" CommandParameter="en">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsEnglish}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-
-                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,16" />
-
-                    <!-- Tema da Aparência -->
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock FontSize="14" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,8,0" VerticalAlignment="Center">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource FluentIcon}">
-                                            <Setter Property="Text" Value="&#xE708;" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsDarkMode}" Value="False">
-                                                    <Setter Property="Text" Value="&#xE706;" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Text="{Binding ThemeTitle}" Style="{StaticResource TextSm}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="SemiBold" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding ThemeDesc}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Content="{Binding ThemeStatusLabel}" Command="{Binding ToggleThemeCommand}"
-                                Style="{StaticResource OutlineButton}" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,16" />
-
                     <!-- Cor de Destaque -->
                     <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
@@ -162,16 +87,50 @@
                             <TextBlock Text="{Binding AccentDesc}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="12" Height="12" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding AccentColorHex}" Foreground="{DynamicResource Zinc300Brush}" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
-                            <Button Content="{Binding ReloadAccentLabel}" Command="{Binding ReloadAccentColorCommand}" Style="{StaticResource OutlineButton}" />
+                            <!-- Custom Accent Color Swatches -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                <Button Command="{Binding SetCustomAccentCommand}" CommandParameter="#0078D4" ToolTip="#0078D4" Margin="0,0,5,0" Cursor="Hand" Width="18" Height="18" Background="#0078D4" BorderThickness="0">
+                                    <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                </Button>
+                                <Button Command="{Binding SetCustomAccentCommand}" CommandParameter="#6366F1" ToolTip="#6366F1" Margin="0,0,5,0" Cursor="Hand" Width="18" Height="18" Background="#6366F1" BorderThickness="0">
+                                    <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                </Button>
+                                <Button Command="{Binding SetCustomAccentCommand}" CommandParameter="#0EA5E9" ToolTip="#0EA5E9" Margin="0,0,5,0" Cursor="Hand" Width="18" Height="18" Background="#0EA5E9" BorderThickness="0">
+                                    <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                </Button>
+                                <Button Command="{Binding SetCustomAccentCommand}" CommandParameter="#10B981" ToolTip="#10B981" Margin="0,0,5,0" Cursor="Hand" Width="18" Height="18" Background="#10B981" BorderThickness="0">
+                                    <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                </Button>
+                                <Button Command="{Binding SetCustomAccentCommand}" CommandParameter="#F59E0B" ToolTip="#F59E0B" Margin="0,0,5,0" Cursor="Hand" Width="18" Height="18" Background="#F59E0B" BorderThickness="0">
+                                    <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                </Button>
+                                <Button Command="{Binding SetCustomAccentCommand}" CommandParameter="#E11D48" ToolTip="#E11D48" Margin="0,0,6,0" Cursor="Hand" Width="18" Height="18" Background="#E11D48" BorderThickness="0">
+                                    <Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"/></ControlTemplate></Button.Template>
+                                </Button>
+                            </StackPanel>
+
+                            <Ellipse Width="12" Height="12" Fill="{DynamicResource AccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding AccentColorHex}" Foreground="{DynamicResource Zinc300Brush}" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <Button Content="{Binding ReloadAccentLabel}" Command="{Binding ReloadAccentColorCommand}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsUsingWindowsAccent}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                         </StackPanel>
                     </Grid>
 
                     <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,16" />
 
                     <!-- Verificação automática de atualizações ao iniciar -->
-                    <Grid>
+                    <Grid Margin="0,0,0,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -184,6 +143,64 @@
                             <TextBlock Text="{Binding AutoCheckUpdatesDesc}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                         <CheckBox Grid.Column="1" IsChecked="{Binding AutoCheckUpdatesOnStartup}" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,16" />
+
+                    <!-- Taxa de atualização da telemetria -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="&#xE916;" Style="{StaticResource FluentIcon}" FontSize="14" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TelemetryRateTitle}" Style="{StaticResource TextSm}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="SemiBold" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding TelemetryRateDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="1s" Command="{Binding SetTelemetryIntervalCommand}" CommandParameter="1" Margin="0,0,6,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TelemetryRefreshIntervalSeconds}" Value="1">
+                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="2s" Command="{Binding SetTelemetryIntervalCommand}" CommandParameter="2" Margin="0,0,6,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TelemetryRefreshIntervalSeconds}" Value="2">
+                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="5s" Command="{Binding SetTelemetryIntervalCommand}" CommandParameter="5">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TelemetryRefreshIntervalSeconds}" Value="5">
+                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>

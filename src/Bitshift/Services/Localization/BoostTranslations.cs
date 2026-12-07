@@ -45,9 +45,9 @@ namespace Bitshift.Services.Localization
             target["boostRamSection"] = new() { ["pt"] = "OTIMIZAÇÃO DE MEMÓRIA RAM", ["en"] = "RAM MEMORY OPTIMIZATION" };
             target["boostRamInUse"] = new() { ["pt"] = "Em uso", ["en"] = "In use" };
             target["boostRamFree"] = new() { ["pt"] = "Livre", ["en"] = "Free" };
-            target["boostRamDesc"] = new() { ["pt"] = "Reduz o working set de processos em segundo plano (EmptyWorkingSet) sem fechar aplicativos.", ["en"] = "Trims background process working sets (EmptyWorkingSet) without closing open apps." };
+            target["boostRamDesc"] = new() { ["pt"] = "Compacta a memória gerenciada (.NET GC) e reduz o working set apenas do processo BITSHIFT (anti-cheat safe).", ["en"] = "Compacts managed memory (.NET GC) and trims the working set of the BITSHIFT process only (anti-cheat safe)." };
             target["boostCleanRamBtn"] = new() { ["pt"] = "Limpar RAM", ["en"] = "Clean RAM" };
-            target["boostRamResultFormat"] = new() { ["pt"] = "RAM otimizada ({0}): {1:F1} MB liberados em {2} processos.", ["en"] = "RAM optimized ({0}): {1:F1} MB freed across {2} processes." };
+            target["boostRamResultFormat"] = new() { ["pt"] = "RAM do aplicativo otimizada ({0}): {1:F1} MB liberados.", ["en"] = "Application RAM optimized ({0}): {1:F1} MB freed." };
         }
     }
 }

@@ -40,12 +40,6 @@ namespace Bitshift.ViewModels
         private string generalSectionTitle = string.Empty;
 
         [ObservableProperty]
-        private string languageTitle = string.Empty;
-
-        [ObservableProperty]
-        private string languageDesc = string.Empty;
-
-        [ObservableProperty]
         private string accentTitle = string.Empty;
 
         [ObservableProperty]
@@ -55,6 +49,9 @@ namespace Bitshift.ViewModels
         private string accentColorHex = "#0078D4";
 
         [ObservableProperty]
+        private bool isUsingWindowsAccent = true;
+
+        [ObservableProperty]
         private string reloadAccentLabel = string.Empty;
 
         [ObservableProperty]
@@ -62,15 +59,6 @@ namespace Bitshift.ViewModels
 
         [ObservableProperty]
         private string testMinimizeLabel = string.Empty;
-
-        [ObservableProperty]
-        private string themeTitle = string.Empty;
-
-        [ObservableProperty]
-        private string themeDesc = string.Empty;
-
-        [ObservableProperty]
-        private string themeStatusLabel = string.Empty;
 
         [ObservableProperty]
         private bool minimizeToTray;
@@ -88,16 +76,13 @@ namespace Bitshift.ViewModels
         private bool autoCheckUpdatesOnStartup = true;
 
         [ObservableProperty]
-        private string selectedLanguage = "pt";
+        private string telemetryRateTitle = string.Empty;
 
         [ObservableProperty]
-        private bool isPortuguese = true;
+        private string telemetryRateDesc = string.Empty;
 
         [ObservableProperty]
-        private bool isEnglish;
-
-        [ObservableProperty]
-        private bool isDarkMode = true;
+        private int telemetryRefreshIntervalSeconds = 1;
 
         public SettingsViewModel(
             ISettingsService settingsService,
@@ -133,24 +118,21 @@ namespace Bitshift.ViewModels
         }
 
         [RelayCommand]
-        private void SetLanguage(string langCode)
-        {
-            if (langCode != "pt" && langCode != "en") return;
-            _settingsService.Update(s => s.Language = langCode);
-            _localizationService.SetLanguage(langCode);
-        }
-
-        [RelayCommand]
-        private void ToggleTheme()
-        {
-            _themeService.ToggleTheme();
-            _settingsService.Update(s => s.IsDarkMode = _themeService.IsDarkMode);
-        }
-
-        [RelayCommand]
         private void ReloadAccentColor()
         {
+            _settingsService.Update(s => s.UseWindowsAccentColor = true);
             _themeService.ApplySystemAccentColor();
+        }
+
+        [RelayCommand]
+        private void SetCustomAccent(string hex)
+        {
+            if (!_themeService.TrySetCustomAccentHex(hex)) return;
+            _settingsService.Update(s =>
+            {
+                s.UseWindowsAccentColor = false;
+                s.CustomAccentColorHex = _themeService.AccentColorHex;
+            });
         }
 
         [RelayCommand]
@@ -166,6 +148,14 @@ namespace Bitshift.ViewModels
             {
                 mainWindow.WindowState = WindowState.Minimized;
             }
+        }
+
+        [RelayCommand]
+        private void SetTelemetryInterval(string secondsText)
+        {
+            if (!int.TryParse(secondsText, out int seconds) || seconds is not (1 or 2 or 5)) return;
+            TelemetryRefreshIntervalSeconds = seconds;
+            _settingsService.Update(s => s.TelemetryRefreshIntervalSeconds = seconds);
         }
 
         [RelayCommand]
@@ -186,11 +176,11 @@ namespace Bitshift.ViewModels
                 MinimizeToTray = _settingsService.Current.MinimizeToTray;
                 ShowTrayNotificationOnMinimize = _settingsService.Current.ShowTrayNotificationOnMinimize;
                 AutoCheckUpdatesOnStartup = _settingsService.Current.AutoCheckUpdatesOnStartup;
-                SelectedLanguage = _localizationService.CurrentLanguage;
-                IsPortuguese = SelectedLanguage == "pt";
-                IsEnglish = SelectedLanguage == "en";
-                IsDarkMode = _themeService.IsDarkMode;
                 AccentColorHex = _themeService.AccentColorHex;
+                IsUsingWindowsAccent = _themeService.IsUsingWindowsAccent;
+                TelemetryRefreshIntervalSeconds = _settingsService.Current.TelemetryRefreshIntervalSeconds is 1 or 2 or 5
+                    ? _settingsService.Current.TelemetryRefreshIntervalSeconds
+                    : 1;
             }
             finally
             {
@@ -220,11 +210,6 @@ namespace Bitshift.ViewModels
             ShowTrayNotificationTitle = _localizationService.Get("settingsTrayNotify");
             ShowTrayNotificationDesc = _localizationService.Get("settingsTrayNotifyDesc");
             GeneralSectionTitle = _localizationService.Get("settingsGeneralSection");
-            LanguageTitle = _localizationService.Get("settingsLanguageTitle");
-            LanguageDesc = _localizationService.Get("settingsLanguageDesc");
-            ThemeTitle = _localizationService.Get("settingsThemeTitle");
-            ThemeDesc = _localizationService.Get("settingsThemeDesc");
-            ThemeStatusLabel = _localizationService.Get(IsDarkMode ? "dark" : "light");
             AccentTitle = _localizationService.Get("settingsAccentTitle");
             AccentDesc = _localizationService.Get("settingsAccentDesc");
             ReloadAccentLabel = _localizationService.Get("settingsReloadAccent");
@@ -232,6 +217,8 @@ namespace Bitshift.ViewModels
             TestMinimizeLabel = _localizationService.Get("settingsTestMinimize");
             AutoCheckUpdatesTitle = _localizationService.Get("settingsAutoUpdate");
             AutoCheckUpdatesDesc = _localizationService.Get("settingsAutoUpdateDesc");
+            TelemetryRateTitle = _localizationService.Get("settingsTelemetryRateTitle");
+            TelemetryRateDesc = _localizationService.Get("settingsTelemetryRateDesc");
         }
 
         public void Dispose()

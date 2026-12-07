@@ -54,36 +54,34 @@ namespace Bitshift.Services
                 try
                 {
                     ulong availBefore = ReadAvailablePhysicalBytes();
-                    int trimmed = 0;
+                    long workingSetBefore = Environment.WorkingSet;
 
-                    Process[] processes = Process.GetProcesses();
-                    foreach (Process process in processes)
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+                    GC.WaitForPendingFinalizers();
+                    GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+
+                    int trimmed = 0;
+                    using (Process current = Process.GetCurrentProcess())
                     {
-                        using (process)
+                        if (EmptyWorkingSet(current.Handle) != 0)
                         {
-                            try
-                            {
-                                if (EmptyWorkingSet(process.Handle) != 0)
-                                {
-                                    trimmed++;
-                                }
-                            }
-                            catch
-                            {
-                                // Protected system processes deny handle access by design
-                            }
+                            trimmed = 1;
                         }
                     }
 
                     ulong availAfter = ReadAvailablePhysicalBytes();
-                    double freedMb = availAfter > availBefore
-                        ? Math.Round((availAfter - availBefore) / 1024.0 / 1024.0, 1)
+                    long workingSetAfter = Environment.WorkingSet;
+                    double processFreedMb = workingSetBefore > workingSetAfter
+                        ? (workingSetBefore - workingSetAfter) / 1024.0 / 1024.0
+                        : 0.0;
+                    double systemFreedMb = availAfter > availBefore
+                        ? (availAfter - availBefore) / 1024.0 / 1024.0
                         : 0.0;
 
                     return new RamOptimizationResult
                     {
                         Success = true,
-                        FreedMb = freedMb,
+                        FreedMb = Math.Round(Math.Max(processFreedMb, systemFreedMb), 1),
                         TrimmedProcesses = trimmed,
                         Timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture)
                     };

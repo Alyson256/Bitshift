@@ -4,98 +4,30 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             d:DesignHeight="780" d:DesignWidth="920">
+             d:DesignHeight="780" d:DesignWidth="980">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,20,20">
-            <!-- Header -->
-            <Grid Margin="0,0,0,20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="{Binding PageTitle}" Style="{StaticResource Text2XL}"/>
-                    <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource TextSm}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                </StackPanel>
-                <Border Grid.Column="1" Background="{DynamicResource AccentSubtleBrush}" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,4" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding AppVersion}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold"/>
-                </Border>
-            </Grid>
-
-            <!-- Section 1: Technology Stack -->
-            <TextBlock Text="{Binding StackSectionLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" FontWeight="Bold" Margin="0,0,0,12"/>
-            <Grid Margin="0,0,0,20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Core Engine Card -->
-                <Border Grid.Column="0" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding CoreTitle}" Style="{StaticResource TextLg}" Foreground="{DynamicResource StatusInfoBrush}"/>
-                        <TextBlock Text="{Binding CoreDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,6,0,8" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding CoreBullet1}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding CoreBullet2}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" TextWrapping="Wrap"/>
+        <StackPanel Margin="0,0,0,20">
+            <!-- Header Card (clean title + version inside description, zero tag pills) -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10"
+                            Background="{DynamicResource SurfaceElevatedBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1"
+                            Margin="0,0,14,0" VerticalAlignment="Center">
+                        <TextBlock Text="&#xE946;" Style="{StaticResource FluentIcon}" FontSize="16" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PageTitle}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
+                        <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource TextSm}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
+                </Grid>
+            </Border>
 
-                <!-- Low-level Interop Card -->
-                <Border Grid.Column="2" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding InteropTitle}" Style="{StaticResource TextLg}" Foreground="{DynamicResource StatusWarningBrush}"/>
-                        <TextBlock Text="{Binding InteropDesc}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,6,0,8" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding InteropBullet1}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding InteropBullet2}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Section 2: Methodology -->
-            <TextBlock Text="{Binding MethodSectionLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" FontWeight="Bold" Margin="0,0,0,12"/>
-            <Grid Margin="0,0,0,20">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="16" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding P1Title}" Style="{StaticResource TextSm}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="Bold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding P1Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding P2Title}" Style="{StaticResource TextSm}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="Bold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding P2Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding P3Title}" Style="{StaticResource TextSm}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="Bold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding P3Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="{Binding P4Title}" Style="{StaticResource TextSm}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="Bold" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding P4Desc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Repository & Ko-fi Support Cards -->
+            <!-- 2-Column Content: Architecture & Specifications | Support via Ko-fi -->
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -103,50 +35,132 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource StatusInfoBrush}" BorderThickness="1" CornerRadius="12" Padding="16">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="{Binding RepoTitle}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="Bold" FontSize="12"/>
-                            <TextBlock Text="{Binding RepoDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                <!-- Left Card: Architecture & Specifications -->
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,14">
+                            <TextBlock Text="&#xE72E;" Style="{StaticResource FluentIcon}" FontSize="14" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding ArchTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Content="{Binding RepoBtnLabel}" Command="{Binding OpenRepositoryCommand}"
-                                Style="{StaticResource OutlineButton}" Padding="14,8" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                    </Grid>
+
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- Platform -->
+                            <Border Grid.Row="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding PlatformLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding PlatformValue}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Application Version (directly below Platform, zero tags) -->
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding AppVersionLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding AppVersionValue}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Execution Mode -->
+                            <Border Grid.Row="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding ExecModeLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ExecModeValue}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- License -->
+                            <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding LicenseLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding LicenseValue}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Official Repository Link -->
+                            <Border Grid.Row="4" Padding="0,8,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding RepoLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
+                                    <Button Grid.Column="1" Command="{Binding OpenRepositoryCommand}" HorizontalAlignment="Right" Cursor="Hand"
+                                            Background="Transparent" BorderThickness="0" Padding="0" ToolTip="{Binding RepositoryUrl}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                        <TextBlock Text="{Binding RepoShortLabel}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                                   Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
                 </Border>
 
-                <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                <!-- Right Card: Support via Ko-fi -->
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
                     <StackPanel>
-                        <TextBlock Text="{Binding KofiTitle}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="Bold" FontSize="12"/>
-                        <TextBlock Text="{Binding KofiDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,3,0,10" TextWrapping="Wrap"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="{Binding KofiOpenBtnLabel}" Command="{Binding OpenKofiCommand}" Foreground="{DynamicResource OnAccentBrush}" BorderThickness="0" Padding="12,7" Cursor="Hand" FontWeight="SemiBold" FontSize="11" Margin="0,0,8,0">
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Background" Value="{DynamicResource BrandKofiBrush}"/>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrandKofiHoverBrush}"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="{Binding KofiCopyBtnLabel}" Command="{Binding CopyKofiUrlCommand}" Style="{StaticResource OutlineButton}" Padding="12,6" FontSize="11"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
+                            <TextBlock Text="&#xEB51;" Style="{StaticResource FluentIcon}" FontSize="14" Foreground="{DynamicResource BrandKofiBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding KofiTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding KofiStatusMessage}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11" Margin="0,8,0,0"
+
+                        <TextBlock Text="{Binding KofiDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,0,14" TextWrapping="Wrap"/>
+
+                        <!-- Inset URL & Action Box -->
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding KofiUrl}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Command="{Binding OpenKofiCommand}" Foreground="{DynamicResource OnAccentBrush}" BorderThickness="0"
+                                            Padding="12,7" Cursor="Hand" FontWeight="SemiBold" FontSize="11" Margin="0,0,8,0">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Background" Value="{DynamicResource BrandKofiBrush}"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrandKofiHoverBrush}"/>
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </Button.Style>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding KofiOpenBtnLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Text="&#xE8A7;" Style="{StaticResource FluentIconSm}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Content="{Binding KofiCopyBtnLabel}" Command="{Binding CopyKofiUrlCommand}" Style="{StaticResource OutlineButton}" Padding="12,7" FontSize="11"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="{Binding KofiStatusMessage}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11" Margin="0,10,0,0"
                                    Visibility="{Binding KofiStatusMessage, Converter={StaticResource BoolToVis}}"/>
                     </StackPanel>
                 </Border>

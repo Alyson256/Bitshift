@@ -196,12 +196,12 @@ namespace Bitshift.ViewModels
 
         private void UpdateLocalizedTexts()
         {
-            DashboardLabel = _localizationService.Get("dashboard");
+            DashboardLabel = _localizationService.Get("overview");
             PcBoostLabel = "PC Boost";
             SpecsLabel = _localizationService.Get("systemSpecs");
-            TweaksLabel = _localizationService.Get("custom");
+            TweaksLabel = _localizationService.Get("systemTweaks");
             SettingsLabel = _localizationService.Get("settings");
-            AboutLabel = _localizationService.Get("about");
+            AboutLabel = _localizationService.Get("aboutAndSupport");
             UpdatesLabel = _localizationService.Get("checkUpdates");
             BrandTaglineLabel = string.Empty;
             SidebarProfileLabel = _localizationService.Get("sidebarProfile");
@@ -211,8 +211,8 @@ namespace Bitshift.ViewModels
             ExpandSidebarTooltip = _localizationService.Get("expandSidebar");
             ThemeStatusLabel = _localizationService.Get(IsDarkMode ? "dark" : "light");
             AppStatusText = IsAdministratorMode
-                ? _localizationService.Get("modeAdmin")
-                : _localizationService.Get("modeStandard");
+                ? _localizationService.Get("modeChipAdmin")
+                : _localizationService.Get("modeChipStandard");
             SidebarAdminHintLabel = _localizationService.Get(
                 IsAdministratorMode ? "adminHintActive" : "adminHintRequired");
             RefreshUpdateLabels();
@@ -317,7 +317,7 @@ namespace Bitshift.ViewModels
             if (_batchService.IsAdministrator())
             {
                 IsAdministratorMode = true;
-                AppStatusText = _localizationService.Get("modeAdmin");
+                AppStatusText = _localizationService.Get("modeChipAdmin");
                 SidebarAdminHintLabel = _localizationService.Get("adminHintActive");
                 _dialogService.Show(
                     _localizationService.Get("uacDialogTitle"),
@@ -335,7 +335,7 @@ namespace Bitshift.ViewModels
                 else
                 {
                     IsAdministratorMode = _batchService.IsAdministrator();
-                    AppStatusText = _localizationService.Get("modeStandard");
+                    AppStatusText = _localizationService.Get("modeChipStandard");
                     SidebarAdminHintLabel = _localizationService.Get("adminHintRequired");
                     _dialogService.Show(
                         _localizationService.Get("uacDialogTitle"),
@@ -346,7 +346,7 @@ namespace Bitshift.ViewModels
             catch (Exception ex)
             {
                 IsAdministratorMode = _batchService.IsAdministrator();
-                AppStatusText = _localizationService.Get("modeStandard");
+                AppStatusText = _localizationService.Get("modeChipStandard");
                 SidebarAdminHintLabel = _localizationService.Get("adminHintRequired");
                 _dialogService.Show(_localizationService.Get("uacDialogTitle"), ex.Message, DialogMessageType.Error);
             }
@@ -359,6 +359,17 @@ namespace Bitshift.ViewModels
             _localizationService.SetLanguage(langCode);
         }
 
+        private bool _isWindowActive = true;
+
+        public void SetWindowActive(bool isActive)
+        {
+            _isWindowActive = isActive;
+            if (CurrentViewModel is DashboardViewModel dashboard)
+            {
+                dashboard.SetWindowActive(isActive);
+            }
+        }
+
         [RelayCommand]
         private void Navigate(string viewName)
         {
@@ -366,7 +377,6 @@ namespace Bitshift.ViewModels
             {
                 "dashboard" => _serviceProvider.GetRequiredService<DashboardViewModel>(),
                 "pcboost" => _serviceProvider.GetRequiredService<PcBoostViewModel>(),
-                "specs" => _serviceProvider.GetRequiredService<SystemSpecsViewModel>(),
                 "tweaks" => _serviceProvider.GetRequiredService<CustomTweaksViewModel>(),
                 "settings" => _serviceProvider.GetRequiredService<SettingsViewModel>(),
                 "about" => _serviceProvider.GetRequiredService<AboutViewModel>(),
@@ -378,6 +388,11 @@ namespace Bitshift.ViewModels
             if (!ReferenceEquals(CurrentViewModel, nextViewModel) && CurrentViewModel is IDisposable oldViewModel)
             {
                 oldViewModel.Dispose();
+            }
+
+            if (nextViewModel is DashboardViewModel nextDashboard)
+            {
+                nextDashboard.SetWindowActive(_isWindowActive);
             }
 
             ActiveView = viewName;

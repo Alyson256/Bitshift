@@ -14,7 +14,7 @@ namespace Bitshift.Services
 
         private static string ResolveVersion()
         {
-            var assembly = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+            var assembly = typeof(AppVersionProvider).Assembly;
 
             string? infoVersion = assembly
                 .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
@@ -22,7 +22,7 @@ namespace Bitshift.Services
 
             if (!string.IsNullOrWhiteSpace(infoVersion))
             {
-                // Strip SourceLink/build metadata suffix (e.g. "2.1.0+abc123")
+                // Strip SourceLink/build metadata suffix (e.g. "4.5+abc123")
                 int plusIndex = infoVersion.IndexOf('+');
                 string clean = plusIndex >= 0 ? infoVersion[..plusIndex] : infoVersion;
                 if (!string.IsNullOrWhiteSpace(clean))

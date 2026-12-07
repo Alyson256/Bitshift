@@ -7,5 +7,8 @@ namespace Bitshift.Models
         public bool AutoCheckUpdatesOnStartup { get; set; } = true;
         public string Language { get; set; } = "pt";
         public bool IsDarkMode { get; set; } = true;
+        public int TelemetryRefreshIntervalSeconds { get; set; } = 1;
+        public bool UseWindowsAccentColor { get; set; } = true;
+        public string CustomAccentColorHex { get; set; } = "#0078D4";
     }
 }

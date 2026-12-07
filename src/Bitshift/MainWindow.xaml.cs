@@ -47,25 +47,7 @@ namespace Bitshift
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
-
-            try
-            {
-                if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) &&
-                    WindowBackdrop.IsSupported(WindowBackdropType.Mica))
-                {
-                    WindowBackdropType = WindowBackdropType.Mica;
-                    WindowBackdrop.ApplyBackdrop(this, WindowBackdropType.Mica);
-                }
-                else
-                {
-                    WindowBackdropType = WindowBackdropType.None;
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[MainWindow] Backdrop fallback applied: {ex.Message}");
-                WindowBackdropType = WindowBackdropType.None;
-            }
+            WindowBackdropType = WindowBackdropType.None;
         }
 
         protected override void OnStateChanged(EventArgs e)
@@ -84,6 +66,23 @@ namespace Bitshift
                         "BITSHIFT",
                         _localizationService.Get("trayMinimizedMsg"));
                 }
+            }
+
+            NotifyTelemetryVisibility();
+        }
+
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            NotifyTelemetryVisibility();
+        }
+
+        private void NotifyTelemetryVisibility()
+        {
+            if (DataContext is MainViewModel vm)
+            {
+                bool active = IsVisible && WindowState != WindowState.Minimized;
+                vm.SetWindowActive(active);
             }
         }
 
@@ -108,6 +107,7 @@ namespace Bitshift
             Topmost = false;
             Focus();
             _trayIconService.SetVisible(false);
+            NotifyTelemetryVisibility();
         }
 
         private async Task CleanRamFromTrayAsync()

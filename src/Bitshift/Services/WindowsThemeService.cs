@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
 using Bitshift.Services.Abstractions;
@@ -9,25 +10,37 @@ using Wpf.Ui.Appearance;
 
 namespace Bitshift.Services
 {
-    public class WindowsThemeService : IWindowsThemeService
+    public class WindowsThemeService : IWindowsThemeService, IDisposable
     {
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        private static extern int DwmGetColorizationColor(
+            out uint pcrColorization,
+            [MarshalAs(UnmanagedType.Bool)] out bool pfOpaqueBlend);
+
         private const string DarkThemePath = "Themes/Theme.Dark.xaml";
         private const string LightThemePath = "Themes/Theme.Light.xaml";
         private const string DarkThemePackUri = "pack://application:,,,/Bitshift;component/Themes/Theme.Dark.xaml";
         private const string LightThemePackUri = "pack://application:,,,/Bitshift;component/Themes/Theme.Light.xaml";
 
         private static readonly Color DefaultAccent = Color.FromRgb(0x00, 0x78, 0xD4);
-        private static readonly Color DarkSurfaceReference = Color.FromRgb(0x14, 0x14, 0x1B);
+        private static readonly Color DarkSurfaceReference = Color.FromRgb(0x15, 0x17, 0x1F);
         private static readonly Color LightSurfaceReference = Color.FromRgb(0xFF, 0xFF, 0xFF);
+
+        private bool _subscribedToSystemEvents;
+        private bool _disposed;
 
         public Color CurrentAccentColor { get; private set; } = DefaultAccent;
         public string AccentColorHex => $"#{CurrentAccentColor.R:X2}{CurrentAccentColor.G:X2}{CurrentAccentColor.B:X2}";
         public bool IsDetectedFromWindows { get; private set; }
+        public bool IsUsingWindowsAccent { get; private set; } = true;
         public bool IsDarkMode { get; private set; } = true;
         public event Action? ThemeChanged;
 
         public void ApplySystemAccentColor()
         {
+            IsUsingWindowsAccent = true;
+            EnsureSystemPreferenceSubscription();
+
             var detectedColor = ReadWindowsAccentColor();
             if (detectedColor.HasValue)
             {
@@ -46,10 +59,68 @@ namespace Bitshift.Services
 
         public void SetCustomAccentColor(Color color)
         {
-            CurrentAccentColor = color;
+            IsUsingWindowsAccent = false;
             IsDetectedFromWindows = false;
+            CurrentAccentColor = color;
             UpdateApplicationBrushes(color);
             ThemeChanged?.Invoke();
+        }
+
+        public bool TrySetCustomAccentHex(string hex)
+        {
+            if (string.IsNullOrWhiteSpace(hex)) return false;
+
+            try
+            {
+                string normalized = hex.Trim();
+                if (!normalized.StartsWith('#')) normalized = $"#{normalized}";
+
+                if (ColorConverter.ConvertFromString(normalized) is Color parsed)
+                {
+                    SetCustomAccentColor(Color.FromRgb(parsed.R, parsed.G, parsed.B));
+                    return true;
+                }
+            }
+            catch (FormatException)
+            {
+            }
+
+            return false;
+        }
+
+        private void EnsureSystemPreferenceSubscription()
+        {
+            if (_subscribedToSystemEvents || _disposed) return;
+
+            try
+            {
+                SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+                _subscribedToSystemEvents = true;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[WindowsThemeService] Failed to subscribe to UserPreferenceChanged: {ex.Message}");
+            }
+        }
+
+        private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            if (_disposed || !IsUsingWindowsAccent) return;
+            if (e.Category is not (UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.Desktop))
+            {
+                return;
+            }
+
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.HasShutdownStarted) return;
+
+            _ = dispatcher.BeginInvoke(() =>
+            {
+                if (!_disposed && IsUsingWindowsAccent)
+                {
+                    ApplySystemAccentColor();
+                }
+            });
         }
 
         public void SetTheme(bool isDarkMode)
@@ -128,6 +199,11 @@ namespace Bitshift.Services
                 }
 
                 using var accentKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent");
+                if (accentKey?.GetValue("AccentPalette") is byte[] palette && palette.Length >= 16)
+                {
+                    return Color.FromRgb(palette[12], palette[13], palette[14]);
+                }
+
                 if (accentKey?.GetValue("AccentColorMenu") is int menuVal)
                 {
                     return Color.FromRgb(
@@ -135,13 +211,45 @@ namespace Bitshift.Services
                         (byte)((menuVal >> 8) & 0xFF),
                         (byte)((menuVal >> 16) & 0xFF));
                 }
+
+                if (DwmGetColorizationColor(out uint dwmColor, out _) == 0 && (dwmColor & 0x00FFFFFF) != 0)
+                {
+                    return Color.FromRgb(
+                        (byte)((dwmColor >> 16) & 0xFF),
+                        (byte)((dwmColor >> 8) & 0xFF),
+                        (byte)(dwmColor & 0xFF));
+                }
+
+                Color glass = SystemParameters.WindowGlassColor;
+                if (glass.A > 0 && (glass.R != 0 || glass.G != 0 || glass.B != 0))
+                {
+                    return Color.FromRgb(glass.R, glass.G, glass.B);
+                }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[WindowsThemeService] DWM registry read failed: {ex.Message}");
+                Debug.WriteLine($"[WindowsThemeService] DWM registry/API read failed: {ex.Message}");
             }
 
             return null;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            if (_subscribedToSystemEvents)
+            {
+                try
+                {
+                    SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+                }
+                catch
+                {
+                }
+                _subscribedToSystemEvents = false;
+            }
+            GC.SuppressFinalize(this);
         }
 
         private void UpdateApplicationBrushes(Color accent)
@@ -162,6 +270,15 @@ namespace Bitshift.Services
             Color textColor = IsDarkMode
                 ? EnsureContrast(Blend(accent, Colors.White, 0.42), DarkSurfaceReference, 4.5, darkenToMeet: false)
                 : EnsureContrast(accent, LightSurfaceReference, 4.5, darkenToMeet: true);
+
+            try
+            {
+                ApplicationAccentColorManager.Apply(solidColor, IsDarkMode ? ApplicationTheme.Dark : ApplicationTheme.Light);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[WindowsThemeService] ApplicationAccentColorManager.Apply skipped: {ex.Message}");
+            }
 
             Application.Current.Resources["SystemAccentBrush"] = CreateFrozenBrush(solidColor);
             Application.Current.Resources["AccentBrush"] = CreateFrozenBrush(solidColor);

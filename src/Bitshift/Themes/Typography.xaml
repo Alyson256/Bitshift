@@ -2,9 +2,15 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <FontFamily x:Key="PlusJakartaSans">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="MonoFont">Consolas</FontFamily>
 
     <!-- Windows 11 Native Segoe Fluent Icons (System Font with MDL2 fallback) -->
     <FontFamily x:Key="SegoeFluentIcons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- Spacing & Corner Radius Tokens -->
+    <Thickness x:Key="CardPadding">18</Thickness>
+    <CornerRadius x:Key="CardRadius">12</CornerRadius>
+    <CornerRadius x:Key="InnerBoxRadius">8</CornerRadius>
 
     <!-- Standard Monochromatic Fluent Icon TextBlock Style -->
     <Style x:Key="FluentIcon" TargetType="TextBlock">
@@ -22,7 +28,7 @@
     <Style x:Key="FluentIconLg" TargetType="TextBlock" BasedOn="{StaticResource FluentIcon}">
         <Setter Property="FontSize" Value="18" />
     </Style>
-    
+
     <Style x:Key="TextBase" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource PlusJakartaSans}" />
         <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
@@ -32,7 +38,7 @@
         <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    
+
     <Style x:Key="TextXL" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
         <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -44,13 +50,30 @@
     </Style>
 
     <Style x:Key="TextSm" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
     <Style x:Key="TextXs" TargetType="TextBlock" BasedOn="{StaticResource TextBase}">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style x:Key="MonoLabelStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="MonoValueStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
 </ResourceDictionary>

@@ -1,14 +1,18 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Models;
-using Bitshift.Services;
 using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
@@ -17,199 +21,314 @@ namespace Bitshift.ViewModels
     {
         private readonly ITelemetryService _telemetryService;
         private readonly ISystemSpecService _specService;
-        private readonly IOptimizationService _optimizationService;
+        private readonly IClipboardService _clipboardService;
+        private readonly IFileSaveService _fileSaveService;
+        private readonly ISettingsService _settingsService;
         private readonly ILocalizationService _localizationService;
-        private readonly CancellationTokenSource _cts;
+
+        private readonly CancellationTokenSource _disposeCts = new();
+        private CancellationTokenSource? _pollingCts;
+        private SystemSpecInfo? _lastSpecs;
+        private bool _isWindowActive = true;
         private bool _disposed;
-        private bool _historySeeded;
 
-        // Rolling 60-second history buffers (populated strictly by real telemetry ticks)
-        public ObservableCollection<double> CpuHistory { get; } = new();
-        public ObservableCollection<double> RamHistory { get; } = new();
-        public ObservableCollection<double> GpuHistory { get; } = new();
+        // ── Header & Action Labels ──
+        [ObservableProperty] private string titleLabel = string.Empty;
+        [ObservableProperty] private string descriptionLabel = string.Empty;
+        [ObservableProperty] private string generalSpecsBtnLabel = string.Empty;
+        [ObservableProperty] private string copySpecsBtnLabel = string.Empty;
+        [ObservableProperty] private string exportSpecsBtnLabel = string.Empty;
+        [ObservableProperty] private string retryBtnLabel = string.Empty;
+        [ObservableProperty] private string loadingMessage = string.Empty;
+        [ObservableProperty] private string generalSpecsSectionLabel = string.Empty;
+        [ObservableProperty] private string actionFeedback = string.Empty;
 
-        [ObservableProperty]
-        private string titleLabel = "Dashboard";
+        // ── States ──
+        [ObservableProperty] private bool isLoading = true;
+        [ObservableProperty] private bool hasError;
+        [ObservableProperty] private string errorMessage = string.Empty;
+        [ObservableProperty] private bool showGeneralSpecs;
+        [ObservableProperty] private bool hasNoStorage = true;
+        [ObservableProperty] private bool isTelemetryLive;
 
-        [ObservableProperty]
-        private string descriptionLabel = string.Empty;
+        // ── Localized Card Headers & Field Labels ──
+        [ObservableProperty] private string cpuCardTitle = string.Empty;
+        [ObservableProperty] private string gpuCardTitle = string.Empty;
+        [ObservableProperty] private string ramCardTitle = string.Empty;
+        [ObservableProperty] private string diskCardTitle = string.Empty;
+        [ObservableProperty] private string currentLoadLabel = string.Empty;
 
-        // ── Localized Card Labels ──
-        [ObservableProperty] private string currentLoadLabel = "Current load";
-        [ObservableProperty] private string techSpecsLabel = "TECHNICAL SPECS";
-        [ObservableProperty] private string baseClockLabel = "Base Clock";
-        [ObservableProperty] private string boostClockLabel = "Boost Clock";
-        [ObservableProperty] private string coresLabel = "Cores";
-        [ObservableProperty] private string threadsLabel = "Threads";
-        [ObservableProperty] private string cacheL3Label = "L3 Cache";
-        [ObservableProperty] private string socketLabel = "Socket";
-        [ObservableProperty] private string memTypeLabel = "Type";
-        [ObservableProperty] private string memSpeedLabel = "Speed";
-        [ObservableProperty] private string memSlotsLabel = "Slots";
-        [ObservableProperty] private string memPartNoLabel = "Part No.";
-        [ObservableProperty] private string gpuVramLabel = "VRAM";
-        [ObservableProperty] private string gpuDirectXLabel = "DirectX";
-        [ObservableProperty] private string gpuDriverLabel = "Driver";
-        [ObservableProperty] private string gpuDisplayLabel = "Display";
+        [ObservableProperty] private string manufacturerLabel = string.Empty;
+        [ObservableProperty] private string coresThreadsLabel = string.Empty;
+        [ObservableProperty] private string baseBoostLabel = string.Empty;
+        [ObservableProperty] private string cacheL3Label = string.Empty;
+        [ObservableProperty] private string socketLabel = string.Empty;
+        [ObservableProperty] private string virtualizationLabel = string.Empty;
 
-        // ── Quick Actions & Health ──
-        [ObservableProperty] private string quickActionsLabel = "QUICK ACTIONS & SYSTEM HEALTH";
-        [ObservableProperty] private string quickRamCleanLabel = "Quick RAM Clean";
-        [ObservableProperty] private string quickRamCleanDescLabel = string.Empty;
-        [ObservableProperty] private string optimizeBtnLabel = "Optimize";
-        [ObservableProperty] private string diskActivityLabel = "Disk Activity";
-        [ObservableProperty] private string telemetryStatusLabel = "Telemetry";
-        [ObservableProperty] private string telemetryLiveLabel = "Live (1s)";
+        [ObservableProperty] private string gpuVramLabel = string.Empty;
+        [ObservableProperty] private string gpuDirectXLabel = string.Empty;
+        [ObservableProperty] private string gpuDriverLabel = string.Empty;
+        [ObservableProperty] private string gpuDisplayLabel = string.Empty;
 
+        [ObservableProperty] private string totalCapacityLabel = string.Empty;
+        [ObservableProperty] private string memTypeLabel = string.Empty;
+        [ObservableProperty] private string memSpeedLabel = string.Empty;
+        [ObservableProperty] private string memSlotsLabel = string.Empty;
+        [ObservableProperty] private string memPartNoLabel = string.Empty;
+
+        [ObservableProperty] private string diskActivityLabel = string.Empty;
+        [ObservableProperty] private string noDisksLabel = string.Empty;
+
+        // ── 1. CPU Data ──
+        [ObservableProperty] private double cpuUsage;
+        [ObservableProperty] private string cpuModel = "—";
+        [ObservableProperty] private string cpuManufacturer = "—";
+        [ObservableProperty] private string cpuCoresThreads = "—";
+        [ObservableProperty] private string cpuBaseBoost = "—";
+        [ObservableProperty] private string cpuCacheL3 = "—";
+        [ObservableProperty] private string cpuSocket = "—";
+        [ObservableProperty] private string cpuVirtualization = "—";
+
+        // ── 2. GPU Data ──
+        [ObservableProperty] private double gpuUsage;
+        [ObservableProperty] private double gpuVramUsedGB;
+        [ObservableProperty] private double gpuVramTotalGB;
+        [ObservableProperty] private string gpuModel = "—";
+        [ObservableProperty] private string gpuVram = "—";
+        [ObservableProperty] private string gpuDirectX = "—";
+        [ObservableProperty] private string gpuDriver = "—";
+        [ObservableProperty] private string gpuResolution = "—";
+
+        // ── 3. RAM Data ──
+        [ObservableProperty] private double ramUsagePercentage;
+        [ObservableProperty] private double ramUsedGB;
+        [ObservableProperty] private double ramTotalGB;
+        [ObservableProperty] private string ramSummary = "—";
+        [ObservableProperty] private string ramTotalCapacity = "—";
+        [ObservableProperty] private string ramType = "—";
+        [ObservableProperty] private string ramSpeed = "—";
+        [ObservableProperty] private string ramSlots = "—";
+        [ObservableProperty] private string ramPartNumber = "—";
+
+        // ── 4. Storage Data ──
         [ObservableProperty] private double diskActiveTime;
-        [ObservableProperty] private bool isOptimizingRam;
-        [ObservableProperty] private string ramCleanupStatus = string.Empty;
+        [ObservableProperty] private string primaryDiskSummary = "—";
+        public ObservableCollection<OverviewSpecEntry> StorageItems { get; } = new();
 
-        // ── CPU Specs & Telemetry (populated via Win32 / WMI) ──
-        [ObservableProperty]
-        private double cpuUsage;
-
-        [ObservableProperty]
-        private string cpuModel = "—";
-
-        [ObservableProperty]
-        private string cpuBaseClock = "—";
-
-        [ObservableProperty]
-        private string cpuBoostClock = "—";
-
-        [ObservableProperty]
-        private string cpuCores = "—";
-
-        [ObservableProperty]
-        private string cpuThreads = "—";
-
-        [ObservableProperty]
-        private string cpuCacheL3 = "—";
-
-        [ObservableProperty]
-        private string cpuSocket = "—";
-
-        // ── RAM Specs & Telemetry (populated via GlobalMemoryStatusEx / WMI) ──
-        [ObservableProperty]
-        private double ramUsagePercentage;
-
-        [ObservableProperty]
-        private double ramUsedGB;
-
-        [ObservableProperty]
-        private double ramTotalGB;
-
-        [ObservableProperty]
-        private string ramSummary = "—";
-
-        [ObservableProperty]
-        private string ramType = "—";
-
-        [ObservableProperty]
-        private string ramSpeed = "—";
-
-        [ObservableProperty]
-        private string ramSlots = "—";
-
-        [ObservableProperty]
-        private string ramPartNumber = "—";
-
-        // ── GPU Specs & Telemetry (populated via WDDM Counters / WMI / Registry) ──
-        [ObservableProperty]
-        private double gpuUsage;
-
-        [ObservableProperty]
-        private string gpuModel = "—";
-
-        [ObservableProperty]
-        private double gpuVramUsedGB;
-
-        [ObservableProperty]
-        private double gpuVramTotalGB;
-
-        [ObservableProperty]
-        private string gpuVram = "—";
-
-        [ObservableProperty]
-        private string gpuDriver = "—";
-
-        [ObservableProperty]
-        private string gpuDirectX = "—";
-
-        [ObservableProperty]
-        private string gpuResolution = "—";
+        // ── Subcategory: General System Specifications ──
+        public ObservableCollection<OverviewCategoryGroup> GeneralSpecCategories { get; } = new();
 
         public DashboardViewModel(
             ITelemetryService telemetryService,
             ISystemSpecService specService,
-            IOptimizationService optimizationService,
+            IClipboardService clipboardService,
+            IFileSaveService fileSaveService,
+            ISettingsService settingsService,
             ILocalizationService localizationService)
         {
             _telemetryService = telemetryService;
             _specService = specService;
-            _optimizationService = optimizationService;
+            _clipboardService = clipboardService;
+            _fileSaveService = fileSaveService;
+            _settingsService = settingsService;
             _localizationService = localizationService;
-            _cts = new CancellationTokenSource();
 
             _localizationService.LanguageChanged += OnLanguageChanged;
+            _settingsService.SettingsChanged += OnSettingsChanged;
+
             UpdateLocalizedTexts();
-            _ = LoadStaticSpecsAsync();
-            _ = InitializeTelemetryAsync();
-            _telemetryService.StartMonitoring(OnSnapshotUpdated, _cts.Token);
+            _ = LoadOverviewAsync();
+            RestartPollingLoop();
         }
 
-        private async Task InitializeTelemetryAsync()
+        public void SetWindowActive(bool isActive)
         {
-            try
+            if (_disposed || _isWindowActive == isActive) return;
+            _isWindowActive = isActive;
+
+            if (_isWindowActive)
             {
-                var snapshot = await _telemetryService.GetSnapshotAsync();
-                if (!_cts.IsCancellationRequested)
-                {
-                    OnSnapshotUpdated(snapshot);
-                }
+                RestartPollingLoop();
             }
-            catch (Exception ex)
+            else
             {
-                Debug.WriteLine($"[DashboardViewModel] Initial telemetry failed: {ex.Message}");
+                StopPollingLoop();
             }
         }
 
         [RelayCommand]
-        private async Task QuickOptimizeRamAsync()
+        private void ToggleGeneralSpecs()
         {
-            if (IsOptimizingRam) return;
-            IsOptimizingRam = true;
-            OptimizeBtnLabel = _localizationService.Get("optimizingRam");
-            RamCleanupStatus = string.Empty;
+            ShowGeneralSpecs = !ShowGeneralSpecs;
+        }
+
+        [RelayCommand]
+        private async Task RetryAsync()
+        {
+            await LoadOverviewAsync();
+            if (_isWindowActive && !_disposed)
+            {
+                RestartPollingLoop();
+            }
+        }
+
+        [RelayCommand]
+        private void CopySpecs()
+        {
+            string report = BuildPlainTextReport();
+            ActionFeedback = _clipboardService.TryCopy(report)
+                ? _localizationService.Get("specsCopiedMsg")
+                : _localizationService.Get("specsCopyFailedMsg");
+        }
+
+        [RelayCommand]
+        private async Task ExportSpecsAsync()
+        {
+            string defaultName = $"bitshift-specs-{DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture)}.json";
+            string? path = _fileSaveService.PickSavePath(
+                defaultName,
+                _localizationService.Get("exportDialogFilter"),
+                _localizationService.Get("exportDialogTitle"));
+
+            if (string.IsNullOrWhiteSpace(path)) return;
 
             try
             {
-                var result = await _optimizationService.OptimizeRamDetailedAsync();
-                RamCleanupStatus = result.Success
-                    ? _localizationService.Format("ramFreedFormat", result.FreedMb)
-                    : string.Empty;
-                OptimizeBtnLabel = _localizationService.Get("optimized");
-                await Task.Delay(2500, _cts.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
+                string content = string.Equals(Path.GetExtension(path), ".txt", StringComparison.OrdinalIgnoreCase)
+                    ? BuildPlainTextReport()
+                    : BuildJsonReport();
+
+                await File.WriteAllTextAsync(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                ActionFeedback = _localizationService.Format("specsExportedFormat", Path.GetFileName(path));
             }
             catch (Exception ex)
             {
-                RamCleanupStatus = ex.Message;
+                ActionFeedback = ex.Message;
+            }
+        }
+
+        private async Task LoadOverviewAsync()
+        {
+            IsLoading = true;
+            HasError = false;
+            ErrorMessage = string.Empty;
+
+            try
+            {
+                var specsTask = _specService.GetSpecsAsync();
+                var snapTask = _telemetryService.GetSnapshotAsync();
+                await Task.WhenAll(specsTask, snapTask);
+
+                if (_disposeCts.IsCancellationRequested) return;
+
+                _lastSpecs = await specsTask;
+                ApplySpecs(_lastSpecs);
+                ApplySnapshot(await snapTask);
+            }
+            catch (Exception ex)
+            {
+                if (_disposeCts.IsCancellationRequested) return;
+                HasError = true;
+                ErrorMessage = _localizationService.Format("errorOverviewFormat", ex.Message);
+                ResetSpecsToEmpty();
+                Debug.WriteLine($"[DashboardViewModel] LoadOverviewAsync error: {ex.Message}");
             }
             finally
             {
-                IsOptimizingRam = false;
-                OptimizeBtnLabel = _localizationService.Get("optimize");
+                if (!_disposeCts.IsCancellationRequested)
+                {
+                    IsLoading = false;
+                }
+            }
+        }
+
+        private void RestartPollingLoop()
+        {
+            StopPollingLoop();
+            if (_disposed || !_isWindowActive) return;
+
+            _pollingCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
+            int intervalSeconds = GetRefreshIntervalSeconds();
+            IsTelemetryLive = true;
+            _ = RunTelemetryLoopAsync(intervalSeconds, _pollingCts.Token);
+        }
+
+        private void StopPollingLoop()
+        {
+            if (_pollingCts != null)
+            {
+                _pollingCts.Cancel();
+                _pollingCts.Dispose();
+                _pollingCts = null;
+            }
+
+            IsTelemetryLive = false;
+        }
+
+        private async Task RunTelemetryLoopAsync(int intervalSeconds, CancellationToken token)
+        {
+            try
+            {
+                using var timer = new PeriodicTimer(TimeSpan.FromSeconds(intervalSeconds));
+                while (await timer.WaitForNextTickAsync(token))
+                {
+                    if (token.IsCancellationRequested || !_isWindowActive) break;
+
+                    var snapshot = await _telemetryService.GetSnapshotAsync();
+                    if (token.IsCancellationRequested) break;
+
+                    var dispatcher = Application.Current?.Dispatcher;
+                    if (dispatcher == null || dispatcher.HasShutdownStarted) break;
+
+                    _ = dispatcher.BeginInvoke(() =>
+                    {
+                        if (!token.IsCancellationRequested)
+                        {
+                            ApplySnapshot(snapshot);
+                        }
+                    });
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[DashboardViewModel] Telemetry loop paused due to error: {ex.Message}");
+                var dispatcher = Application.Current?.Dispatcher;
+                if (dispatcher != null && !dispatcher.HasShutdownStarted)
+                {
+                    _ = dispatcher.BeginInvoke(() =>
+                    {
+                        IsTelemetryLive = false;
+                    });
+                }
+            }
+        }
+
+        private int GetRefreshIntervalSeconds()
+        {
+            int raw = _settingsService.Current.TelemetryRefreshIntervalSeconds;
+            return raw is 1 or 2 or 5 ? raw : 1;
+        }
+
+        private void OnSettingsChanged(AppSettings _)
+        {
+            if (_disposed) return;
+            if (_isWindowActive)
+            {
+                RestartPollingLoop();
             }
         }
 
         private void OnLanguageChanged()
         {
             UpdateLocalizedTexts();
+            if (_lastSpecs != null)
+            {
+                ApplySpecs(_lastSpecs);
+            }
+
             OnPropertyChanged(nameof(CpuUsage));
             OnPropertyChanged(nameof(RamUsedGB));
             OnPropertyChanged(nameof(RamTotalGB));
@@ -224,142 +343,287 @@ namespace Bitshift.ViewModels
         {
             TitleLabel = _localizationService.Get("dashboard");
             DescriptionLabel = _localizationService.Get("dashDesc");
+            GeneralSpecsBtnLabel = _localizationService.Get("generalSpecsBtn");
+            CopySpecsBtnLabel = _localizationService.Get("copySpecsBtn");
+            ExportSpecsBtnLabel = _localizationService.Get("exportSpecsBtn");
+            RetryBtnLabel = _localizationService.Get("retryBtn");
+            LoadingMessage = _localizationService.Get("loadingOverview");
+            GeneralSpecsSectionLabel = _localizationService.Get("generalSpecsSection");
+
+            CpuCardTitle = _localizationService.Get("cpuCardTitle");
+            GpuCardTitle = _localizationService.Get("gpuCardTitle");
+            RamCardTitle = _localizationService.Get("ramCardTitle");
+            DiskCardTitle = _localizationService.Get("diskCardTitle");
             CurrentLoadLabel = _localizationService.Get("currentLoad");
-            TechSpecsLabel = _localizationService.Get("techSpecs");
-            BaseClockLabel = _localizationService.Get("baseClock");
-            BoostClockLabel = _localizationService.Get("boostClock");
-            CoresLabel = _localizationService.Get("cores");
-            ThreadsLabel = _localizationService.Get("threads");
+
+            ManufacturerLabel = _localizationService.Get("manufacturerLabel");
+            CoresThreadsLabel = _localizationService.Get("coresThreadsLabel");
+            BaseBoostLabel = _localizationService.Get("baseBoostLabel");
             CacheL3Label = _localizationService.Get("cacheL3");
             SocketLabel = _localizationService.Get("socket");
-            MemTypeLabel = _localizationService.Get("memType");
-            MemSpeedLabel = _localizationService.Get("memSpeed");
-            MemSlotsLabel = _localizationService.Get("memSlots");
-            MemPartNoLabel = _localizationService.Get("memPartNo");
+            VirtualizationLabel = _localizationService.Get("virtualizationLabel");
+
             GpuVramLabel = _localizationService.Get("gpuVram");
             GpuDirectXLabel = _localizationService.Get("gpuDirectX");
             GpuDriverLabel = _localizationService.Get("gpuDriver");
             GpuDisplayLabel = _localizationService.Get("gpuDisplay");
-            QuickActionsLabel = _localizationService.Get("quickActions");
-            QuickRamCleanLabel = _localizationService.Get("ramClean");
-            QuickRamCleanDescLabel = _localizationService.Get("quickRamCleanDesc");
-            if (!IsOptimizingRam)
-            {
-                OptimizeBtnLabel = _localizationService.Get("optimize");
-            }
+
+            TotalCapacityLabel = _localizationService.Get("totalCapacityLabel");
+            MemTypeLabel = _localizationService.Get("memType");
+            MemSpeedLabel = _localizationService.Get("memSpeed");
+            MemSlotsLabel = _localizationService.Get("memSlots");
+            MemPartNoLabel = _localizationService.Get("memPartNo");
+
             DiskActivityLabel = _localizationService.Get("diskActivity");
-            TelemetryStatusLabel = _localizationService.Get("telemetryStatus");
-            TelemetryLiveLabel = _localizationService.Get("telemetryLive");
+            NoDisksLabel = _localizationService.Get("noDisksDetected");
         }
 
-        private async Task LoadStaticSpecsAsync()
+        private void ApplySpecs(SystemSpecInfo specs)
         {
-            try
+            if (specs.Categories.Count == 0)
             {
-                var specs = await _specService.GetSpecsAsync();
-                var dispatcher = Application.Current?.Dispatcher;
-                if (dispatcher == null || _cts.IsCancellationRequested) return;
-
-                _ = dispatcher.BeginInvoke(() =>
-                {
-                    if (_cts.IsCancellationRequested) return;
-                    var cpu = specs.Categories.FirstOrDefault(c => c.Name == "processor")?.Items;
-                    if (cpu != null)
-                    {
-                        CpuModel = GetSpec(cpu, "lblModel");
-                        var coresStr = GetSpec(cpu, "lblCores");
-                        if (coresStr.Contains('/'))
-                        {
-                            var parts = coresStr.Split('/');
-                            CpuCores = parts[0].Trim();
-                            CpuThreads = parts[1].Trim();
-                        }
-                        CpuBaseClock = GetSpec(cpu, "lblBaseClock");
-                        CpuBoostClock = GetSpec(cpu, "lblBoostClock");
-                        CpuCacheL3 = GetSpec(cpu, "lblCacheL3");
-                        CpuSocket = GetSpec(cpu, "lblSocket");
-                    }
-
-                    var ram = specs.Categories.FirstOrDefault(c => c.Name == "memory")?.Items;
-                    if (ram != null)
-                    {
-                        string cap = GetSpec(ram, "lblTotalCapacity");
-                        RamType = GetSpec(ram, "lblType");
-                        RamSpeed = GetSpec(ram, "lblSpeed");
-                        RamSlots = GetSpec(ram, "lblSlotsUsed");
-                        RamPartNumber = GetSpec(ram, "lblPartNumber");
-                        RamSummary = cap != "—" ? $"{cap} {RamType} {RamSpeed}".Trim() : "—";
-                    }
-
-                    var gpu = specs.Categories.FirstOrDefault(c => c.Name == "graphics")?.Items;
-                    if (gpu != null)
-                    {
-                        GpuModel = GetSpec(gpu, "lblModel");
-                        GpuVram = GetSpec(gpu, "lblVram");
-                        GpuDriver = GetSpec(gpu, "lblDriver");
-                        GpuDirectX = GetSpec(gpu, "lblDirectx");
-                    }
-
-                    var disp = specs.Categories.FirstOrDefault(c => c.Name == "displayNetwork")?.Items;
-                    if (disp != null)
-                    {
-                        GpuResolution = GetSpec(disp, "lblResolution");
-                    }
-                });
+                ResetSpecsToEmpty();
+                return;
             }
-            catch (Exception ex)
+
+            var cpu = specs.Categories.FirstOrDefault(c => c.Name == "processor")?.Items;
+            if (cpu != null)
             {
-                Debug.WriteLine($"[DashboardViewModel] LoadStaticSpecsAsync fallback: {ex.Message}");
+                CpuModel = GetSpec(cpu, "lblModel");
+                CpuManufacturer = GetSpec(cpu, "lblManufacturer");
+                CpuCoresThreads = GetSpec(cpu, "lblCores");
+                string baseClk = GetSpec(cpu, "lblBaseClock");
+                string boostClk = GetSpec(cpu, "lblBoostClock");
+                CpuBaseBoost = baseClk == "—" && boostClk == "—" ? "—" : $"{baseClk} / {boostClk}";
+                CpuCacheL3 = GetSpec(cpu, "lblCacheL3");
+                CpuSocket = GetSpec(cpu, "lblSocket");
+            }
+
+            var tech = specs.Categories.FirstOrDefault(c => c.Name == "technologies")?.Items;
+            CpuVirtualization = tech != null
+                ? ResolveToken(GetSpec(tech, "Virtualization"))
+                : "—";
+
+            var gpu = specs.Categories.FirstOrDefault(c => c.Name == "graphics")?.Items;
+            if (gpu != null)
+            {
+                GpuModel = GetSpec(gpu, "lblModel");
+                GpuVram = GetSpec(gpu, "lblVram");
+                GpuDriver = GetSpec(gpu, "lblDriver");
+                GpuDirectX = GetSpec(gpu, "lblDirectx");
+            }
+
+            var disp = specs.Categories.FirstOrDefault(c => c.Name == "displayNetwork")?.Items;
+            GpuResolution = disp != null ? GetSpec(disp, "lblResolution") : "—";
+
+            var ram = specs.Categories.FirstOrDefault(c => c.Name == "memory")?.Items;
+            if (ram != null)
+            {
+                RamTotalCapacity = GetSpec(ram, "lblTotalCapacity");
+                RamType = GetSpec(ram, "lblType");
+                RamSpeed = GetSpec(ram, "lblSpeed");
+                RamSlots = GetSpec(ram, "lblSlotsUsed");
+                RamPartNumber = GetSpec(ram, "lblPartNumber");
+                RamSummary = RamTotalCapacity != "—" ? $"{RamTotalCapacity} {RamType} {RamSpeed}".Trim() : "—";
+            }
+
+            StorageItems.Clear();
+            var storage = specs.Categories.FirstOrDefault(c => c.Name == "storage")?.Items;
+            if (storage != null)
+            {
+                foreach (var item in storage)
+                {
+                    if (item.Value == "—") continue;
+                    StorageItems.Add(new OverviewSpecEntry(ResolveToken(item.Label), ResolveToken(item.Value)));
+                }
+            }
+            HasNoStorage = StorageItems.Count == 0;
+            PrimaryDiskSummary = HasNoStorage ? "—" : StorageItems[0].Value;
+
+            GeneralSpecCategories.Clear();
+            foreach (string catKey in new[] { "motherboard", "os", "technologies", "displayNetwork" })
+            {
+                var cat = specs.Categories.FirstOrDefault(c => c.Name == catKey);
+                if (cat == null) continue;
+
+                var group = new OverviewCategoryGroup(_localizationService.Get(cat.Name));
+                foreach (var item in cat.Items)
+                {
+                    group.Items.Add(new OverviewSpecEntry(ResolveToken(item.Label), ResolveToken(item.Value)));
+                }
+                GeneralSpecCategories.Add(group);
             }
         }
 
-        private static string GetSpec(System.Collections.Generic.List<SpecItem> items, string key)
+        private void ResetSpecsToEmpty()
         {
-            return items.FirstOrDefault(i => i.Label == key)?.Value ?? "—";
+            CpuModel = CpuManufacturer = CpuCoresThreads = CpuBaseBoost = CpuCacheL3 = CpuSocket = CpuVirtualization = "—";
+            GpuModel = GpuVram = GpuDriver = GpuDirectX = GpuResolution = "—";
+            RamSummary = RamTotalCapacity = RamType = RamSpeed = RamSlots = RamPartNumber = "—";
+            PrimaryDiskSummary = "—";
+            StorageItems.Clear();
+            HasNoStorage = true;
+            GeneralSpecCategories.Clear();
         }
 
-        private void OnSnapshotUpdated(TelemetrySnapshot snapshot)
+        private void ApplySnapshot(TelemetrySnapshot snapshot)
         {
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher == null || _cts.IsCancellationRequested) return;
+            CpuUsage = snapshot.CpuUsage;
+            if (!string.IsNullOrWhiteSpace(snapshot.CpuModel)) CpuModel = snapshot.CpuModel;
 
-            _ = dispatcher.BeginInvoke(() =>
+            RamUsagePercentage = snapshot.RamUsagePercentage;
+            RamUsedGB = snapshot.RamUsedGB;
+            RamTotalGB = snapshot.RamTotalGB;
+
+            GpuUsage = snapshot.GpuUsage;
+            if (!string.IsNullOrWhiteSpace(snapshot.GpuModel)) GpuModel = snapshot.GpuModel;
+            GpuVramUsedGB = snapshot.GpuVramUsedGB;
+            GpuVramTotalGB = snapshot.GpuVramTotalGB;
+
+            DiskActiveTime = snapshot.DiskActiveTime;
+        }
+
+        private string BuildPlainTextReport()
+        {
+            var culture = _localizationService.CurrentCulture;
+            var sb = new StringBuilder();
+            sb.AppendLine($"BITSHIFT — {TitleLabel}");
+            sb.AppendLine(DateTime.Now.ToString("G", culture));
+            sb.AppendLine(new string('=', 48));
+            sb.AppendLine();
+
+            sb.AppendLine($"[{CpuCardTitle}] {CpuModel}");
+            sb.AppendLine($"  {CurrentLoadLabel}: {CpuUsage.ToString("F1", culture)}%");
+            sb.AppendLine($"  {ManufacturerLabel}: {CpuManufacturer}");
+            sb.AppendLine($"  {CoresThreadsLabel}: {CpuCoresThreads}");
+            sb.AppendLine($"  {BaseBoostLabel}: {CpuBaseBoost}");
+            sb.AppendLine($"  {CacheL3Label}: {CpuCacheL3}");
+            sb.AppendLine($"  {SocketLabel}: {CpuSocket}");
+            sb.AppendLine($"  {VirtualizationLabel}: {CpuVirtualization}");
+            sb.AppendLine();
+
+            sb.AppendLine($"[{GpuCardTitle}] {GpuModel}");
+            sb.AppendLine($"  {CurrentLoadLabel}: {GpuUsage.ToString("F0", culture)}% ({GpuVramUsedGB.ToString("F1", culture)} / {GpuVramTotalGB.ToString("F1", culture)} GB VRAM)");
+            sb.AppendLine($"  {GpuVramLabel}: {GpuVram}");
+            sb.AppendLine($"  {GpuDirectXLabel}: {GpuDirectX}");
+            sb.AppendLine($"  {GpuDriverLabel}: {GpuDriver}");
+            sb.AppendLine($"  {GpuDisplayLabel}: {GpuResolution}");
+            sb.AppendLine();
+
+            sb.AppendLine($"[{RamCardTitle}] {RamSummary}");
+            sb.AppendLine($"  {CurrentLoadLabel}: {RamUsagePercentage.ToString("F0", culture)}% ({RamUsedGB.ToString("F1", culture)} / {RamTotalGB.ToString("F1", culture)} GB)");
+            sb.AppendLine($"  {TotalCapacityLabel}: {RamTotalCapacity}");
+            sb.AppendLine($"  {MemTypeLabel}: {RamType}");
+            sb.AppendLine($"  {MemSpeedLabel}: {RamSpeed}");
+            sb.AppendLine($"  {MemSlotsLabel}: {RamSlots}");
+            sb.AppendLine($"  {MemPartNoLabel}: {RamPartNumber}");
+            sb.AppendLine();
+
+            sb.AppendLine($"[{DiskCardTitle}]");
+            sb.AppendLine($"  {DiskActivityLabel}: {DiskActiveTime.ToString("F1", culture)}%");
+            if (HasNoStorage)
             {
-                if (_cts.IsCancellationRequested) return;
-
-                CpuUsage = snapshot.CpuUsage;
-                if (!string.IsNullOrWhiteSpace(snapshot.CpuModel)) CpuModel = snapshot.CpuModel;
-
-                RamUsagePercentage = snapshot.RamUsagePercentage;
-                if (snapshot.RamUsedGB > 0) RamUsedGB = snapshot.RamUsedGB;
-                if (snapshot.RamTotalGB > 0) RamTotalGB = snapshot.RamTotalGB;
-
-                GpuUsage = snapshot.GpuUsage;
-                if (!string.IsNullOrWhiteSpace(snapshot.GpuModel)) GpuModel = snapshot.GpuModel;
-                GpuVramUsedGB = snapshot.GpuVramUsedGB;
-                if (snapshot.GpuVramTotalGB > 0) GpuVramTotalGB = snapshot.GpuVramTotalGB;
-                DiskActiveTime = snapshot.DiskActiveTime;
-
-                if (!_historySeeded)
+                sb.AppendLine($"  {NoDisksLabel}");
+            }
+            else
+            {
+                foreach (var disk in StorageItems)
                 {
-                    _historySeeded = true;
-                    for (int i = 0; i < 24; i++)
+                    sb.AppendLine($"  {disk.Label}: {disk.Value}");
+                }
+            }
+
+            if (GeneralSpecCategories.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine($"[{GeneralSpecsSectionLabel}]");
+                foreach (var group in GeneralSpecCategories)
+                {
+                    sb.AppendLine($"- {group.Name}");
+                    foreach (var item in group.Items)
                     {
-                        CpuHistory.Add(snapshot.CpuUsage);
-                        RamHistory.Add(snapshot.RamUsagePercentage);
-                        GpuHistory.Add(snapshot.GpuUsage);
+                        sb.AppendLine($"  {item.Label}: {item.Value}");
                     }
                 }
+            }
 
-                if (CpuHistory.Count >= 60) CpuHistory.RemoveAt(0);
-                CpuHistory.Add(snapshot.CpuUsage);
+            return sb.ToString();
+        }
 
-                if (RamHistory.Count >= 60) RamHistory.RemoveAt(0);
-                RamHistory.Add(snapshot.RamUsagePercentage);
+        private string BuildJsonReport()
+        {
+            var payload = new
+            {
+                generatedAt = DateTime.UtcNow.ToString("O"),
+                cpu = new
+                {
+                    model = CpuModel,
+                    usagePercent = CpuUsage,
+                    manufacturer = CpuManufacturer,
+                    coresThreads = CpuCoresThreads,
+                    baseBoost = CpuBaseBoost,
+                    cacheL3 = CpuCacheL3,
+                    socket = CpuSocket,
+                    virtualization = CpuVirtualization
+                },
+                gpu = new
+                {
+                    model = GpuModel,
+                    usagePercent = GpuUsage,
+                    vramUsedGb = GpuVramUsedGB,
+                    vramTotalGb = GpuVramTotalGB,
+                    vram = GpuVram,
+                    directX = GpuDirectX,
+                    driver = GpuDriver,
+                    resolution = GpuResolution
+                },
+                ram = new
+                {
+                    summary = RamSummary,
+                    usagePercent = RamUsagePercentage,
+                    usedGb = RamUsedGB,
+                    totalGb = RamTotalGB,
+                    capacity = RamTotalCapacity,
+                    type = RamType,
+                    speed = RamSpeed,
+                    slots = RamSlots,
+                    partNumber = RamPartNumber
+                },
+                storage = new
+                {
+                    activePercent = DiskActiveTime,
+                    drives = StorageItems.Select(d => new { label = d.Label, value = d.Value }).ToArray()
+                },
+                general = GeneralSpecCategories.Select(g => new
+                {
+                    category = g.Name,
+                    items = g.Items.Select(i => new { label = i.Label, value = i.Value }).ToArray()
+                }).ToArray()
+            };
 
-                if (GpuHistory.Count >= 60) GpuHistory.RemoveAt(0);
-                GpuHistory.Add(snapshot.GpuUsage);
-            });
+            return JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
+        }
+
+        private string ResolveToken(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "—";
+
+            int sep = raw.IndexOf('|');
+            if (sep > 0)
+            {
+                string key = raw[..sep];
+                string arg = raw[(sep + 1)..];
+                string formatted = _localizationService.Format(key, arg);
+                return formatted == key ? raw : formatted;
+            }
+
+            string localized = _localizationService.Get(raw);
+            return localized == raw ? raw : localized;
+        }
+
+        private static string GetSpec(List<SpecItem> items, string key)
+        {
+            return items.FirstOrDefault(i => i.Label == key)?.Value ?? "—";
         }
 
         public void Dispose()
@@ -367,9 +631,24 @@ namespace Bitshift.ViewModels
             if (_disposed) return;
             _disposed = true;
             _localizationService.LanguageChanged -= OnLanguageChanged;
-            _cts.Cancel();
-            _cts.Dispose();
+            _settingsService.SettingsChanged -= OnSettingsChanged;
+            StopPollingLoop();
+            _disposeCts.Cancel();
+            _disposeCts.Dispose();
             GC.SuppressFinalize(this);
+        }
+    }
+
+    public sealed record OverviewSpecEntry(string Label, string Value);
+
+    public sealed class OverviewCategoryGroup
+    {
+        public string Name { get; }
+        public ObservableCollection<OverviewSpecEntry> Items { get; } = new();
+
+        public OverviewCategoryGroup(string name)
+        {
+            Name = name;
         }
     }
 }

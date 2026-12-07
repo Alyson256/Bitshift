@@ -31,8 +31,11 @@ namespace Bitshift.Services.Localization
             target["collapseSidebar"] = new() { ["pt"] = "Recolher menu lateral", ["en"] = "Collapse sidebar" };
             target["expandSidebar"] = new() { ["pt"] = "Expandir menu lateral", ["en"] = "Expand sidebar" };
 
-            // Sidebar Footer, Updates & Privileges
+            // Sidebar Footer, Navigation, Updates & Privileges
+            target["overview"] = new() { ["pt"] = "Visão Geral", ["en"] = "Overview" };
+            target["systemTweaks"] = new() { ["pt"] = "Ajustes de Sistema", ["en"] = "System Tweaks" };
             target["about"] = new() { ["pt"] = "Sobre", ["en"] = "About" };
+            target["aboutAndSupport"] = new() { ["pt"] = "Sobre & Suporte", ["en"] = "About & Support" };
             target["checkUpdates"] = new() { ["pt"] = "Verificar atualizações", ["en"] = "Check for updates" };
             target["checkingUpdates"] = new() { ["pt"] = "Verificando...", ["en"] = "Checking..." };
             target["upToDate"] = new() { ["pt"] = "Atualizado", ["en"] = "Up to date" };
@@ -44,6 +47,8 @@ namespace Bitshift.Services.Localization
             target["sidebarAdminBtn"] = new() { ["pt"] = "Modo ADM (UAC)", ["en"] = "Admin Mode (UAC)" };
             target["modeAdmin"] = new() { ["pt"] = "Modo Administrador (Elevado)", ["en"] = "Administrator Mode (Elevated)" };
             target["modeStandard"] = new() { ["pt"] = "Modo Seguro (Ring-3)", ["en"] = "Standard Mode (Ring-3)" };
+            target["modeChipAdmin"] = new() { ["pt"] = "Admin Ativo", ["en"] = "Admin Active" };
+            target["modeChipStandard"] = new() { ["pt"] = "Modo padrão", ["en"] = "Standard mode" };
             target["adminHintActive"] = new() { ["pt"] = "Acesso elevado ativo para otimizações.", ["en"] = "Elevated access active for system tweaks." };
             target["adminHintRequired"] = new() { ["pt"] = "Requer Admin para aplicar alterações.", ["en"] = "Admin privileges required to apply tweaks." };
             target["uacDialogTitle"] = new() { ["pt"] = "Privilégios UAC", ["en"] = "UAC Privileges" };

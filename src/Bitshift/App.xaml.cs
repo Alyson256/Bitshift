@@ -39,6 +39,7 @@ namespace Bitshift
             services.AddSingleton<ISettingsService, SettingsService>();
             services.AddSingleton<ITrayIconService, TrayIconService>();
             services.AddSingleton<IDialogService, WpfDialogService>();
+            services.AddSingleton<IFileSaveService, WpfFileSaveService>();
 
             if (useMockServices)
             {
@@ -71,7 +72,6 @@ namespace Bitshift
             services.AddTransient<MainViewModel>();
             services.AddTransient<DashboardViewModel>();
             services.AddTransient<PcBoostViewModel>();
-            services.AddTransient<SystemSpecsViewModel>();
             services.AddTransient<CustomTweaksViewModel>();
             services.AddTransient<SettingsViewModel>();
             services.AddTransient<AboutViewModel>();
@@ -114,10 +114,14 @@ namespace Bitshift
                 var localizationService = Services.GetRequiredService<ILocalizationService>();
                 localizationService.SetLanguage(settingsService.Current.Language);
 
-                // Apply saved Dark/Light Theme and Windows Desktop Accent Color via shared theme service
+                // Apply saved Dark/Light Theme and Windows/Custom Accent Color via shared theme service
                 var themeService = Services.GetRequiredService<IWindowsThemeService>();
                 themeService.SetTheme(settingsService.Current.IsDarkMode);
-                themeService.ApplySystemAccentColor();
+                if (settingsService.Current.UseWindowsAccentColor ||
+                    !themeService.TrySetCustomAccentHex(settingsService.Current.CustomAccentColorHex))
+                {
+                    themeService.ApplySystemAccentColor();
+                }
 
                 var mainWindow = Services.GetRequiredService<MainWindow>();
                 mainWindow.Language = XmlLanguage.GetLanguage(localizationService.CurrentCulture.IetfLanguageTag);

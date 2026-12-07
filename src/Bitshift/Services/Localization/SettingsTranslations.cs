@@ -19,12 +19,14 @@ namespace Bitshift.Services.Localization
             target["settingsThemeTitle"] = new() { ["pt"] = "Tema da Aparência", ["en"] = "Appearance Theme" };
             target["settingsThemeDesc"] = new() { ["pt"] = "Alterna entre modo escuro e modo claro na interface.", ["en"] = "Switches between dark mode and light mode." };
             target["settingsAccentTitle"] = new() { ["pt"] = "Cor de Destaque do Windows", ["en"] = "Windows Accent Color" };
-            target["settingsAccentDesc"] = new() { ["pt"] = "Sincroniza automaticamente com a cor configurada no tema do Windows 10/11.", ["en"] = "Automatically syncs with your Windows 10/11 desktop accent color." };
-            target["settingsReloadAccent"] = new() { ["pt"] = "Recarregar Cor", ["en"] = "Reload Accent" };
+            target["settingsAccentDesc"] = new() { ["pt"] = "Sincroniza com a cor configurada no Windows 10/11 ou aplique uma cor personalizada.", ["en"] = "Syncs with your Windows 10/11 desktop accent color or applies a custom color." };
+            target["settingsReloadAccent"] = new() { ["pt"] = "Sincronizar Windows", ["en"] = "Sync Windows" };
             target["settingsResetDefaults"] = new() { ["pt"] = "Restaurar Padrões", ["en"] = "Reset Defaults" };
             target["settingsTestMinimize"] = new() { ["pt"] = "Minimizar Agora", ["en"] = "Minimize Now" };
             target["settingsAutoUpdate"] = new() { ["pt"] = "Verificar atualizações ao iniciar", ["en"] = "Check for updates on startup" };
             target["settingsAutoUpdateDesc"] = new() { ["pt"] = "Consulta automaticamente o repositório oficial ao abrir o BITSHIFT para verificar novas versões.", ["en"] = "Automatically checks the official repository when BITSHIFT starts for new versions." };
+            target["settingsTelemetryRateTitle"] = new() { ["pt"] = "Taxa de atualização da telemetria", ["en"] = "Telemetry refresh interval" };
+            target["settingsTelemetryRateDesc"] = new() { ["pt"] = "Define o intervalo de leitura ao vivo na Visão Geral (pausado quando minimizado ou em outra aba).", ["en"] = "Sets the live polling interval on Overview (paused when minimized or on another tab)." };
 
             // System Tray
             target["trayTooltip"] = new() { ["pt"] = "BITSHIFT — Otimizador do Windows", ["en"] = "BITSHIFT — Windows Optimizer" };
