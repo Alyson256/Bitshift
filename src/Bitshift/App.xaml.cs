@@ -121,6 +121,7 @@ namespace Bitshift
             }
             catch (Exception ex)
             {
+                TryDisposeTrayIcon();
                 LogFatalException("OnStartup", ex);
                 MessageBox.Show(
                     $"Falha ao inicializar o BITSHIFT:\n\n{ex.Message}",
@@ -147,6 +148,26 @@ namespace Bitshift
             if (e.ExceptionObject is Exception ex)
             {
                 LogFatalException("DomainUnhandledException", ex);
+            }
+
+            if (e.IsTerminating)
+            {
+                TryDisposeTrayIcon();
+            }
+        }
+
+        private static void TryDisposeTrayIcon()
+        {
+            try
+            {
+                if (Application.Current is App app)
+                {
+                    app.Services.GetService<ITrayIconService>()?.Dispose();
+                }
+            }
+            catch
+            {
+                // Best-effort NIM_DELETE during fatal termination
             }
         }
 
