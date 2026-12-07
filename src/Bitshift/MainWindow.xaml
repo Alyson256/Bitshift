@@ -175,7 +175,7 @@
                             </TextBlock>
                         </Button>
 
-                        <!-- Mode Chip (Admin Ativo / Modo padrão) -->
+                        <!-- Mode Chip (Admin Active / Standard Mode) -->
                         <Button Command="{Binding ToggleAdministratorModeCommand}" ToolTip="{Binding SidebarAdminHintLabel}"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand">
                             <Button.Style>
@@ -267,7 +267,7 @@
 
                     <!-- Primary Navigation (4 items, no overlap) -->
                     <StackPanel Grid.Row="1">
-                        <!-- 1. Visão Geral -->
+                        <!-- 1. Overview -->
                         <Button Command="{Binding NavigateCommand}" CommandParameter="dashboard" ToolTip="{Binding DashboardLabel}">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
@@ -307,7 +307,7 @@
                             </StackPanel>
                         </Button>
 
-                        <!-- 3. Ajustes de Sistema -->
+                        <!-- 3. System Tweaks -->
                         <Button Command="{Binding NavigateCommand}" CommandParameter="tweaks" ToolTip="{Binding TweaksLabel}" Margin="0,4,0,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
@@ -327,7 +327,7 @@
                             </StackPanel>
                         </Button>
 
-                        <!-- 4. Configurações -->
+                        <!-- 4. Settings -->
                         <Button Command="{Binding NavigateCommand}" CommandParameter="settings" ToolTip="{Binding SettingsLabel}" Margin="0,4,0,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
@@ -387,7 +387,7 @@
                             </StackPanel>
                         </Button>
 
-                        <!-- Sobre & Suporte -->
+                        <!-- About & Support -->
                         <Button Command="{Binding NavigateCommand}" CommandParameter="about" ToolTip="{Binding AboutLabel}" Margin="0,4,0,0">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">

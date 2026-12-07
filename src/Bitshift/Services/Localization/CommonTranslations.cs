@@ -42,9 +42,6 @@ namespace Bitshift.Services.Localization
             target["updateAvailable"] = new() { ["pt"] = "Atualize", ["en"] = "Update" };
             target["updateError"] = new() { ["pt"] = "Indisponível", ["en"] = "Unavailable" };
             target["openRelease"] = new() { ["pt"] = "Baixar no GitHub", ["en"] = "Download on GitHub" };
-            target["sidebarProfile"] = new() { ["pt"] = "Perfil", ["en"] = "Profile" };
-            target["sidebarColor"] = new() { ["pt"] = "Cor", ["en"] = "Color" };
-            target["sidebarAdminBtn"] = new() { ["pt"] = "Modo ADM (UAC)", ["en"] = "Admin Mode (UAC)" };
             target["modeAdmin"] = new() { ["pt"] = "Modo Administrador (Elevado)", ["en"] = "Administrator Mode (Elevated)" };
             target["modeStandard"] = new() { ["pt"] = "Modo Seguro (Ring-3)", ["en"] = "Standard Mode (Ring-3)" };
             target["modeChipAdmin"] = new() { ["pt"] = "Admin Ativo", ["en"] = "Admin Active" };

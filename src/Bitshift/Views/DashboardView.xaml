@@ -106,7 +106,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- ── 1. PROCESSADOR (CPU) ── -->
+                <!-- ── 1. PROCESSOR (CPU) ── -->
                 <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardStyle}" VerticalAlignment="Stretch">
                     <StackPanel>
                         <Grid Margin="0,0,0,14">
@@ -191,7 +191,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ── 2. PLACA DE VÍDEO (GPU) ── -->
+                <!-- ── 2. GRAPHICS CARD (GPU) ── -->
                 <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Stretch">
                     <StackPanel>
                         <Grid Margin="0,0,0,14">
@@ -264,7 +264,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ── 3. MEMÓRIA INSTALADA (RAM) ── -->
+                <!-- ── 3. INSTALLED MEMORY (RAM) ── -->
                 <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardStyle}" VerticalAlignment="Stretch">
                     <StackPanel>
                         <Grid Margin="0,0,0,14">
@@ -345,7 +345,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ── 4. ARMAZENAMENTO (DISCO) ── -->
+                <!-- ── 4. STORAGE (DISK) ── -->
                 <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Stretch">
                     <StackPanel>
                         <Grid Margin="0,0,0,14">

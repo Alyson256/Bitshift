@@ -39,9 +39,6 @@ namespace Bitshift.ViewModels
         private string pcBoostLabel = "PC Boost";
 
         [ObservableProperty]
-        private string specsLabel = string.Empty;
-
-        [ObservableProperty]
         private string tweaksLabel = string.Empty;
 
         [ObservableProperty]
@@ -54,13 +51,7 @@ namespace Bitshift.ViewModels
         private string updatesLabel = string.Empty;
 
         [ObservableProperty]
-        private string brandTaglineLabel = string.Empty;
-
-        [ObservableProperty]
         private string updateStatusLabel = string.Empty;
-
-        [ObservableProperty]
-        private string updateMetaLabel = AppVersionProvider.DisplayVersion;
 
         [ObservableProperty]
         private string updateStatusCode = "up_to_date";
@@ -73,16 +64,6 @@ namespace Bitshift.ViewModels
 
         [ObservableProperty]
         private string openReleaseLabel = string.Empty;
-
-
-        [ObservableProperty]
-        private string sidebarProfileLabel = string.Empty;
-
-        [ObservableProperty]
-        private string sidebarColorLabel = string.Empty;
-
-        [ObservableProperty]
-        private string sidebarAdminBtnLabel = string.Empty;
 
         [ObservableProperty]
         private string sidebarAdminHintLabel = string.Empty;
@@ -123,9 +104,6 @@ namespace Bitshift.ViewModels
         [ObservableProperty]
         private string themeStatusLabel = string.Empty;
 
-        [ObservableProperty]
-        private string currentVersion = AppVersionProvider.DisplayVersion;
-
         public MainViewModel(
             DashboardViewModel dashboardViewModel,
             ILocalizationService localizationService,
@@ -146,7 +124,6 @@ namespace Bitshift.ViewModels
             _launcher = launcher;
             _dialogService = dialogService;
             IsAdministratorMode = _batchService.IsAdministrator();
-            CurrentVersion = $"v{_updateCheckService.CurrentVersion}";
             LatestReleaseUrl = $"{_updateCheckService.RepositoryUrl}/releases";
 
             _localizationService.LanguageChanged += OnLanguageChanged;
@@ -198,15 +175,10 @@ namespace Bitshift.ViewModels
         {
             DashboardLabel = _localizationService.Get("overview");
             PcBoostLabel = "PC Boost";
-            SpecsLabel = _localizationService.Get("systemSpecs");
             TweaksLabel = _localizationService.Get("systemTweaks");
             SettingsLabel = _localizationService.Get("settings");
             AboutLabel = _localizationService.Get("aboutAndSupport");
             UpdatesLabel = _localizationService.Get("checkUpdates");
-            BrandTaglineLabel = string.Empty;
-            SidebarProfileLabel = _localizationService.Get("sidebarProfile");
-            SidebarColorLabel = _localizationService.Get("sidebarColor");
-            SidebarAdminBtnLabel = _localizationService.Get("sidebarAdminBtn");
             CollapseSidebarTooltip = _localizationService.Get("collapseSidebar");
             ExpandSidebarTooltip = _localizationService.Get("expandSidebar");
             ThemeStatusLabel = _localizationService.Get(IsDarkMode ? "dark" : "light");
@@ -239,8 +211,6 @@ namespace Bitshift.ViewModels
             OpenReleaseLabel = _lastUpdateStatus == UpdateCheckStatus.UpdateAvailable
                 ? $"{_localizationService.Get("openRelease")} (v{_lastLatestVersion})"
                 : _localizationService.Get("openRelease");
-
-            UpdateMetaLabel = $"v{_updateCheckService.CurrentVersion}";
         }
 
         [RelayCommand]

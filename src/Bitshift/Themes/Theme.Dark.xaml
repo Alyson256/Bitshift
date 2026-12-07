@@ -36,11 +36,6 @@
     <SolidColorBrush x:Key="BrandKofiBrush" Color="#C83230" />
     <SolidColorBrush x:Key="BrandKofiHoverBrush" Color="#A82826" />
 
-    <!-- Sparkline Fills -->
-    <SolidColorBrush x:Key="SparklineCpuFillBrush" Color="#2460A5FA" />
-    <SolidColorBrush x:Key="SparklineRamFillBrush" Color="#2434D399" />
-    <SolidColorBrush x:Key="SparklineGpuFillBrush" Color="#24FBBF24" />
-
     <!-- Console Log Brushes -->
     <SolidColorBrush x:Key="ConsoleInfoBrush" Color="#D4D4D8" />
     <SolidColorBrush x:Key="ConsoleSuccessBrush" Color="#6EE7B7" />

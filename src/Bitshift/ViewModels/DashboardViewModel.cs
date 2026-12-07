@@ -19,6 +19,8 @@ namespace Bitshift.ViewModels
 {
     public partial class DashboardViewModel : ObservableObject, IDisposable
     {
+        private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
+
         private readonly ITelemetryService _telemetryService;
         private readonly ISystemSpecService _specService;
         private readonly IClipboardService _clipboardService;
@@ -386,7 +388,16 @@ namespace Bitshift.ViewModels
                 return;
             }
 
-            var cpu = specs.Categories.FirstOrDefault(c => c.Name == "processor")?.Items;
+            ApplyCpuSpecs(specs);
+            ApplyGpuSpecs(specs);
+            ApplyRamSpecs(specs);
+            ApplyStorageSpecs(specs);
+            ApplyGeneralCategories(specs);
+        }
+
+        private void ApplyCpuSpecs(SystemSpecInfo specs)
+        {
+            var cpu = FindCategoryItems(specs, "processor");
             if (cpu != null)
             {
                 CpuModel = GetSpec(cpu, "lblModel");
@@ -399,12 +410,15 @@ namespace Bitshift.ViewModels
                 CpuSocket = GetSpec(cpu, "lblSocket");
             }
 
-            var tech = specs.Categories.FirstOrDefault(c => c.Name == "technologies")?.Items;
+            var tech = FindCategoryItems(specs, "technologies");
             CpuVirtualization = tech != null
                 ? ResolveToken(GetSpec(tech, "Virtualization"))
                 : "—";
+        }
 
-            var gpu = specs.Categories.FirstOrDefault(c => c.Name == "graphics")?.Items;
+        private void ApplyGpuSpecs(SystemSpecInfo specs)
+        {
+            var gpu = FindCategoryItems(specs, "graphics");
             if (gpu != null)
             {
                 GpuModel = GetSpec(gpu, "lblModel");
@@ -413,22 +427,27 @@ namespace Bitshift.ViewModels
                 GpuDirectX = GetSpec(gpu, "lblDirectx");
             }
 
-            var disp = specs.Categories.FirstOrDefault(c => c.Name == "displayNetwork")?.Items;
+            var disp = FindCategoryItems(specs, "displayNetwork");
             GpuResolution = disp != null ? GetSpec(disp, "lblResolution") : "—";
+        }
 
-            var ram = specs.Categories.FirstOrDefault(c => c.Name == "memory")?.Items;
-            if (ram != null)
-            {
-                RamTotalCapacity = GetSpec(ram, "lblTotalCapacity");
-                RamType = GetSpec(ram, "lblType");
-                RamSpeed = GetSpec(ram, "lblSpeed");
-                RamSlots = GetSpec(ram, "lblSlotsUsed");
-                RamPartNumber = GetSpec(ram, "lblPartNumber");
-                RamSummary = RamTotalCapacity != "—" ? $"{RamTotalCapacity} {RamType} {RamSpeed}".Trim() : "—";
-            }
+        private void ApplyRamSpecs(SystemSpecInfo specs)
+        {
+            var ram = FindCategoryItems(specs, "memory");
+            if (ram == null) return;
 
+            RamTotalCapacity = GetSpec(ram, "lblTotalCapacity");
+            RamType = GetSpec(ram, "lblType");
+            RamSpeed = GetSpec(ram, "lblSpeed");
+            RamSlots = GetSpec(ram, "lblSlotsUsed");
+            RamPartNumber = GetSpec(ram, "lblPartNumber");
+            RamSummary = RamTotalCapacity != "—" ? $"{RamTotalCapacity} {RamType} {RamSpeed}".Trim() : "—";
+        }
+
+        private void ApplyStorageSpecs(SystemSpecInfo specs)
+        {
             StorageItems.Clear();
-            var storage = specs.Categories.FirstOrDefault(c => c.Name == "storage")?.Items;
+            var storage = FindCategoryItems(specs, "storage");
             if (storage != null)
             {
                 foreach (var item in storage)
@@ -437,9 +456,13 @@ namespace Bitshift.ViewModels
                     StorageItems.Add(new OverviewSpecEntry(ResolveToken(item.Label), ResolveToken(item.Value)));
                 }
             }
+
             HasNoStorage = StorageItems.Count == 0;
             PrimaryDiskSummary = HasNoStorage ? "—" : StorageItems[0].Value;
+        }
 
+        private void ApplyGeneralCategories(SystemSpecInfo specs)
+        {
             GeneralSpecCategories.Clear();
             foreach (string catKey in new[] { "motherboard", "os", "technologies", "displayNetwork" })
             {
@@ -453,6 +476,11 @@ namespace Bitshift.ViewModels
                 }
                 GeneralSpecCategories.Add(group);
             }
+        }
+
+        private static List<SpecItem>? FindCategoryItems(SystemSpecInfo specs, string categoryName)
+        {
+            return specs.Categories.FirstOrDefault(c => c.Name == categoryName)?.Items;
         }
 
         private void ResetSpecsToEmpty()
@@ -492,32 +520,29 @@ namespace Bitshift.ViewModels
             sb.AppendLine(new string('=', 48));
             sb.AppendLine();
 
-            sb.AppendLine($"[{CpuCardTitle}] {CpuModel}");
-            sb.AppendLine($"  {CurrentLoadLabel}: {CpuUsage.ToString("F1", culture)}%");
-            sb.AppendLine($"  {ManufacturerLabel}: {CpuManufacturer}");
-            sb.AppendLine($"  {CoresThreadsLabel}: {CpuCoresThreads}");
-            sb.AppendLine($"  {BaseBoostLabel}: {CpuBaseBoost}");
-            sb.AppendLine($"  {CacheL3Label}: {CpuCacheL3}");
-            sb.AppendLine($"  {SocketLabel}: {CpuSocket}");
-            sb.AppendLine($"  {VirtualizationLabel}: {CpuVirtualization}");
-            sb.AppendLine();
+            AppendReportSection(sb, $"[{CpuCardTitle}] {CpuModel}",
+                (CurrentLoadLabel, $"{CpuUsage.ToString("F1", culture)}%"),
+                (ManufacturerLabel, CpuManufacturer),
+                (CoresThreadsLabel, CpuCoresThreads),
+                (BaseBoostLabel, CpuBaseBoost),
+                (CacheL3Label, CpuCacheL3),
+                (SocketLabel, CpuSocket),
+                (VirtualizationLabel, CpuVirtualization));
 
-            sb.AppendLine($"[{GpuCardTitle}] {GpuModel}");
-            sb.AppendLine($"  {CurrentLoadLabel}: {GpuUsage.ToString("F0", culture)}% ({GpuVramUsedGB.ToString("F1", culture)} / {GpuVramTotalGB.ToString("F1", culture)} GB VRAM)");
-            sb.AppendLine($"  {GpuVramLabel}: {GpuVram}");
-            sb.AppendLine($"  {GpuDirectXLabel}: {GpuDirectX}");
-            sb.AppendLine($"  {GpuDriverLabel}: {GpuDriver}");
-            sb.AppendLine($"  {GpuDisplayLabel}: {GpuResolution}");
-            sb.AppendLine();
+            AppendReportSection(sb, $"[{GpuCardTitle}] {GpuModel}",
+                (CurrentLoadLabel, $"{GpuUsage.ToString("F0", culture)}% ({GpuVramUsedGB.ToString("F1", culture)} / {GpuVramTotalGB.ToString("F1", culture)} GB VRAM)"),
+                (GpuVramLabel, GpuVram),
+                (GpuDirectXLabel, GpuDirectX),
+                (GpuDriverLabel, GpuDriver),
+                (GpuDisplayLabel, GpuResolution));
 
-            sb.AppendLine($"[{RamCardTitle}] {RamSummary}");
-            sb.AppendLine($"  {CurrentLoadLabel}: {RamUsagePercentage.ToString("F0", culture)}% ({RamUsedGB.ToString("F1", culture)} / {RamTotalGB.ToString("F1", culture)} GB)");
-            sb.AppendLine($"  {TotalCapacityLabel}: {RamTotalCapacity}");
-            sb.AppendLine($"  {MemTypeLabel}: {RamType}");
-            sb.AppendLine($"  {MemSpeedLabel}: {RamSpeed}");
-            sb.AppendLine($"  {MemSlotsLabel}: {RamSlots}");
-            sb.AppendLine($"  {MemPartNoLabel}: {RamPartNumber}");
-            sb.AppendLine();
+            AppendReportSection(sb, $"[{RamCardTitle}] {RamSummary}",
+                (CurrentLoadLabel, $"{RamUsagePercentage.ToString("F0", culture)}% ({RamUsedGB.ToString("F1", culture)} / {RamTotalGB.ToString("F1", culture)} GB)"),
+                (TotalCapacityLabel, RamTotalCapacity),
+                (MemTypeLabel, RamType),
+                (MemSpeedLabel, RamSpeed),
+                (MemSlotsLabel, RamSlots),
+                (MemPartNoLabel, RamPartNumber));
 
             sb.AppendLine($"[{DiskCardTitle}]");
             sb.AppendLine($"  {DiskActivityLabel}: {DiskActiveTime.ToString("F1", culture)}%");
@@ -601,7 +626,20 @@ namespace Bitshift.ViewModels
                 }).ToArray()
             };
 
-            return JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true });
+            return JsonSerializer.Serialize(payload, IndentedJsonOptions);
+        }
+
+        private static void AppendReportSection(
+            StringBuilder sb,
+            string header,
+            params (string Label, string Value)[] entries)
+        {
+            sb.AppendLine(header);
+            foreach (var (label, value) in entries)
+            {
+                sb.AppendLine($"  {label}: {value}");
+            }
+            sb.AppendLine();
         }
 
         private string ResolveToken(string raw)

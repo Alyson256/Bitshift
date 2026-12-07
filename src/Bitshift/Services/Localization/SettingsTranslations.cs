@@ -14,10 +14,6 @@ namespace Bitshift.Services.Localization
             target["settingsTrayNotify"] = new() { ["pt"] = "Exibir notificação ao minimizar", ["en"] = "Show notification on minimize" };
             target["settingsTrayNotifyDesc"] = new() { ["pt"] = "Exibe um aviso discreto do Windows informando que o BITSHIFT segue ativo em segundo plano.", ["en"] = "Displays a subtle Windows toast indicating BITSHIFT remains active in the background." };
             target["settingsGeneralSection"] = new() { ["pt"] = "Preferências Gerais", ["en"] = "General Preferences" };
-            target["settingsLanguageTitle"] = new() { ["pt"] = "Idioma da Interface", ["en"] = "Interface Language" };
-            target["settingsLanguageDesc"] = new() { ["pt"] = "Define o idioma usado em telas, logs e menu da bandeja.", ["en"] = "Sets the display language used across views, logs, and tray menu." };
-            target["settingsThemeTitle"] = new() { ["pt"] = "Tema da Aparência", ["en"] = "Appearance Theme" };
-            target["settingsThemeDesc"] = new() { ["pt"] = "Alterna entre modo escuro e modo claro na interface.", ["en"] = "Switches between dark mode and light mode." };
             target["settingsAccentTitle"] = new() { ["pt"] = "Cor de Destaque do Windows", ["en"] = "Windows Accent Color" };
             target["settingsAccentDesc"] = new() { ["pt"] = "Sincroniza com a cor configurada no Windows 10/11 ou aplique uma cor personalizada.", ["en"] = "Syncs with your Windows 10/11 desktop accent color or applies a custom color." };
             target["settingsReloadAccent"] = new() { ["pt"] = "Sincronizar Windows", ["en"] = "Sync Windows" };

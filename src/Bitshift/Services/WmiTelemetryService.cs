@@ -12,12 +12,12 @@ using Bitshift.Services.Abstractions;
 namespace Bitshift.Services
 {
     /// <summary>
-    /// Telemetria Direta de Baixo Nível (O(1)) sem Overhead e 100% Anti-Cheat Safe:
-    /// - CPU: PerformanceCounter nativo com fallback para GetSystemTimes (Kernel32 P/Invoke).
-    /// - RAM: GlobalMemoryStatusEx via Win32 P/Invoke (O(1), zero alocação).
-    /// - GPU/Disco: PerformanceCounterCategory nativo WDDM / PhysicalDisk + Registry VRAM 64-bit.
-    /// - WMI: Executado estritamente 1 única vez na inicialização para metadados estáticos.
-    /// - Zero drivers de Kernel (Ring-0 / WinRing0.sys).
+    /// Low-overhead direct Win32/WMI telemetry (O(1)) and 100% anti-cheat safe:
+    /// - CPU: Native PerformanceCounter with Kernel32 GetSystemTimes P/Invoke fallback.
+    /// - RAM: GlobalMemoryStatusEx via Win32 P/Invoke (O(1), zero managed allocation).
+    /// - GPU/Disk: Native WDDM / PhysicalDisk PerformanceCounterCategory + 64-bit Registry VRAM.
+    /// - WMI: Queried once at initialization for static hardware metadata.
+    /// - Zero kernel-mode drivers (no Ring-0 / WinRing0.sys).
     /// </summary>
     public class WmiTelemetryService : ITelemetryService, IDisposable
     {
