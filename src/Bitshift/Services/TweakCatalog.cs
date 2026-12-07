@@ -9,18 +9,18 @@ namespace Bitshift.Services
         {
             return new[]
             {
-                new TweakDefinition("sys_restore_point", "01_restore_point.bat", "tweakRestorePoint", "tweakRestorePointDesc", "Criar Ponto de Restauração", "Gera um ponto de restauração no Windows antes de qualquer alteração.", "system"),
-                new TweakDefinition("perf_services", "02_services_manual.bat", "tweakServices", "tweakServicesDesc", "Serviços Desnecessários para Manual", "Altera serviços de telemetria, biometria e Xbox para inicialização sob demanda.", "performance"),
-                new TweakDefinition("priv_recall", "03_disable_recall.bat", "tweakRecall", "tweakRecallDesc", "Desativar Windows Recall (Copilot+)", "Bloqueia a captura contínua de tela e logs de IA do Windows 11 Recall.", "privacy"),
-                new TweakDefinition("priv_telemetry", "04_disable_telemetry.bat", "tweakTelemetry", "tweakTelemetryDesc", "Desativar Telemetria & Diagnósticos", "Define o nível de telemetria e diagnósticos do sistema para o mínimo de segurança.", "privacy"),
-                new TweakDefinition("perf_power", "05_power_plan.bat", "tweakPower", "tweakPowerDesc", "Plano de Energia de Alto Desempenho", "Ativa o plano High Performance nativo e desativa suspensão de portas USB e discos.", "performance"),
-                new TweakDefinition("ui_visual", "06_visual_tweaks.bat", "tweakVisual", "tweakVisualDesc", "Otimizações de Fluidez & Visual", "Acelera animações de janelas, menus e resposta de cliques na interface.", "interface"),
-                new TweakDefinition("net_tcp", "07_network_tweaks.bat", "tweakNetwork", "tweakNetworkDesc", "Otimização de Rede & Latência (TCP)", "Ajusta parâmetros de buffer TCP/IP, acelera resolução DNS e diminui ping de pacotes.", "network"),
-                new TweakDefinition("priv_privacy", "08_privacy_tweaks.bat", "tweakPrivacy", "tweakPrivacyDesc", "Privacidade Avançada & Rastreamento", "Desativa ID de publicidade, sugestões de inicialização e histórico de digitação.", "privacy"),
-                new TweakDefinition("sys_startup", "09_startup_cleanup.bat", "tweakStartup", "tweakStartupDesc", "Limpeza de Inicialização", "Desativa atrasos artificiais de boot no registro do Windows no carregamento de aplicativos ao inicializar.", "system"),
-                new TweakDefinition("sys_bloatware", "11_remove_bloatware.bat", "tweakBloatware", "tweakBloatwareDesc", "Remoção de Bloatware & Apps UWP", "Remove pacotes promocionais do Windows (Cortana, Notícias, Jogos pré-instalados).", "system"),
-                new TweakDefinition("sys_cleanup", "12_system_cleanup.bat", "tweakCleanup", "tweakCleanupDesc", "Limpeza Profunda de Cache e Temporários", "Limpa caches de atualização do Windows, arquivos temporários de usuários e Prefetch.", "system"),
-                new TweakDefinition("sys_win11_debloat", "13_win11_debloat.bat", "tweakWin11Debloat", "tweakWin11DebloatDesc", "Debloat Windows 11 Completo", "Expurga apps UWP, Copilot, Recall, widgets da barra de tarefas e anúncios patrocinados.", "system")
+                new TweakDefinition("sys_restore_point", "01_restore_point.bat", "tweakRestorePoint", "tweakRestorePointDesc", "Create System Restore Point", "Creates a Windows restore point before applying any changes.", "system"),
+                new TweakDefinition("perf_services", "02_services_manual.bat", "tweakServices", "tweakServicesDesc", "Set Non-Essential Services to Manual", "Sets telemetry, biometrics, and Xbox services to on-demand manual start.", "performance"),
+                new TweakDefinition("priv_recall", "03_disable_recall.bat", "tweakRecall", "tweakRecallDesc", "Disable Windows Recall (Copilot+)", "Blocks background screen captures and AI logging from Windows 11 Recall.", "privacy"),
+                new TweakDefinition("priv_telemetry", "04_disable_telemetry.bat", "tweakTelemetry", "tweakTelemetryDesc", "Reduce Telemetry & Diagnostics", "Sets system telemetry and diagnostics to minimal security level.", "privacy"),
+                new TweakDefinition("perf_power", "05_power_plan.bat", "tweakPower", "tweakPowerDesc", "High Performance Power Plan", "Activates native High Performance plan and disables USB/disk sleep latency spikes.", "performance"),
+                new TweakDefinition("ui_visual", "06_visual_tweaks.bat", "tweakVisual", "tweakVisualDesc", "Visual Fluidity & Latency Tweaks", "Accelerates window animations, menu speeds, and input responsiveness.", "interface"),
+                new TweakDefinition("net_tcp", "07_network_tweaks.bat", "tweakNetwork", "tweakNetworkDesc", "Network & Latency Optimization (TCP)", "Tunes TCP/IP buffers, accelerates DNS caching, and reduces packet ping jitter.", "network"),
+                new TweakDefinition("priv_privacy", "08_privacy_tweaks.bat", "tweakPrivacy", "tweakPrivacyDesc", "Advanced Privacy & Ad Tracking", "Disables advertising ID, start menu suggestions, and typing history tracking.", "privacy"),
+                new TweakDefinition("sys_startup", "09_startup_cleanup.bat", "tweakStartup", "tweakStartupDesc", "Startup Cleanup & Delay Removal", "Removes artificial startup delay keys in the Windows registry during system logon.", "system"),
+                new TweakDefinition("sys_bloatware", "11_remove_bloatware.bat", "tweakBloatware", "tweakBloatwareDesc", "Remove Bloatware & UWP Apps", "Removes preinstalled promotional Windows apps and useless background UWP packages.", "system"),
+                new TweakDefinition("sys_cleanup", "12_system_cleanup.bat", "tweakCleanup", "tweakCleanupDesc", "Deep Cache & Temp Cleanup", "Clears Windows Update caches, user temp folders, crash dumps, and stale prefetch.", "system"),
+                new TweakDefinition("sys_win11_debloat", "13_win11_debloat.bat", "tweakWin11Debloat", "tweakWin11DebloatDesc", "Complete Windows 11 Debloat", "Removes UWP bloatware, Copilot, Recall, taskbar widgets, and sponsored suggestions.", "system")
             };
         }
     }

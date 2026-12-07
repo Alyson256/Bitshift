@@ -9,7 +9,7 @@
         xmlns:viewmodels="clr-namespace:Bitshift.ViewModels"
         mc:Ignorable="d"
         Title="{Binding Title}" Height="850" Width="1280"
-        Icon="pack://application:,,,/Assets/bitshift.ico"
+        Icon="pack://application:,,,/Bitshift;component/Assets/bitshift.ico"
         WindowStartupLocation="CenterScreen"
         ExtendsContentIntoTitleBar="True"
         WindowBackdropType="None"
@@ -41,7 +41,7 @@
         <Style x:Key="SidebarButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="{DynamicResource Zinc400Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Setter Property="Padding" Value="12,10" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontSize" Value="13" />
@@ -55,8 +55,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#181822"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -72,7 +72,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Sidebar (Expansível ou Mínima com Ícones) -->
-        <Border Grid.Column="0" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0" Background="#0c0c12">
+        <Border Grid.Column="0" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0" Background="{DynamicResource SidebarBackgroundBrush}">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="Width" Value="250" />
@@ -103,14 +103,14 @@
                             <!-- Logo Badge -->
                             <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource AccentBrush}"
                                     BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" Margin="0,0,10,0">
-                                <TextBlock Text="B" FontWeight="Bold" FontSize="16" Foreground="White"
+                                <TextBlock Text="B" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource OnAccentBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                            <TextBlock Style="{StaticResource TextLg}" Text="BITSHIFT" Foreground="White" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
+                            <TextBlock Style="{StaticResource TextLg}" Text="BITSHIFT" Foreground="{DynamicResource ForegroundBrush}" FontWeight="Bold" FontSize="16" VerticalAlignment="Center"/>
                         </StackPanel>
                         <Button Grid.Column="1" Command="{Binding ToggleSidebarCommand}"
-                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Zinc500Brush}"
-                                Cursor="Hand" ToolTip="Recolher menu lateral" Padding="4" VerticalAlignment="Center">
+                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMutedBrush}"
+                                Cursor="Hand" ToolTip="{Binding CollapseSidebarTooltip}" Padding="4" VerticalAlignment="Center">
                             <TextBlock Text="&#xE76B;" Style="{StaticResource FluentIcon}" FontSize="12"/>
                         </Button>
                     </Grid>
@@ -123,14 +123,14 @@
                                 ToolTip="BITSHIFT">
                             <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource AccentBrush}"
                                     BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" Margin="0,0,0,8">
-                                <TextBlock Text="B" FontWeight="Bold" FontSize="16" Foreground="White"
+                                <TextBlock Text="B" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource OnAccentBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                         </Button>
                         <!-- Expand Toggle Button -->
                         <Button Command="{Binding ToggleSidebarCommand}"
-                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Zinc400Brush}"
-                                Cursor="Hand" ToolTip="Expandir menu lateral" HorizontalAlignment="Center" Padding="4">
+                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMutedBrush}"
+                                Cursor="Hand" ToolTip="{Binding ExpandSidebarTooltip}" HorizontalAlignment="Center" Padding="4">
                             <TextBlock Text="&#xE700;" Style="{StaticResource FluentIcon}" FontSize="14"/>
                         </Button>
                     </StackPanel>
@@ -151,8 +151,8 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ActiveView}" Value="dashboard">
-                                            <Setter Property="Background" Value="#181826"/>
-                                            <Setter Property="Foreground" Value="White"/>
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -170,8 +170,8 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ActiveView}" Value="pcboost">
-                                            <Setter Property="Background" Value="#181826"/>
-                                            <Setter Property="Foreground" Value="White"/>
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -189,8 +189,8 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ActiveView}" Value="specs">
-                                            <Setter Property="Background" Value="#181826"/>
-                                            <Setter Property="Foreground" Value="White"/>
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -208,8 +208,8 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ActiveView}" Value="tweaks">
-                                            <Setter Property="Background" Value="#181826"/>
-                                            <Setter Property="Foreground" Value="White"/>
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -227,8 +227,8 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ActiveView}" Value="settings">
-                                            <Setter Property="Background" Value="#181826"/>
-                                            <Setter Property="Foreground" Value="White"/>
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -261,16 +261,16 @@
                                     <TextBlock Text="{Binding UpdateMetaLabel}" FontSize="9" FontFamily="Consolas" Foreground="{DynamicResource Zinc500Brush}"/>
                                 </StackPanel>
                                 <Border Grid.Column="2" CornerRadius="4" Padding="6,2" Margin="6,0,0,0" VerticalAlignment="Center"
-                                        Background="#181824"
+                                        Background="{DynamicResource SurfaceSubtleBrush}"
                                         Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
-                                    <TextBlock Text="{Binding UpdateStatusLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Zinc300Brush}"/>
+                                    <TextBlock Text="{Binding UpdateStatusLabel}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                 </Border>
                             </Grid>
                         </Button>
 
                         <!-- Baixar nova versão no GitHub (quando disponível) -->
                         <Button Command="{Binding OpenLatestReleaseCommand}"
-                                Background="{DynamicResource AccentBrush}" Foreground="White" BorderThickness="0"
+                                Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}" BorderThickness="0"
                                 Padding="8,6" Margin="0,4,0,0" Cursor="Hand" FontSize="11" FontWeight="SemiBold"
                                 Visibility="{Binding HasUpdateAvailable, Converter={StaticResource BoolToVis}}">
                             <Button.Template>
@@ -287,7 +287,7 @@
                         <Button Command="{Binding OpenKofiCommand}"
                                 Style="{StaticResource SidebarButton}" ToolTip="Ko-fi" Margin="0,4,0,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="&#xEB51;" Style="{StaticResource FluentIcon}" FontSize="15" Foreground="#FF5E5B" Margin="0,0,10,0"/>
+                                <TextBlock Text="&#xEB51;" Style="{StaticResource FluentIcon}" FontSize="15" Foreground="{DynamicResource BrandKofiBrush}" Margin="0,0,10,0"/>
                                 <TextBlock Text="Ko-fi" VerticalAlignment="Center"
                                            Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
                             </StackPanel>
@@ -299,8 +299,8 @@
                                 <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ActiveView}" Value="about">
-                                            <Setter Property="Background" Value="#181826"/>
-                                            <Setter Property="Foreground" Value="White"/>
+                                            <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -317,14 +317,14 @@
                 <!-- Footer / Campo Perfil (Status, Cor e Privilégio ADM) -->
                 <StackPanel Grid.Row="2" Margin="0,12,0,0">
                     <!-- Perfil / Privilégios Card (Expanded) -->
-                    <Border Background="#111119" BorderThickness="1" CornerRadius="10" Padding="11,10" Margin="0,0,0,10"
+                    <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderThickness="1" CornerRadius="10" Padding="11,10" Margin="0,0,0,10"
                             Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsAdministratorMode}" Value="True">
-                                        <Setter Property="BorderBrush" Value="{DynamicResource Emerald500Brush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource StatusSuccessBrush}"/>
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -340,25 +340,25 @@
                                     <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center">
                                         <Ellipse.Style>
                                             <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="{DynamicResource Amber500Brush}"/>
+                                                <Setter Property="Fill" Value="{DynamicResource StatusWarningBrush}"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsAdministratorMode}" Value="True">
-                                                        <Setter Property="Fill" Value="{DynamicResource Emerald500Brush}"/>
+                                                        <Setter Property="Fill" Value="{DynamicResource StatusSuccessBrush}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </Ellipse.Style>
                                     </Ellipse>
-                                    <TextBlock Text="{Binding SidebarProfileLabel}" Foreground="White" FontWeight="SemiBold" FontSize="11"/>
+                                    <TextBlock Text="{Binding SidebarProfileLabel}" Foreground="{DynamicResource ForegroundBrush}" FontWeight="SemiBold" FontSize="11"/>
                                 </StackPanel>
-                                <Border Grid.Column="1" Background="#1a1a26" CornerRadius="4" Padding="6,2" HorizontalAlignment="Right">
+                                <Border Grid.Column="1" Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Right">
                                     <TextBlock Text="{Binding AppStatusText}" FontSize="9" FontWeight="SemiBold">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource Amber500Brush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsAdministratorMode}" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource Emerald500Brush}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -367,13 +367,14 @@
                                 </Border>
                             </Grid>
 
-                            <TextBlock Text="{Binding SidebarAdminHintLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding SidebarAdminHintLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,8"/>
 
                             <!-- Toggle Modo Seguro / ADM (Flat High-Visibility Button) -->
                             <Button Command="{Binding ToggleAdministratorModeCommand}" Cursor="Hand" ToolTip="{Binding SidebarAdminHintLabel}">
                                 <Button.Style>
                                     <Style TargetType="Button">
                                         <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
                                         <Setter Property="BorderThickness" Value="0"/>
                                         <Setter Property="Padding" Value="10,7"/>
                                         <Setter Property="Template">
@@ -392,8 +393,9 @@
                                         </Setter>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsAdministratorMode}" Value="True">
-                                                <Setter Property="Background" Value="#142921"/>
-                                                <Setter Property="BorderBrush" Value="{DynamicResource Emerald500Brush}"/>
+                                                <Setter Property="Background" Value="{DynamicResource StatusSuccessBgBrush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource StatusSuccessBrush}"/>
                                                 <Setter Property="BorderThickness" Value="1"/>
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -404,8 +406,8 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding SidebarAdminBtnLabel}" Foreground="White" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Grid.Column="1" Text="&#xE7EF;" Style="{StaticResource FluentIcon}" FontSize="12" Foreground="White" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="0" Text="{Binding SidebarAdminBtnLabel}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Column="1" Text="&#xE7EF;" Style="{StaticResource FluentIcon}" FontSize="12" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" VerticalAlignment="Center"/>
                                 </Grid>
                             </Button>
                         </StackPanel>
@@ -414,8 +416,8 @@
                     <!-- Collapsed Perfil Quick Toggle & Color -->
                     <StackPanel Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVis}}" HorizontalAlignment="Center" Margin="0,0,0,8">
                         <Button Command="{Binding ToggleAdministratorModeCommand}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,0,6" Cursor="Hand" ToolTip="{Binding AppStatusText}">
-                            <Border Width="32" Height="32" CornerRadius="8" Background="#14141d" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1">
-                                <TextBlock Text="&#xE7EF;" Style="{StaticResource FluentIcon}" FontSize="13" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1">
+                                <TextBlock Text="&#xE7EF;" Style="{StaticResource FluentIcon}" FontSize="13" Foreground="{DynamicResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                         </Button>
                         <Button Command="{Binding ReloadSystemAccentColorCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" ToolTip="{Binding AccentColorHex}">
@@ -426,35 +428,35 @@
                     <!-- Version, Theme & Language (Expanded) -->
                     <StackPanel Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <Button Content="PT" Command="{Binding ChangeLanguageCommand}" CommandParameter="pt" Margin="0,0,6,0" Padding="8,2" BorderBrush="{DynamicResource Zinc700Brush}" BorderThickness="1" Cursor="Hand" FontSize="10">
+                            <Button Content="PT" Command="{Binding ChangeLanguageCommand}" CommandParameter="pt" Margin="0,0,6,0" Padding="8,2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Cursor="Hand" FontSize="10">
                                 <Button.Style>
                                     <Style TargetType="Button">
-                                        <Setter Property="Background" Value="{DynamicResource Zinc800Brush}" />
-                                        <Setter Property="Foreground" Value="{DynamicResource Zinc300Brush}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsPortuguese}" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                <Setter Property="Foreground" Value="White" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
                             </Button>
-                            <Button Content="EN" Command="{Binding ChangeLanguageCommand}" CommandParameter="en" Margin="0,0,6,0" Padding="8,2" BorderBrush="{DynamicResource Zinc700Brush}" BorderThickness="1" Cursor="Hand" FontSize="10">
+                            <Button Content="EN" Command="{Binding ChangeLanguageCommand}" CommandParameter="en" Margin="0,0,6,0" Padding="8,2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Cursor="Hand" FontSize="10">
                                 <Button.Style>
                                     <Style TargetType="Button">
-                                        <Setter Property="Background" Value="{DynamicResource Zinc800Brush}" />
-                                        <Setter Property="Foreground" Value="{DynamicResource Zinc300Brush}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsEnglish}" Value="True">
                                                 <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                <Setter Property="Foreground" Value="White" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Button.Style>
                             </Button>
-                            <Button Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeStatusLabel}" Padding="6,2" Background="{DynamicResource Zinc800Brush}" Foreground="{DynamicResource Zinc300Brush}" BorderBrush="{DynamicResource Zinc700Brush}" BorderThickness="1" Cursor="Hand">
+                            <Button Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeStatusLabel}" Padding="6,2" Background="{DynamicResource SurfaceSubtleBrush}" Foreground="{DynamicResource TextSecondaryBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Cursor="Hand">
                                 <TextBlock FontSize="11">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource FluentIcon}">

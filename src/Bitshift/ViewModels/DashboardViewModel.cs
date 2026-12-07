@@ -187,7 +187,7 @@ namespace Bitshift.ViewModels
             {
                 var result = await _optimizationService.OptimizeRamDetailedAsync();
                 RamCleanupStatus = result.Success
-                    ? $"+{result.FreedMb:F0} MB {_localizationService.Get("ramFreedMsg")}"
+                    ? _localizationService.Format("ramFreedFormat", result.FreedMb)
                     : string.Empty;
                 OptimizeBtnLabel = _localizationService.Get("optimized");
                 await Task.Delay(2500, _cts.Token);
@@ -210,6 +210,14 @@ namespace Bitshift.ViewModels
         private void OnLanguageChanged()
         {
             UpdateLocalizedTexts();
+            OnPropertyChanged(nameof(CpuUsage));
+            OnPropertyChanged(nameof(RamUsedGB));
+            OnPropertyChanged(nameof(RamTotalGB));
+            OnPropertyChanged(nameof(RamUsagePercentage));
+            OnPropertyChanged(nameof(GpuVramUsedGB));
+            OnPropertyChanged(nameof(GpuVramTotalGB));
+            OnPropertyChanged(nameof(GpuUsage));
+            OnPropertyChanged(nameof(DiskActiveTime));
         }
 
         private void UpdateLocalizedTexts()

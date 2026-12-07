@@ -3,7 +3,6 @@ using System;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using Bitshift.Models;
-using Bitshift.Services;
 using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
@@ -14,17 +13,13 @@ namespace Bitshift.ViewModels
         private readonly ILocalizationService _localizationService;
         private bool _disposed;
 
-        [ObservableProperty]
-        private string titleLabel = "Especificações do PC";
-
-        [ObservableProperty]
-        private string descriptionLabel = "Visualização detalhada do hardware conectado.";
-
-        [ObservableProperty]
-        private bool isLoading = true;
-
-        [ObservableProperty]
-        private ObservableCollection<SpecCategoryDisplay> categories = new();
+        [ObservableProperty] private string titleLabel = string.Empty;
+        [ObservableProperty] private string descriptionLabel = string.Empty;
+        [ObservableProperty] private string wmiTooltipTitle = string.Empty;
+        [ObservableProperty] private string wmiTooltipDesc = string.Empty;
+        [ObservableProperty] private string loadingLabel = string.Empty;
+        [ObservableProperty] private bool isLoading = true;
+        [ObservableProperty] private ObservableCollection<SpecCategoryDisplay> categories = new();
 
         public SystemSpecsViewModel(ISystemSpecService specService, ILocalizationService localizationService)
         {
@@ -40,13 +35,13 @@ namespace Bitshift.ViewModels
         private void OnLanguageChanged()
         {
             UpdateLocalizedTexts();
-            // Re-localize loaded categories
             foreach (var cat in Categories)
             {
                 cat.Name = _localizationService.Get(cat.NameKey);
                 foreach (var item in cat.Items)
                 {
-                    item.Label = _localizationService.Get(item.LabelKey);
+                    item.Label = ResolveToken(item.LabelKey);
+                    item.Value = ResolveToken(item.RawValue);
                 }
             }
         }
@@ -55,6 +50,9 @@ namespace Bitshift.ViewModels
         {
             TitleLabel = _localizationService.Get("systemSpecs");
             DescriptionLabel = _localizationService.Get("systemSpecsDesc");
+            WmiTooltipTitle = _localizationService.Get("specsWmiTooltipTitle");
+            WmiTooltipDesc = _localizationService.Get("specsWmiTooltipDesc");
+            LoadingLabel = _localizationService.Get("specsLoading");
         }
 
         private async Task LoadSpecsAsync()
@@ -80,8 +78,9 @@ namespace Bitshift.ViewModels
                         display.Items.Add(new SpecItemDisplay
                         {
                             LabelKey = item.Label,
-                            Label = _localizationService.Get(item.Label),
-                            Value = item.Value
+                            Label = ResolveToken(item.Label),
+                            RawValue = item.Value,
+                            Value = ResolveToken(item.Value)
                         });
                     }
 
@@ -103,6 +102,23 @@ namespace Bitshift.ViewModels
             }
         }
 
+        private string ResolveToken(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return string.Empty;
+
+            int sep = raw.IndexOf('|');
+            if (sep > 0)
+            {
+                string key = raw[..sep];
+                string arg = raw[(sep + 1)..];
+                string formatted = _localizationService.Format(key, arg);
+                return formatted == key ? raw : formatted;
+            }
+
+            string localized = _localizationService.Get(raw);
+            return localized == raw ? raw : localized;
+        }
+
         public void Dispose()
         {
             if (_disposed) return;
@@ -112,30 +128,21 @@ namespace Bitshift.ViewModels
         }
     }
 
-    // Display models with observable properties for live localization
     public partial class SpecCategoryDisplay : ObservableObject
     {
-        [ObservableProperty]
-        private string nameKey = string.Empty;
-
-        [ObservableProperty]
-        private string name = string.Empty;
-
-        [ObservableProperty]
-        private string colorKey = "Blue500Brush";
+        [ObservableProperty] private string nameKey = string.Empty;
+        [ObservableProperty] private string name = string.Empty;
+        [ObservableProperty] private string colorKey = "Blue500Brush";
 
         public ObservableCollection<SpecItemDisplay> Items { get; set; } = new();
     }
 
     public partial class SpecItemDisplay : ObservableObject
     {
-        [ObservableProperty]
-        private string labelKey = string.Empty;
+        public string RawValue { get; set; } = string.Empty;
 
-        [ObservableProperty]
-        private string label = string.Empty;
-
-        [ObservableProperty]
-        private string value = string.Empty;
+        [ObservableProperty] private string labelKey = string.Empty;
+        [ObservableProperty] private string label = string.Empty;
+        [ObservableProperty] private string value = string.Empty;
     }
 }

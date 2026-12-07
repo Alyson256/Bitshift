@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services.Mocks
 {
@@ -15,6 +16,8 @@ namespace Bitshift.Services.Mocks
 
     public sealed class MockServiceOptions
     {
+        private readonly ILocalizationService? _localizationService;
+
         public MockScenario Scenario { get; }
         public int? DelayOverrideMilliseconds { get; }
         public bool UpdateAvailable { get; }
@@ -23,14 +26,19 @@ namespace Bitshift.Services.Mocks
         public bool IsError => Scenario == MockScenario.Error;
         public bool IsUacDenied => Scenario == MockScenario.UacDenied;
 
-        private MockServiceOptions(MockScenario scenario, int? delayOverrideMilliseconds, bool updateAvailable)
+        private MockServiceOptions(
+            MockScenario scenario,
+            int? delayOverrideMilliseconds,
+            bool updateAvailable,
+            ILocalizationService? localizationService = null)
         {
             Scenario = scenario;
             DelayOverrideMilliseconds = delayOverrideMilliseconds;
             UpdateAvailable = updateAvailable;
+            _localizationService = localizationService;
         }
 
-        public static MockServiceOptions FromEnvironment()
+        public static MockServiceOptions FromEnvironment(ILocalizationService? localizationService = null)
         {
             string? scenarioValue = Environment.GetEnvironmentVariable("BITSHIFT_MOCK_SCENARIO");
             MockScenario scenario = MockScenario.Normal;
@@ -64,7 +72,7 @@ namespace Bitshift.Services.Mocks
                     "BITSHIFT_MOCK_UPDATE_AVAILABLE must be true or false.");
             }
 
-            return new MockServiceOptions(scenario, delayOverrideMilliseconds, updateAvailable);
+            return new MockServiceOptions(scenario, delayOverrideMilliseconds, updateAvailable, localizationService);
         }
 
         public Task SimulateDelayAsync(int normalDelayMilliseconds, CancellationToken cancellationToken = default)
@@ -82,7 +90,8 @@ namespace Bitshift.Services.Mocks
         {
             if (IsError)
             {
-                throw new InvalidOperationException("Falha simulada pelo modo mock.");
+                throw new InvalidOperationException(
+                    _localizationService?.Get("mockSimulatedError") ?? "Simulated failure in mock mode.");
             }
         }
     }

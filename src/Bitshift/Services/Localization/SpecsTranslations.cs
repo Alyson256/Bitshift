@@ -44,6 +44,14 @@ namespace Bitshift.Services.Localization
             target["lblResolution"] = new() { ["pt"] = "Resolução & Taxa", ["en"] = "Resolution & Refresh" };
             target["lblNetworkAdapter"] = new() { ["pt"] = "Adaptador Ativo", ["en"] = "Active Adapter" };
             target["lblNetworkLink"] = new() { ["pt"] = "Velocidade de Link", ["en"] = "Link Speed" };
+            target["specsWmiTooltipTitle"] = new() { ["pt"] = "WMI (Windows Management Instrumentation)", ["en"] = "WMI (Windows Management Instrumentation)" };
+            target["specsWmiTooltipDesc"] = new() { ["pt"] = "Interface segura oficial do Windows usada para identificar o modelo do seu processador, placa de vídeo e placa-mãe. O BITSHIFT consulta essas informações apenas 1 vez ao abrir o app, garantindo consumo zero de CPU e sem riscos de anti-cheat.", ["en"] = "Official Windows management interface used to identify your CPU, GPU, and motherboard. BITSHIFT queries this once at startup, ensuring zero idle CPU overhead and no anti-cheat risk." };
+            target["specsLoading"] = new() { ["pt"] = "Carregando hardware...", ["en"] = "Loading hardware..." };
+            target["valActive"] = new() { ["pt"] = "Ativo", ["en"] = "Active" };
+            target["valInactive"] = new() { ["pt"] = "Inativo", ["en"] = "Inactive" };
+            target["valActiveWithSpecFormat"] = new() { ["pt"] = "Ativo ({0})", ["en"] = "Active ({0})" };
+            target["valInactiveWithSpecFormat"] = new() { ["pt"] = "Inativo ({0})", ["en"] = "Inactive ({0})" };
+            target["specPhysicalDiskFormat"] = new() { ["pt"] = "Disco Físico #{0}", ["en"] = "Physical #{0}" };
         }
     }
 }

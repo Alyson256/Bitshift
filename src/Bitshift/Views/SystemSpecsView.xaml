@@ -18,24 +18,24 @@
         <StackPanel Grid.Row="0" Margin="0,0,0,30">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource Text2XL}" Text="{Binding TitleLabel}" />
-                <Border Margin="10,0,0,0" Width="18" Height="18" CornerRadius="9" Background="#27272a" BorderBrush="{DynamicResource Zinc700Brush}" BorderThickness="1" Cursor="Help" VerticalAlignment="Center">
+                <Border Margin="10,0,0,0" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Cursor="Help" VerticalAlignment="Center">
                     <Border.ToolTip>
-                        <ToolTip Background="#18181b" BorderBrush="{DynamicResource Blue500Brush}" BorderThickness="1" Foreground="White" Padding="12,8" MaxWidth="340">
+                        <ToolTip Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource StatusInfoBrush}" BorderThickness="1" Foreground="{DynamicResource ForegroundBrush}" Padding="12,8" MaxWidth="340">
                             <StackPanel>
-                                <TextBlock Text="WMI (Windows Management Instrumentation)" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource Blue500Brush}" Margin="0,0,0,4"/>
-                                <TextBlock Text="Interface segura oficial do Windows usada para identificar o modelo do seu processador, placa de vídeo e placa-mãe. O BITSHIFT consulta essas informações apenas 1 vez ao abrir o app, garantindo consumo zero de CPU e sem riscos de anti-cheat." FontSize="11" Foreground="{DynamicResource Zinc200Brush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding WmiTooltipTitle}" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource StatusInfoBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="{Binding WmiTooltipDesc}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </ToolTip>
                     </Border.ToolTip>
-                    <TextBlock Text="i" Foreground="{DynamicResource Zinc300Brush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Text="i" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
             </StackPanel>
             <TextBlock Style="{StaticResource TextSm}" Text="{Binding DescriptionLabel}" Foreground="{DynamicResource Zinc400Brush}" Margin="0,4,0,0" />
         </StackPanel>
 
         <!-- Loading indicator -->
-        <TextBlock Grid.Row="1" Text="Carregando hardware..." 
-                   Foreground="{DynamicResource Zinc500Brush}" 
+        <TextBlock Grid.Row="1" Text="{Binding LoadingLabel}"
+                   Foreground="{DynamicResource TextMutedBrush}" 
                    Style="{StaticResource TextSm}"
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" />
@@ -65,13 +65,16 @@
                                             <StackPanel Margin="0,0,0,10">
                                                 <TextBlock Text="{Binding Label}" 
                                                            Style="{StaticResource TextXs}" 
-                                                           Foreground="{DynamicResource Zinc500Brush}" 
+                                                           Foreground="{DynamicResource TextMutedBrush}" 
                                                            FontWeight="Medium"
-                                                           Margin="0,0,0,2"/>
+                                                           Margin="0,0,0,2"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Label}"/>
                                                 <TextBlock Text="{Binding Value}" 
                                                            Style="{StaticResource TextSm}" 
                                                            FontWeight="Medium"
-                                                           TextTrimming="CharacterEllipsis"/>
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Value}"/>
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

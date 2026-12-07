@@ -39,25 +39,25 @@ namespace Bitshift.ViewModels
         private string pcBoostLabel = "PC Boost";
 
         [ObservableProperty]
-        private string specsLabel = "Especificações";
+        private string specsLabel = string.Empty;
 
         [ObservableProperty]
-        private string tweaksLabel = "Customização";
+        private string tweaksLabel = string.Empty;
 
         [ObservableProperty]
-        private string settingsLabel = "Configurações";
+        private string settingsLabel = string.Empty;
 
         [ObservableProperty]
-        private string aboutLabel = "Sobre";
+        private string aboutLabel = string.Empty;
 
         [ObservableProperty]
-        private string updatesLabel = "Verificar atualizações";
+        private string updatesLabel = string.Empty;
 
         [ObservableProperty]
-        private string brandTaglineLabel = "seu sistema suas regras";
+        private string brandTaglineLabel = string.Empty;
 
         [ObservableProperty]
-        private string updateStatusLabel = "Atualizado";
+        private string updateStatusLabel = string.Empty;
 
         [ObservableProperty]
         private string updateMetaLabel = AppVersionProvider.DisplayVersion;
@@ -72,20 +72,26 @@ namespace Bitshift.ViewModels
         private bool isCheckingUpdates;
 
         [ObservableProperty]
-        private string openReleaseLabel = "Baixar no GitHub";
+        private string openReleaseLabel = string.Empty;
 
 
         [ObservableProperty]
-        private string sidebarProfileLabel = "Perfil";
+        private string sidebarProfileLabel = string.Empty;
 
         [ObservableProperty]
-        private string sidebarColorLabel = "Cor";
+        private string sidebarColorLabel = string.Empty;
 
         [ObservableProperty]
-        private string sidebarAdminBtnLabel = "Modo ADM (UAC)";
+        private string sidebarAdminBtnLabel = string.Empty;
 
         [ObservableProperty]
         private string sidebarAdminHintLabel = string.Empty;
+
+        [ObservableProperty]
+        private string collapseSidebarTooltip = "Collapse sidebar";
+
+        [ObservableProperty]
+        private string expandSidebarTooltip = "Expand sidebar";
 
         [ObservableProperty]
         private string latestReleaseUrl = "https://github.com/Alyson256/Bitshift/releases";
@@ -103,19 +109,19 @@ namespace Bitshift.ViewModels
         private bool isAdministratorMode;
 
         [ObservableProperty]
-        private string appStatusText = "Modo Seguro (Ring-3)";
+        private string appStatusText = string.Empty;
 
         [ObservableProperty]
-        private bool isPortuguese = true;
+        private bool isPortuguese;
 
         [ObservableProperty]
-        private bool isEnglish;
+        private bool isEnglish = true;
 
         [ObservableProperty]
         private bool isDarkMode = true;
 
         [ObservableProperty]
-        private string themeStatusLabel = "Escuro";
+        private string themeStatusLabel = string.Empty;
 
         [ObservableProperty]
         private string currentVersion = AppVersionProvider.DisplayVersion;
@@ -197,18 +203,18 @@ namespace Bitshift.ViewModels
             SettingsLabel = _localizationService.Get("settings");
             AboutLabel = _localizationService.Get("about");
             UpdatesLabel = _localizationService.Get("checkUpdates");
-            BrandTaglineLabel = _localizationService.Get("brandTagline");
+            BrandTaglineLabel = string.Empty;
             SidebarProfileLabel = _localizationService.Get("sidebarProfile");
             SidebarColorLabel = _localizationService.Get("sidebarColor");
             SidebarAdminBtnLabel = _localizationService.Get("sidebarAdminBtn");
+            CollapseSidebarTooltip = _localizationService.Get("collapseSidebar");
+            ExpandSidebarTooltip = _localizationService.Get("expandSidebar");
             ThemeStatusLabel = _localizationService.Get(IsDarkMode ? "dark" : "light");
             AppStatusText = IsAdministratorMode
                 ? _localizationService.Get("modeAdmin")
                 : _localizationService.Get("modeStandard");
-            bool isPt = _localizationService.CurrentLanguage == "pt";
-            SidebarAdminHintLabel = IsAdministratorMode
-                ? (isPt ? "Acesso elevado ativo para otimizações." : "Elevated access active for system tweaks.")
-                : (isPt ? "Requer Admin para aplicar alterações." : "Admin privileges required to apply tweaks.");
+            SidebarAdminHintLabel = _localizationService.Get(
+                IsAdministratorMode ? "adminHintActive" : "adminHintRequired");
             RefreshUpdateLabels();
         }
 
@@ -312,9 +318,10 @@ namespace Bitshift.ViewModels
             {
                 IsAdministratorMode = true;
                 AppStatusText = _localizationService.Get("modeAdmin");
+                SidebarAdminHintLabel = _localizationService.Get("adminHintActive");
                 _dialogService.Show(
-                    "Privilégios UAC",
-                    "O Bitshift já está sendo executado com privilégios de Administrador.",
+                    _localizationService.Get("uacDialogTitle"),
+                    _localizationService.Get("uacAlreadyAdmin"),
                     DialogMessageType.Information);
                 return;
             }
@@ -329,9 +336,10 @@ namespace Bitshift.ViewModels
                 {
                     IsAdministratorMode = _batchService.IsAdministrator();
                     AppStatusText = _localizationService.Get("modeStandard");
+                    SidebarAdminHintLabel = _localizationService.Get("adminHintRequired");
                     _dialogService.Show(
-                        "Privilégios UAC",
-                        "A solicitação de elevação foi negada ou cancelada.",
+                        _localizationService.Get("uacDialogTitle"),
+                        _localizationService.Get("uacDeniedOrCancelled"),
                         DialogMessageType.Warning);
                 }
             }
@@ -339,7 +347,8 @@ namespace Bitshift.ViewModels
             {
                 IsAdministratorMode = _batchService.IsAdministrator();
                 AppStatusText = _localizationService.Get("modeStandard");
-                _dialogService.Show("Privilégios UAC", ex.Message, DialogMessageType.Error);
+                SidebarAdminHintLabel = _localizationService.Get("adminHintRequired");
+                _dialogService.Show(_localizationService.Get("uacDialogTitle"), ex.Message, DialogMessageType.Error);
             }
         }
 

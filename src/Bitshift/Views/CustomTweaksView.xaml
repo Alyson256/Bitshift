@@ -7,9 +7,9 @@
              d:DesignHeight="750" d:DesignWidth="900">
     <UserControl.Resources>
         <Style x:Key="CategoryFilterBtn" TargetType="Button">
-            <Setter Property="Background" Value="#18181B"/>
-            <Setter Property="Foreground" Value="{DynamicResource Zinc400Brush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource Zinc800Brush}"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="14,6"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
@@ -21,6 +21,10 @@
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}"/>
+                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
                             </Trigger>
@@ -53,36 +57,22 @@
             </Grid.ColumnDefinitions>
 
             <!-- Categories -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <Button Content="Todos" Command="{Binding SetCategoryCommand}" CommandParameter="all" Style="{StaticResource CategoryFilterBtn}"/>
-                <Button Content="Desempenho" Command="{Binding SetCategoryCommand}" CommandParameter="performance" Style="{StaticResource CategoryFilterBtn}"/>
-                <Button Content="Privacidade" Command="{Binding SetCategoryCommand}" CommandParameter="privacy" Style="{StaticResource CategoryFilterBtn}"/>
-                <Button Content="Rede" Command="{Binding SetCategoryCommand}" CommandParameter="network" Style="{StaticResource CategoryFilterBtn}"/>
-                <Button Content="Sistema" Command="{Binding SetCategoryCommand}" CommandParameter="system" Style="{StaticResource CategoryFilterBtn}"/>
-                <Button Content="Interface" Command="{Binding SetCategoryCommand}" CommandParameter="interface" Style="{StaticResource CategoryFilterBtn}"/>
-            </StackPanel>
+            <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="{Binding CatAllLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="all" Style="{StaticResource CategoryFilterBtn}" Margin="0,0,8,6"/>
+                <Button Content="{Binding CatPerfLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="performance" Style="{StaticResource CategoryFilterBtn}" Margin="0,0,8,6"/>
+                <Button Content="{Binding CatPrivLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="privacy" Style="{StaticResource CategoryFilterBtn}" Margin="0,0,8,6"/>
+                <Button Content="{Binding CatNetLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="network" Style="{StaticResource CategoryFilterBtn}" Margin="0,0,8,6"/>
+                <Button Content="{Binding CatSysLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="system" Style="{StaticResource CategoryFilterBtn}" Margin="0,0,8,6"/>
+                <Button Content="{Binding CatUiLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="interface" Style="{StaticResource CategoryFilterBtn}" Margin="0,0,8,6"/>
+            </WrapPanel>
 
             <!-- Actions -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                 <Button Content="{Binding SelectAllLabel}" Command="{Binding SelectAllCommand}" Style="{StaticResource CategoryFilterBtn}"/>
                 <Button Content="{Binding ClearAllLabel}" Command="{Binding ClearAllCommand}" Style="{StaticResource CategoryFilterBtn}"/>
-                <Button Content="Reverter" Command="{Binding UndoAllCommand}" Style="{StaticResource CategoryFilterBtn}"/>
+                <Button Content="{Binding UndoAllLabel}" Command="{Binding UndoAllCommand}" Style="{StaticResource CategoryFilterBtn}"/>
                 <Button Content="{Binding ApplySelectedLabel}" Command="{Binding ApplySelectedCommand}"
-                        Background="{DynamicResource Blue500Brush}" Foreground="White" BorderThickness="0"
-                        Padding="18,6" Cursor="Hand" FontWeight="SemiBold">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsEnabled" Value="False">
-                                    <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                        Style="{StaticResource PrimaryButton}" Padding="18,6"/>
             </StackPanel>
         </Grid>
 
@@ -91,7 +81,7 @@
             <ItemsControl ItemsSource="{Binding FilteredTweaks}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Background="#141419" BorderBrush="{DynamicResource Zinc800Brush}" BorderThickness="1" CornerRadius="12" Margin="0,0,0,8" Padding="14">
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Margin="0,0,0,8" Padding="14">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/> <!-- Checkbox -->
@@ -104,20 +94,20 @@
 
                                 <!-- Text info -->
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding LocalizedName}" FontWeight="SemiBold" Foreground="White" FontSize="14"/>
-                                    <TextBlock Text="{Binding LocalizedDesc}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding LocalizedName}" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" FontSize="14"/>
+                                    <TextBlock Text="{Binding LocalizedDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
 
                                 <!-- Script Badge -->
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Background="#181822" BorderBrush="{DynamicResource Zinc700Brush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
-                                        <TextBlock Text="{Binding ScriptFile}" Foreground="{DynamicResource Zinc400Brush}" FontSize="11" FontFamily="Consolas"/>
+                                    <Border Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding ScriptFile}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11" FontFamily="Consolas"/>
                                     </Border>
                                     <StackPanel Orientation="Horizontal" Visibility="{Binding IsApplied, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center">
-                                        <TextBlock Text="&#xE73E;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource Emerald500Brush}" FontSize="11" Margin="0,0,4,0"/>
-                                        <TextBlock Text="Aplicado" Foreground="{DynamicResource Emerald500Brush}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="&#xE73E;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11" Margin="0,0,4,0"/>
+                                        <TextBlock Text="{Binding DataContext.AppliedBadgeLabel, RelativeSource={RelativeSource AncestorType=UserControl}}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                     </StackPanel>
-                                    <TextBlock Text="Executando..." Foreground="{DynamicResource Amber500Brush}" FontSize="12"
+                                    <TextBlock Text="{Binding DataContext.ExecutingBadgeLabel, RelativeSource={RelativeSource AncestorType=UserControl}}" Foreground="{DynamicResource StatusWarningBrush}" FontSize="12"
                                                Visibility="{Binding IsExecuting, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
@@ -128,7 +118,7 @@
         </ScrollViewer>
 
         <!-- Console Drawer for Real-time Batch Output -->
-        <Border Grid.Row="3" Background="#0C0C0F" BorderBrush="{DynamicResource Zinc800Brush}" BorderThickness="1" CornerRadius="12" Padding="14">
+        <Border Grid.Row="3" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -140,12 +130,12 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Console de Execução (.BAT)" Foreground="{DynamicResource Zinc300Brush}" FontWeight="SemiBold" FontSize="12"/>
-                        <TextBlock Text=" • " Foreground="{DynamicResource Zinc600Brush}"/>
-                        <TextBlock Text="{Binding ExecutionStatus}" Foreground="{DynamicResource Zinc400Brush}" FontSize="11"/>
+                        <TextBlock Text="{Binding ConsoleTitleLabel}" Foreground="{DynamicResource TextSecondaryBrush}" FontWeight="SemiBold" FontSize="12"/>
+                        <TextBlock Text=" • " Foreground="{DynamicResource TextMutedBrush}"/>
+                        <TextBlock Text="{Binding ExecutionStatus}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="Limpar Logs" Command="{Binding ClearLogsCommand}"
-                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Zinc500Brush}" Cursor="Hand" FontSize="11"/>
+                    <Button Grid.Column="1" Content="{Binding ClearLogsLabel}" Command="{Binding ClearLogsCommand}"
+                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMutedBrush}" Cursor="Hand" FontSize="11"/>
                 </Grid>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding ConsoleLogs}">
@@ -159,24 +149,55 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0"
                                                Text="{Binding IconGlyph}"
-                                               Style="{StaticResource FluentIconSm}"
-                                               Foreground="{Binding AccentBrush}"
                                                Margin="0,1,8,0"
-                                               VerticalAlignment="Top"/>
+                                               VerticalAlignment="Top">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource FluentIconSm}">
+                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Success">
+                                                        <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                                        <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Error">
+                                                        <Setter Property="Foreground" Value="{DynamicResource StatusDangerBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding Timestamp, StringFormat='[{0}]'}"
-                                               Foreground="#71717A"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                FontFamily="Consolas"
                                                FontSize="11"
                                                Margin="0,0,8,0"
                                                VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="2"
                                                Text="{Binding Message}"
-                                               Foreground="{Binding TextBrush}"
                                                FontFamily="Consolas"
                                                FontSize="11"
                                                TextWrapping="Wrap"
-                                               VerticalAlignment="Center"/>
+                                               VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource ConsoleInfoBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Success">
+                                                        <Setter Property="Foreground" Value="{DynamicResource ConsoleSuccessBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                                        <Setter Property="Foreground" Value="{DynamicResource ConsoleWarningBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Level}" Value="Error">
+                                                        <Setter Property="Foreground" Value="{DynamicResource ConsoleErrorBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

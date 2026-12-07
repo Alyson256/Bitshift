@@ -7,7 +7,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Models;
-using Bitshift.Services;
 using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
@@ -39,17 +38,28 @@ namespace Bitshift.ViewModels
         private bool hasSelectedTweaks;
 
         [ObservableProperty]
-        private string executionStatus = "Pronto para aplicar";
+        private string executionStatus = string.Empty;
 
         [ObservableProperty]
-        private string selectedCountText = "0 selecionados";
+        private string selectedCountText = string.Empty;
 
         // Localized labels
-        [ObservableProperty] private string pageTitle = "Scripts Customizados";
-        [ObservableProperty] private string pageDesc = "Selecione opções individuais para montar sua otimização ideal.";
-        [ObservableProperty] private string applySelectedLabel = "Aplicar Selecionados";
-        [ObservableProperty] private string selectAllLabel = "Marcar Todos";
-        [ObservableProperty] private string clearAllLabel = "Desmarcar Todos";
+        [ObservableProperty] private string pageTitle = string.Empty;
+        [ObservableProperty] private string pageDesc = string.Empty;
+        [ObservableProperty] private string applySelectedLabel = string.Empty;
+        [ObservableProperty] private string selectAllLabel = string.Empty;
+        [ObservableProperty] private string clearAllLabel = string.Empty;
+        [ObservableProperty] private string undoAllLabel = string.Empty;
+        [ObservableProperty] private string catAllLabel = string.Empty;
+        [ObservableProperty] private string catPerfLabel = string.Empty;
+        [ObservableProperty] private string catPrivLabel = string.Empty;
+        [ObservableProperty] private string catNetLabel = string.Empty;
+        [ObservableProperty] private string catSysLabel = string.Empty;
+        [ObservableProperty] private string catUiLabel = string.Empty;
+        [ObservableProperty] private string appliedBadgeLabel = string.Empty;
+        [ObservableProperty] private string executingBadgeLabel = string.Empty;
+        [ObservableProperty] private string consoleTitleLabel = string.Empty;
+        [ObservableProperty] private string clearLogsLabel = string.Empty;
 
         public CustomTweaksViewModel(
             ITweakService tweakService,
@@ -116,6 +126,22 @@ namespace Bitshift.ViewModels
             ApplySelectedLabel = _localizationService.Get("applySelected");
             SelectAllLabel = _localizationService.Get("selectAll");
             ClearAllLabel = _localizationService.Get("clearAll");
+            UndoAllLabel = _localizationService.Get("undoAll");
+            CatAllLabel = _localizationService.Get("catAll");
+            CatPerfLabel = _localizationService.Get("catPerf");
+            CatPrivLabel = _localizationService.Get("catPriv");
+            CatNetLabel = _localizationService.Get("catNet");
+            CatSysLabel = _localizationService.Get("catSys");
+            CatUiLabel = _localizationService.Get("catUi");
+            AppliedBadgeLabel = _localizationService.Get("tweakAppliedBadge");
+            ExecutingBadgeLabel = _localizationService.Get("tweakExecutingBadge");
+            ConsoleTitleLabel = _localizationService.Get("consoleTitle");
+            ClearLogsLabel = _localizationService.Get("clearLogs");
+
+            if (!IsExecuting)
+            {
+                ExecutionStatus = _localizationService.Get("statusReady");
+            }
 
             foreach (var tweak in _allTweaks)
             {
@@ -124,6 +150,8 @@ namespace Bitshift.ViewModels
                 tweak.LocalizedName = localizedName == tweak.NameKey ? tweak.DefaultName : localizedName;
                 tweak.LocalizedDesc = localizedDesc == tweak.DescKey ? tweak.DefaultDesc : localizedDesc;
             }
+
+            UpdateSelectedCount();
         }
 
         [RelayCommand]
@@ -170,8 +198,8 @@ namespace Bitshift.ViewModels
         private void ClearAll()
         {
             if (!_dialogService.Confirm(
-                    "Desmarcar Todos os Ajustes",
-                    "Deseja desmarcar todos os ajustes selecionados em todas as categorias?"))
+                    _localizationService.Get("clearAllTitle"),
+                    _localizationService.Get("clearAllConfirmMsg")))
             {
                 return;
             }
@@ -186,7 +214,7 @@ namespace Bitshift.ViewModels
         private void UpdateSelectedCount()
         {
             int count = _allTweaks.Count(t => t.IsSelected);
-            SelectedCountText = $"{count} selecionado(s)";
+            SelectedCountText = _localizationService.Format("selectedCountFormat", count);
             HasSelectedTweaks = count > 0;
         }
 
@@ -199,8 +227,8 @@ namespace Bitshift.ViewModels
             if (selected.Count == 0 || IsExecuting) return;
 
             if (!_dialogService.Confirm(
-                    "Confirmar Otimizações",
-                    $"Deseja realmente aplicar os {selected.Count} scripts de otimização selecionados no Windows?"))
+                    _localizationService.Get("confirmApplyTitle"),
+                    _localizationService.Format("confirmApplyMsgFormat", selected.Count)))
             {
                 return;
             }
@@ -209,29 +237,29 @@ namespace Bitshift.ViewModels
             bool hadFailures = false;
             try
             {
-                ExecutionStatus = "Executando otimizações selecionadas...";
+                ExecutionStatus = _localizationService.Get("execStarting");
                 foreach (var tweak in selected)
                 {
-                    ExecutionStatus = $"Executando: {tweak.LocalizedName}...";
+                    ExecutionStatus = _localizationService.Format("execItemFormat", tweak.LocalizedName);
                     var result = await _tweakService.ExecuteTweakAsync(tweak.Id);
                     tweak.IsApplied = result.Success;
                     if (!result.Success)
                     {
                         hadFailures = true;
                         ExecutionStatus = string.IsNullOrWhiteSpace(result.Error)
-                            ? $"Falha ao executar: {tweak.LocalizedName}."
-                            : $"Falha ao executar {tweak.LocalizedName}: {result.Error}";
+                            ? _localizationService.Format("execItemFailedFormat", tweak.LocalizedName)
+                            : _localizationService.Format("execItemFailedWithErrorFormat", tweak.LocalizedName, result.Error);
                     }
                 }
 
                 if (!hadFailures)
                 {
-                    ExecutionStatus = "Otimizações aplicadas com sucesso!";
+                    ExecutionStatus = _localizationService.Get("execAllSuccess");
                 }
             }
             catch (Exception ex)
             {
-                ExecutionStatus = $"Erro ao aplicar otimizações: {ex.Message}";
+                ExecutionStatus = _localizationService.Format("execErrorFormat", ex.Message);
             }
             finally
             {
@@ -241,7 +269,7 @@ namespace Bitshift.ViewModels
             await Task.Delay(3000);
             if (!_disposed && !IsExecuting)
             {
-                ExecutionStatus = "Pronto para aplicar";
+                ExecutionStatus = _localizationService.Get("statusReady");
             }
         }
 
@@ -253,8 +281,8 @@ namespace Bitshift.ViewModels
             if (IsExecuting) return;
 
             if (!_dialogService.Confirm(
-                    "Confirmar Reversão (Undo)",
-                    "Deseja reverter as otimizações para os padrões do Windows?",
+                    _localizationService.Get("undoTitle"),
+                    _localizationService.Get("undoConfirmMsg"),
                     DialogMessageType.Warning))
             {
                 return;
@@ -263,7 +291,7 @@ namespace Bitshift.ViewModels
             IsExecuting = true;
             try
             {
-                ExecutionStatus = "Revertendo alterações para padrões do Windows...";
+                ExecutionStatus = _localizationService.Get("undoRunning");
                 var res = await _tweakService.UndoAllAsync();
                 if (res.Success)
                 {
@@ -271,18 +299,18 @@ namespace Bitshift.ViewModels
                     {
                         tweak.IsApplied = false;
                     }
-                    ExecutionStatus = "Configurações restauradas com sucesso!";
+                    ExecutionStatus = _localizationService.Get("undoSuccess");
                 }
                 else
                 {
                     ExecutionStatus = string.IsNullOrWhiteSpace(res.Error)
-                        ? "Reversão finalizada com avisos."
-                        : $"Falha ao reverter: {res.Error}";
+                        ? _localizationService.Get("undoWarnings")
+                        : _localizationService.Format("undoFailedFormat", res.Error);
                 }
             }
             catch (Exception ex)
             {
-                ExecutionStatus = $"Erro ao reverter: {ex.Message}";
+                ExecutionStatus = _localizationService.Format("undoErrorFormat", ex.Message);
             }
             finally
             {

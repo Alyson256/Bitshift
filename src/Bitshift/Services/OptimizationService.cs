@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -29,13 +30,15 @@ namespace Bitshift.Services
             RegexOptions.Compiled);
 
         private readonly IBatchExecutionService _batchService;
+        private readonly ILocalizationService? _localizationService;
 
         [DllImport("psapi.dll")]
         private static extern int EmptyWorkingSet(IntPtr hwProc);
 
-        public OptimizationService(IBatchExecutionService batchService)
+        public OptimizationService(IBatchExecutionService batchService, ILocalizationService? localizationService = null)
         {
             _batchService = batchService;
+            _localizationService = localizationService;
         }
 
         public async Task<bool> OptimizeRamAsync()
@@ -82,7 +85,7 @@ namespace Bitshift.Services
                         Success = true,
                         FreedMb = freedMb,
                         TrimmedProcesses = trimmed,
-                        Timestamp = DateTime.Now.ToString("HH:mm:ss")
+                        Timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture)
                     };
                 }
                 catch (Exception ex)
@@ -91,7 +94,7 @@ namespace Bitshift.Services
                     return new RamOptimizationResult
                     {
                         Success = false,
-                        Timestamp = DateTime.Now.ToString("HH:mm:ss")
+                        Timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture)
                     };
                 }
             });
@@ -182,7 +185,7 @@ namespace Bitshift.Services
                 FreedMb = BytesToMb(freedBytes),
                 DeletedFilesCount = deletedCount,
                 ScannedSizesMb = updatedScan,
-                Timestamp = DateTime.Now.ToString("HH:mm:ss")
+                Timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture)
             };
         }
 
@@ -231,7 +234,9 @@ namespace Bitshift.Services
                 Success = res.Success,
                 Profile = normalizedProfile,
                 ActiveGuid = targetGuid,
-                Message = res.Success ? $"Plano aplicado ({targetGuid})" : (string.IsNullOrWhiteSpace(res.Error) ? res.Output : res.Error)
+                Message = res.Success
+                    ? (_localizationService?.Format("boostPowerAppliedFormat", targetGuid) ?? $"Power plan applied ({targetGuid}).")
+                    : (string.IsNullOrWhiteSpace(res.Error) ? res.Output : res.Error)
             };
         }
 

@@ -168,13 +168,22 @@ namespace Bitshift.Services
 
         private void BuildContextMenu()
         {
-            _contextMenu = new ContextMenu
+            var menu = new ContextMenu
             {
                 StaysOpen = false,
                 Placement = PlacementMode.AbsolutePoint,
-                HasDropShadow = true
+                HasDropShadow = false
             };
-            _contextMenu.Closed += (_, _) => _contextMenu.PlacementTarget = null;
+            menu.Opened += (_, _) =>
+            {
+                if (menu.Parent is Popup popup)
+                {
+                    popup.PopupAnimation = PopupAnimation.None;
+                    popup.AllowsTransparency = false;
+                }
+            };
+            menu.Closed += (_, _) => menu.PlacementTarget = null;
+            _contextMenu = menu;
 
             _openItem = new MenuItem { FontWeight = FontWeights.SemiBold };
             _openItem.Click += (_, _) => DispatchToUi(() => _onOpenRequested?.Invoke());
@@ -229,19 +238,12 @@ namespace Bitshift.Services
 
             bool isDark = _themeService?.IsDarkMode ?? true;
 
-            var bg = new SolidColorBrush(isDark ? Color.FromRgb(0x14, 0x14, 0x1D) : Color.FromRgb(0xFA, 0xFA, 0xFA));
-            var border = new SolidColorBrush(isDark ? Color.FromRgb(0x3F, 0x3F, 0x46) : Color.FromRgb(0xD4, 0xD4, 0xD8));
-            var fgPrimary = new SolidColorBrush(isDark ? Color.FromRgb(0xFA, 0xFA, 0xFA) : Color.FromRgb(0x18, 0x18, 0x1B));
-            var fgSecondary = new SolidColorBrush(isDark ? Color.FromRgb(0xE4, 0xE4, 0xE7) : Color.FromRgb(0x27, 0x27, 0x2A));
-            var fgDanger = new SolidColorBrush(isDark ? Color.FromRgb(0xFB, 0x71, 0x85) : Color.FromRgb(0xE1, 0x1D, 0x48));
-            var sepBrush = new SolidColorBrush(isDark ? Color.FromRgb(0x27, 0x27, 0x2A) : Color.FromRgb(0xE4, 0xE4, 0xE7));
-
-            bg.Freeze();
-            border.Freeze();
-            fgPrimary.Freeze();
-            fgSecondary.Freeze();
-            fgDanger.Freeze();
-            sepBrush.Freeze();
+            Brush bg = ResolveThemeBrush("SurfaceElevatedBrush", isDark ? Color.FromRgb(0x0F, 0x0F, 0x15) : Color.FromRgb(0xF8, 0xFA, 0xFC));
+            Brush border = ResolveThemeBrush("CardBorderBrush", isDark ? Color.FromRgb(0x5F, 0x5F, 0x6B) : Color.FromRgb(0x82, 0x82, 0x8D));
+            Brush fgPrimary = ResolveThemeBrush("ForegroundBrush", isDark ? Color.FromRgb(0xFA, 0xFA, 0xFA) : Color.FromRgb(0x09, 0x09, 0x0B));
+            Brush fgSecondary = ResolveThemeBrush("TextSecondaryBrush", isDark ? Color.FromRgb(0xD4, 0xD4, 0xD8) : Color.FromRgb(0x27, 0x27, 0x2A));
+            Brush fgDanger = ResolveThemeBrush("StatusDangerBrush", isDark ? Color.FromRgb(0xFB, 0x71, 0x85) : Color.FromRgb(0xBE, 0x12, 0x3C));
+            Brush sepBrush = ResolveThemeBrush("DividerBrush", isDark ? Color.FromRgb(0x3E, 0x3E, 0x4A) : Color.FromRgb(0xA1, 0xA1, 0xAA));
 
             _contextMenu.Background = bg;
             _contextMenu.BorderBrush = border;
@@ -252,6 +254,18 @@ namespace Bitshift.Services
             if (_cleanRamItem != null) _cleanRamItem.Foreground = fgSecondary;
             if (_exitItem != null) _exitItem.Foreground = fgDanger;
             if (_separatorItem != null) _separatorItem.Background = sepBrush;
+        }
+
+        private static Brush ResolveThemeBrush(string key, Color fallbackColor)
+        {
+            if (Application.Current?.TryFindResource(key) is Brush resourceBrush)
+            {
+                return resourceBrush;
+            }
+
+            var fallback = new SolidColorBrush(fallbackColor);
+            fallback.Freeze();
+            return fallback;
         }
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -457,7 +471,7 @@ namespace Bitshift.Services
             try
             {
                 var resourceStream = Application.GetResourceStream(
-                    new Uri("pack://application:,,,/Assets/bitshift.ico"));
+                    new Uri("pack://application:,,,/Bitshift;component/Assets/bitshift.ico"));
                 if (resourceStream?.Stream != null)
                 {
                     using var stream = resourceStream.Stream;

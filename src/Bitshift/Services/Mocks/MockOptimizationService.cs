@@ -21,10 +21,12 @@ namespace Bitshift.Services.Mocks
             };
 
         private readonly MockServiceOptions _options;
+        private readonly ILocalizationService? _localizationService;
 
-        public MockOptimizationService(MockServiceOptions options)
+        public MockOptimizationService(MockServiceOptions options, ILocalizationService? localizationService = null)
         {
             _options = options;
+            _localizationService = localizationService;
         }
 
         public async Task<bool> OptimizeRamAsync()
@@ -42,7 +44,7 @@ namespace Bitshift.Services.Mocks
                 Success = !_options.IsEmpty,
                 FreedMb = _options.IsEmpty ? 0 : 256.4,
                 TrimmedProcesses = _options.IsEmpty ? 0 : 8,
-                Timestamp = DateTime.Now.ToString("HH:mm:ss")
+                Timestamp = DateTime.Now.ToString("HH:mm:ss", _localizationService?.CurrentCulture ?? System.Globalization.CultureInfo.CurrentCulture)
             };
         }
 
@@ -74,7 +76,7 @@ namespace Bitshift.Services.Mocks
                 return new CleanerExecutionResult
                 {
                     Success = false,
-                    Timestamp = DateTime.Now.ToString("HH:mm:ss")
+                    Timestamp = DateTime.Now.ToString("HH:mm:ss", _localizationService?.CurrentCulture ?? System.Globalization.CultureInfo.CurrentCulture)
                 };
             }
 
@@ -92,7 +94,7 @@ namespace Bitshift.Services.Mocks
                 FreedMb = Math.Round(freedMb, 1),
                 DeletedFilesCount = freedMb == 0 ? 0 : 42,
                 ScannedSizesMb = scannedSizes,
-                Timestamp = DateTime.Now.ToString("HH:mm:ss")
+                Timestamp = DateTime.Now.ToString("HH:mm:ss", _localizationService?.CurrentCulture ?? System.Globalization.CultureInfo.CurrentCulture)
             };
         }
 
@@ -117,12 +119,12 @@ namespace Bitshift.Services.Mocks
                 Profile = knownProfile ? normalizedProfile : "balanced",
                 ActiveGuid = success ? $"mock-{normalizedProfile}" : string.Empty,
                 Message = success
-                    ? $"Plano '{normalizedProfile}' aplicado (simulado)."
+                    ? (_localizationService?.Format("boostPowerSimulatedFormat", normalizedProfile) ?? $"Profile '{normalizedProfile}' applied (simulated).")
                     : _options.IsUacDenied
-                        ? "UAC negado (simulado)."
+                        ? (_localizationService?.Get("mockUacDeniedErr") ?? "UAC denied (simulated).")
                         : _options.IsEmpty
-                            ? "Nenhum plano de energia disponível no cenário vazio."
-                            : "Perfil de energia desconhecido."
+                            ? (_localizationService?.Get("boostPowerEmpty") ?? "No power plan available in empty scenario.")
+                            : (_localizationService?.Get("boostPowerUnknown") ?? "Unknown power profile.")
             };
         }
 

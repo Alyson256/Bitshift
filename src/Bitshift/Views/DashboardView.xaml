@@ -17,7 +17,7 @@
             <!-- Header -->
             <StackPanel Grid.Row="0" Margin="0,0,0,20">
                 <TextBlock Style="{StaticResource Text2XL}" Text="{Binding TitleLabel}" />
-                <TextBlock Style="{StaticResource TextSm}" Text="{Binding DescriptionLabel}" Foreground="{DynamicResource Zinc400Brush}" Margin="0,3,0,0"/>
+                <TextBlock Style="{StaticResource TextSm}" Text="{Binding DescriptionLabel}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,3,0,0"/>
             </StackPanel>
 
             <!-- Hardware Cards Grid: 3 Dedicated Categories (CPU, RAM, GPU) -->
@@ -39,28 +39,28 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock Text="&#xE7F8;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource Blue500Brush}" Margin="0,0,8,0" FontSize="13"/>
-                                <TextBlock Text="CPU" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="White"/>
+                                <TextBlock Text="&#xE7F8;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusInfoBrush}" Margin="0,0,8,0" FontSize="13"/>
+                                <TextBlock Text="CPU" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Text="{Binding CpuModel}" ToolTip="{Binding CpuModel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="{Binding CpuModel}" ToolTip="{Binding CpuModel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </Grid>
 
                         <!-- Live Telemetry -->
-                        <Border Background="#0f0f15" BorderBrush="{DynamicResource Zinc800Brush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid Margin="0,0,0,4">
-                                    <TextBlock Text="{Binding CurrentLoadLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="10" FontFamily="Consolas" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding CurrentLoadLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" FontFamily="Consolas" VerticalAlignment="Center"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <TextBlock Text="{Binding CpuUsage, StringFormat={}{0:F1}}" Foreground="White" FontSize="20" FontWeight="Bold" FontFamily="Consolas"/>
-                                        <TextBlock Text="%" Foreground="{DynamicResource Zinc400Brush}" FontSize="11" Margin="2,0,0,3" VerticalAlignment="Bottom"/>
+                                        <TextBlock Text="{Binding CpuUsage, StringFormat={}{0:F1}}" Foreground="{DynamicResource ForegroundBrush}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"/>
+                                        <TextBlock Text="%" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="2,0,0,3" VerticalAlignment="Bottom"/>
                                     </StackPanel>
                                 </Grid>
-                                <controls:SparklineChart Height="52" Values="{Binding CpuHistory}" StrokeBrush="{DynamicResource Blue500Brush}" FillBrush="#183b82f6"/>
+                                <controls:SparklineChart Height="52" Values="{Binding CpuHistory}" StrokeBrush="{DynamicResource StatusInfoBrush}" FillBrush="{DynamicResource SparklineCpuFillBrush}"/>
                             </StackPanel>
                         </Border>
 
                         <!-- Technical Specs -->
-                        <TextBlock Text="{Binding TechSpecsLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="9" FontWeight="Bold" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding TechSpecsLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="9" FontWeight="Bold" Margin="0,0,0,8"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -74,7 +74,7 @@
                             </Grid.RowDefinitions>
 
                             <!-- Base Clock -->
-                            <Border Grid.Row="0" Grid.Column="0" BorderBrush="#1f1f2a" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -86,7 +86,7 @@
                             </Border>
 
                             <!-- Boost Clock -->
-                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="#1f1f2a" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -98,7 +98,7 @@
                             </Border>
 
                             <!-- Cores -->
-                            <Border Grid.Row="1" Grid.Column="0" BorderBrush="#1f1f2a" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border Grid.Row="1" Grid.Column="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -110,7 +110,7 @@
                             </Border>
 
                             <!-- Threads -->
-                            <Border Grid.Row="1" Grid.Column="2" BorderBrush="#1f1f2a" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border Grid.Row="1" Grid.Column="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -157,32 +157,32 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock Text="&#xE950;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource Emerald500Brush}" Margin="0,0,8,0" FontSize="13"/>
-                                <TextBlock Text="RAM" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="White"/>
+                                <TextBlock Text="&#xE950;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusSuccessBrush}" Margin="0,0,8,0" FontSize="13"/>
+                                <TextBlock Text="RAM" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Text="{Binding RamSummary}" ToolTip="{Binding RamSummary}" Foreground="{DynamicResource Zinc400Brush}" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="{Binding RamSummary}" ToolTip="{Binding RamSummary}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </Grid>
 
                         <!-- Live Telemetry -->
-                        <Border Background="#0f0f15" BorderBrush="{DynamicResource Zinc800Brush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid Margin="0,0,0,4">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding RamUsedGB, StringFormat={}{0:F1}}" Foreground="{DynamicResource Zinc400Brush}" FontSize="10" FontFamily="Consolas"/>
-                                        <TextBlock Text=" / " Foreground="{DynamicResource Zinc600Brush}" FontSize="10" FontFamily="Consolas"/>
-                                        <TextBlock Text="{Binding RamTotalGB, StringFormat={}{0:F1} GB}" Foreground="{DynamicResource Zinc400Brush}" FontSize="10" FontFamily="Consolas"/>
+                                        <TextBlock Text="{Binding RamUsedGB, StringFormat={}{0:F1}}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" FontFamily="Consolas"/>
+                                        <TextBlock Text=" / " Foreground="{DynamicResource TextMutedBrush}" FontSize="10" FontFamily="Consolas"/>
+                                        <TextBlock Text="{Binding RamTotalGB, StringFormat={}{0:F1} GB}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" FontFamily="Consolas"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <TextBlock Text="{Binding RamUsagePercentage, StringFormat={}{0:F0}}" Foreground="White" FontSize="20" FontWeight="Bold" FontFamily="Consolas"/>
-                                        <TextBlock Text="%" Foreground="{DynamicResource Zinc400Brush}" FontSize="11" Margin="2,0,0,3" VerticalAlignment="Bottom"/>
+                                        <TextBlock Text="{Binding RamUsagePercentage, StringFormat={}{0:F0}}" Foreground="{DynamicResource ForegroundBrush}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"/>
+                                        <TextBlock Text="%" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="2,0,0,3" VerticalAlignment="Bottom"/>
                                     </StackPanel>
                                 </Grid>
-                                <controls:SparklineChart Height="52" Values="{Binding RamHistory}" StrokeBrush="{DynamicResource Emerald500Brush}" FillBrush="#1810b981"/>
+                                <controls:SparklineChart Height="52" Values="{Binding RamHistory}" StrokeBrush="{DynamicResource StatusSuccessBrush}" FillBrush="{DynamicResource SparklineRamFillBrush}"/>
                             </StackPanel>
                         </Border>
 
                         <!-- Technical Specs -->
-                        <TextBlock Text="{Binding TechSpecsLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="9" FontWeight="Bold" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding TechSpecsLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="9" FontWeight="Bold" Margin="0,0,0,8"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -195,7 +195,7 @@
                             </Grid.RowDefinitions>
 
                             <!-- Type -->
-                            <Border Grid.Row="0" Grid.Column="0" BorderBrush="#1f1f2a" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -207,7 +207,7 @@
                             </Border>
 
                             <!-- Speed -->
-                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="#1f1f2a" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -254,32 +254,32 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock Text="&#xE7F4;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource Amber500Brush}" Margin="0,0,8,0" FontSize="13"/>
-                                <TextBlock Text="GPU" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="White"/>
+                                <TextBlock Text="&#xE7F4;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusWarningBrush}" Margin="0,0,8,0" FontSize="13"/>
+                                <TextBlock Text="GPU" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Text="{Binding GpuModel}" ToolTip="{Binding GpuModel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Text="{Binding GpuModel}" ToolTip="{Binding GpuModel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </Grid>
 
                         <!-- Live Telemetry -->
-                        <Border Background="#0f0f15" BorderBrush="{DynamicResource Zinc800Brush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14">
                             <StackPanel>
                                 <Grid Margin="0,0,0,4">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding GpuVramUsedGB, StringFormat={}{0:F1}}" Foreground="{DynamicResource Zinc400Brush}" FontSize="10" FontFamily="Consolas"/>
-                                        <TextBlock Text=" / " Foreground="{DynamicResource Zinc600Brush}" FontSize="10" FontFamily="Consolas"/>
-                                        <TextBlock Text="{Binding GpuVramTotalGB, StringFormat={}{0:F1} GB VRAM}" Foreground="{DynamicResource Zinc400Brush}" FontSize="10" FontFamily="Consolas"/>
+                                        <TextBlock Text="{Binding GpuVramUsedGB, StringFormat={}{0:F1}}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" FontFamily="Consolas"/>
+                                        <TextBlock Text=" / " Foreground="{DynamicResource TextMutedBrush}" FontSize="10" FontFamily="Consolas"/>
+                                        <TextBlock Text="{Binding GpuVramTotalGB, StringFormat={}{0:F1} GB VRAM}" Foreground="{DynamicResource TextMutedBrush}" FontSize="10" FontFamily="Consolas"/>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <TextBlock Text="{Binding GpuUsage, StringFormat={}{0:F0}}" Foreground="White" FontSize="20" FontWeight="Bold" FontFamily="Consolas"/>
-                                        <TextBlock Text="%" Foreground="{DynamicResource Zinc400Brush}" FontSize="11" Margin="2,0,0,3" VerticalAlignment="Bottom"/>
+                                        <TextBlock Text="{Binding GpuUsage, StringFormat={}{0:F0}}" Foreground="{DynamicResource ForegroundBrush}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"/>
+                                        <TextBlock Text="%" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="2,0,0,3" VerticalAlignment="Bottom"/>
                                     </StackPanel>
                                 </Grid>
-                                <controls:SparklineChart Height="52" Values="{Binding GpuHistory}" StrokeBrush="{DynamicResource Amber500Brush}" FillBrush="#18f59e0b"/>
+                                <controls:SparklineChart Height="52" Values="{Binding GpuHistory}" StrokeBrush="{DynamicResource StatusWarningBrush}" FillBrush="{DynamicResource SparklineGpuFillBrush}"/>
                             </StackPanel>
                         </Border>
 
                         <!-- Technical Specs -->
-                        <TextBlock Text="{Binding TechSpecsLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="9" FontWeight="Bold" Margin="0,0,0,8"/>
+                        <TextBlock Text="{Binding TechSpecsLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="9" FontWeight="Bold" Margin="0,0,0,8"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -292,7 +292,7 @@
                             </Grid.RowDefinitions>
 
                             <!-- VRAM -->
-                            <Border Grid.Row="0" Grid.Column="0" BorderBrush="#1f1f2a" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border Grid.Row="0" Grid.Column="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -304,7 +304,7 @@
                             </Border>
 
                             <!-- DirectX -->
-                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="#1f1f2a" BorderThickness="0,0,0,1" Padding="0,6">
+                            <Border Grid.Row="0" Grid.Column="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -362,11 +362,11 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="&#xE7E6;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource Emerald500Brush}" FontSize="14" Margin="0,0,8,0"/>
-                                    <TextBlock Text="{Binding QuickRamCleanLabel}" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock Text="&#xE7E6;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="14" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding QuickRamCleanLabel}" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
                                 </StackPanel>
-                                <TextBlock Text="{Binding QuickRamCleanDescLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding RamCleanupStatus}" Foreground="{DynamicResource Emerald500Brush}" FontSize="11" FontFamily="Consolas" Margin="0,6,0,0"/>
+                                <TextBlock Text="{Binding QuickRamCleanDescLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding RamCleanupStatus}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11" FontFamily="Consolas" Margin="0,6,0,0"/>
                             </StackPanel>
                             <Button Grid.Column="1" Command="{Binding QuickOptimizeRamCommand}"
                                     VerticalAlignment="Center" Padding="18,10">
@@ -392,19 +392,19 @@
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding DiskActivityLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="{Binding DiskActiveTime, StringFormat={}{0:F1}%}" Foreground="White" FontSize="14" FontWeight="Bold" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="0" Text="{Binding DiskActivityLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="1" Text="{Binding DiskActiveTime, StringFormat={}{0:F1}%}" Foreground="{DynamicResource ForegroundBrush}" FontSize="14" FontWeight="Bold" FontFamily="Consolas" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             </Grid>
-                            <Border Height="1" Background="#1f1f2a" Margin="0,0,0,10"/>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,10"/>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding TelemetryStatusLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="0" Text="{Binding TelemetryStatusLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" VerticalAlignment="Center"/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource Emerald500Brush}" Margin="0,0,6,0"/>
-                                    <TextBlock Text="{Binding TelemetryLiveLabel}" Foreground="{DynamicResource Emerald500Brush}" FontSize="12" FontWeight="SemiBold"/>
+                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource StatusSuccessBrush}" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding TelemetryLiveLabel}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="12" FontWeight="SemiBold"/>
                                 </StackPanel>
                             </Grid>
                         </StackPanel>

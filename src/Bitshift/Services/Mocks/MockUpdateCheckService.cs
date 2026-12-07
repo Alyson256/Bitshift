@@ -9,13 +9,15 @@ namespace Bitshift.Services.Mocks
     public sealed class MockUpdateCheckService : IUpdateCheckService
     {
         private readonly MockServiceOptions _options;
+        private readonly ILocalizationService? _localizationService;
 
         public string CurrentVersion => AppVersionProvider.Version;
         public string RepositoryUrl => "https://github.com/Alyson256/Bitshift";
 
-        public MockUpdateCheckService(MockServiceOptions options)
+        public MockUpdateCheckService(MockServiceOptions options, ILocalizationService? localizationService = null)
         {
             _options = options;
+            _localizationService = localizationService;
         }
 
         public async Task<UpdateCheckResult> PingAsync(CancellationToken cancellationToken = default)
@@ -32,7 +34,7 @@ namespace Bitshift.Services.Mocks
                     CurrentVersion,
                     $"{RepositoryUrl}/releases",
                     elapsedMilliseconds,
-                    "Falha de rede simulada.");
+                    _localizationService?.Get("mockNetworkError") ?? "Simulated network failure.");
             }
 
             bool updateAvailable = _options.UpdateAvailable && !_options.IsEmpty;

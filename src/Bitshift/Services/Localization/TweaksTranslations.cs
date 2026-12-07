@@ -17,9 +17,34 @@ namespace Bitshift.Services.Localization
             target["catNet"] = new() { ["pt"] = "Rede", ["en"] = "Network" };
             target["catSys"] = new() { ["pt"] = "Sistema", ["en"] = "System" };
             target["catUi"] = new() { ["pt"] = "Interface", ["en"] = "Interface" };
+            target["catAll"] = new() { ["pt"] = "Todos", ["en"] = "All" };
             target["selectAll"] = new() { ["pt"] = "Marcar Todos", ["en"] = "Select All" };
             target["clearAll"] = new() { ["pt"] = "Desmarcar Todos", ["en"] = "Uncheck All" };
+            target["undoAll"] = new() { ["pt"] = "Reverter", ["en"] = "Revert" };
             target["confirmExec"] = new() { ["pt"] = "Confirmar Execução", ["en"] = "Confirm Execution" };
+            target["tweakAppliedBadge"] = new() { ["pt"] = "Aplicado", ["en"] = "Applied" };
+            target["tweakExecutingBadge"] = new() { ["pt"] = "Executando...", ["en"] = "Executing..." };
+            target["consoleTitle"] = new() { ["pt"] = "Console de Execução (.BAT)", ["en"] = "Execution Console (.BAT)" };
+            target["clearLogs"] = new() { ["pt"] = "Limpar Logs", ["en"] = "Clear Logs" };
+            target["statusReady"] = new() { ["pt"] = "Pronto para aplicar", ["en"] = "Ready to apply" };
+            target["selectedCountFormat"] = new() { ["pt"] = "{0} selecionado(s)", ["en"] = "{0} selected" };
+            target["clearAllTitle"] = new() { ["pt"] = "Desmarcar Todos os Ajustes", ["en"] = "Uncheck All Tweaks" };
+            target["clearAllConfirmMsg"] = new() { ["pt"] = "Deseja desmarcar todos os ajustes selecionados em todas as categorias?", ["en"] = "Uncheck all selected tweaks across every category?" };
+            target["confirmApplyTitle"] = new() { ["pt"] = "Confirmar Otimizações", ["en"] = "Confirm Optimizations" };
+            target["confirmApplyMsgFormat"] = new() { ["pt"] = "Deseja realmente aplicar os {0} scripts de otimização selecionados no Windows?", ["en"] = "Apply the {0} selected optimization script(s) to Windows?" };
+            target["execStarting"] = new() { ["pt"] = "Executando otimizações selecionadas...", ["en"] = "Running selected optimizations..." };
+            target["execItemFormat"] = new() { ["pt"] = "Executando: {0}...", ["en"] = "Running: {0}..." };
+            target["execItemFailedFormat"] = new() { ["pt"] = "Falha ao executar: {0}.", ["en"] = "Failed to run: {0}." };
+            target["execItemFailedWithErrorFormat"] = new() { ["pt"] = "Falha ao executar {0}: {1}", ["en"] = "Failed to run {0}: {1}" };
+            target["execAllSuccess"] = new() { ["pt"] = "Otimizações aplicadas com sucesso!", ["en"] = "Optimizations applied successfully!" };
+            target["execErrorFormat"] = new() { ["pt"] = "Erro ao aplicar otimizações: {0}", ["en"] = "Error applying optimizations: {0}" };
+            target["undoTitle"] = new() { ["pt"] = "Confirmar Reversão (Undo)", ["en"] = "Confirm Revert (Undo)" };
+            target["undoConfirmMsg"] = new() { ["pt"] = "Deseja reverter as otimizações para os padrões do Windows?", ["en"] = "Revert all optimizations back to Windows defaults?" };
+            target["undoRunning"] = new() { ["pt"] = "Revertendo alterações para padrões do Windows...", ["en"] = "Reverting changes to Windows defaults..." };
+            target["undoSuccess"] = new() { ["pt"] = "Configurações restauradas com sucesso!", ["en"] = "Settings restored successfully!" };
+            target["undoWarnings"] = new() { ["pt"] = "Reversão finalizada com avisos.", ["en"] = "Revert completed with warnings." };
+            target["undoFailedFormat"] = new() { ["pt"] = "Falha ao reverter: {0}", ["en"] = "Revert failed: {0}" };
+            target["undoErrorFormat"] = new() { ["pt"] = "Erro ao reverter: {0}", ["en"] = "Error reverting: {0}" };
 
             // Batch Tweaks
             target["tweakRestorePoint"] = new() { ["pt"] = "Criar Ponto de Restauração", ["en"] = "Create System Restore Point" };

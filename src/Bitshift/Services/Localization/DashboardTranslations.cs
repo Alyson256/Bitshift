@@ -17,6 +17,7 @@ namespace Bitshift.Services.Localization
             target["freed"] = new() { ["pt"] = "Memória Liberada!", ["en"] = "Memory Freed!" };
             target["optComplete"] = new() { ["pt"] = "Otimização Concluída", ["en"] = "Optimization Complete" };
             target["ramFreedMsg"] = new() { ["pt"] = "de RAM liberados com sucesso.", ["en"] = "of RAM successfully freed." };
+            target["ramFreedFormat"] = new() { ["pt"] = "+{0:F0} MB de RAM liberados com sucesso.", ["en"] = "+{0:F0} MB of RAM freed successfully." };
 
             // RAM & Disk cleanup
             target["ramTitle"] = new() { ["pt"] = "Otimização de RAM", ["en"] = "RAM Optimization" };

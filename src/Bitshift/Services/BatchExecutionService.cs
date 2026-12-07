@@ -12,7 +12,14 @@ namespace Bitshift.Services
 {
     public class BatchExecutionService : IBatchExecutionService
     {
+        private readonly ILocalizationService? _localizationService;
+
         public event Action<string>? OutputReceived;
+
+        public BatchExecutionService(ILocalizationService? localizationService = null)
+        {
+            _localizationService = localizationService;
+        }
 
         public bool IsAdministrator()
         {
@@ -60,7 +67,8 @@ namespace Bitshift.Services
 
             if (!File.Exists(scriptPath))
             {
-                string errMsg = $"[ERRO] Script não encontrado: {scriptPath}";
+                string errMsg = _localizationService?.Format("batchScriptNotFoundFormat", scriptPath)
+                    ?? $"[ERROR] Script not found: {scriptPath}";
                 OutputReceived?.Invoke(errMsg);
                 return new ScriptExecutionResult(false, -1, string.Empty, errMsg);
             }
@@ -69,7 +77,9 @@ namespace Bitshift.Services
             string command = "cmd.exe";
             string args = $"/c \"\"{scriptPath}\" {arguments ?? string.Empty}\"";
 
-            OutputReceived?.Invoke($">> Executando: {scriptRelativeName} {arguments ?? ""}");
+            OutputReceived?.Invoke(
+                _localizationService?.Format("batchRunningScriptFormat", scriptRelativeName, arguments ?? string.Empty)
+                ?? $">> Running: {scriptRelativeName} {arguments ?? ""}");
 
             return await RunProcessInternalAsync(command, args, scriptDir, cancellationToken);
         }
@@ -81,7 +91,7 @@ namespace Bitshift.Services
         {
             if (string.IsNullOrWhiteSpace(batchContent))
             {
-                const string emptyErr = "[!] Conteúdo do script .BAT está vazio.";
+                string emptyErr = _localizationService?.Get("batchEmptyScript") ?? "[!] .BAT script content is empty.";
                 OutputReceived?.Invoke(emptyErr);
                 return new ScriptExecutionResult(false, -1, string.Empty, emptyErr);
             }
@@ -96,10 +106,14 @@ namespace Bitshift.Services
                                                 .Replace("\n", "\r\n", StringComparison.Ordinal);
                 await File.WriteAllTextAsync(tempScriptPath, normalized, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken);
 
-                OutputReceived?.Invoke($">> Executando script dinâmico ({Path.GetFileName(tempScriptPath)})...");
+                OutputReceived?.Invoke(
+                    _localizationService?.Format("batchRunningTempFormat", Path.GetFileName(tempScriptPath))
+                    ?? $">> Running dynamic script ({Path.GetFileName(tempScriptPath)})...");
                 if (runAsAdmin && !IsAdministrator())
                 {
-                    OutputReceived?.Invoke("[INFO] Solicitando elevação de privilégios UAC (Administrador)...");
+                    OutputReceived?.Invoke(
+                        _localizationService?.Get("batchRequestingUac")
+                        ?? "[INFO] Requesting UAC elevation (Administrator)...");
                 }
 
                 string args = $"/c \"\"{tempScriptPath}\"\"";
@@ -123,13 +137,15 @@ namespace Bitshift.Services
 
         public async Task<ScriptExecutionResult> ExecuteCommandAsync(string command, string? arguments = null, bool runAsAdmin = false, CancellationToken cancellationToken = default)
         {
-            OutputReceived?.Invoke($">> Executando comando: {command} {arguments ?? ""}");
+            OutputReceived?.Invoke(
+                _localizationService?.Format("batchRunningScriptFormat", command, arguments ?? string.Empty)
+                ?? $">> Running: {command} {arguments ?? ""}");
             return await RunProcessInternalAsync(command, arguments ?? string.Empty, Directory.GetCurrentDirectory(), cancellationToken, runAsAdmin);
         }
 
         public async Task<ScriptExecutionResult> ExecutePowerShellAsync(string powerShellScript, bool runAsAdmin = false, CancellationToken cancellationToken = default)
         {
-            OutputReceived?.Invoke(">> Executando script PowerShell...");
+            OutputReceived?.Invoke(_localizationService?.Get("batchRunningPs") ?? ">> Running PowerShell script...");
             string command = "powershell.exe";
             string encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(powerShellScript));
             string args = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encodedScript}";
@@ -200,7 +216,11 @@ namespace Bitshift.Services
 
                 if (!process.Start())
                 {
-                    return new ScriptExecutionResult(false, -1, string.Empty, "Falha ao iniciar o processo.");
+                    return new ScriptExecutionResult(
+                        false,
+                        -1,
+                        string.Empty,
+                        _localizationService?.Get("batchStartFailed") ?? "Failed to start process.");
                 }
 
                 if (!startInfo.UseShellExecute)
@@ -216,19 +236,23 @@ namespace Bitshift.Services
                 string finalError = errorBuilder.ToString();
 
                 OutputReceived?.Invoke(success
-                    ? $"[OK] Finalizado com sucesso (Código {process.ExitCode})"
-                    : $"[AVISO] Finalizado com aviso/código {process.ExitCode}");
+                    ? (_localizationService?.Format("batchExitSuccessFormat", process.ExitCode) ?? $"[OK] Completed successfully (Exit code {process.ExitCode})")
+                    : (_localizationService?.Format("batchExitWarnFormat", process.ExitCode) ?? $"[WARNING] Completed with warning/exit code {process.ExitCode}"));
 
                 return new ScriptExecutionResult(success, process.ExitCode, finalOutput, finalError);
             }
             catch (OperationCanceledException)
             {
-                OutputReceived?.Invoke("[AVISO] Operação cancelada pelo usuário.");
-                return new ScriptExecutionResult(false, -1, outputBuilder.ToString(), "Operação cancelada.");
+                OutputReceived?.Invoke(_localizationService?.Get("batchCancelledLog") ?? "[WARNING] Operation cancelled by user.");
+                return new ScriptExecutionResult(
+                    false,
+                    -1,
+                    outputBuilder.ToString(),
+                    _localizationService?.Get("batchCancelledErr") ?? "Operation cancelled.");
             }
             catch (Exception ex)
             {
-                OutputReceived?.Invoke($"[ERRO] Exceção na execução: {ex.Message}");
+                OutputReceived?.Invoke(_localizationService?.Format("batchExceptionFormat", ex.Message) ?? $"[ERROR] Execution exception: {ex.Message}");
                 return new ScriptExecutionResult(false, -1, outputBuilder.ToString(), ex.Message);
             }
         }

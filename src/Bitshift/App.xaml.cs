@@ -1,9 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Markup;
 using System.Windows.Threading;
 using Bitshift.ViewModels;
 using Bitshift.Services;
@@ -40,7 +42,8 @@ namespace Bitshift
 
             if (useMockServices)
             {
-                services.AddSingleton<MockServiceOptions>(_ => MockServiceOptions.FromEnvironment());
+                services.AddSingleton<MockServiceOptions>(sp =>
+                    MockServiceOptions.FromEnvironment(sp.GetService<ILocalizationService>()));
                 services.AddSingleton<IBatchExecutionService, MockBatchExecutionService>();
                 services.AddSingleton<ITelemetryService, MockTelemetryService>();
                 services.AddSingleton<ISystemSnapshotService, MockSystemSnapshotService>();
@@ -117,15 +120,19 @@ namespace Bitshift
                 themeService.ApplySystemAccentColor();
 
                 var mainWindow = Services.GetRequiredService<MainWindow>();
+                mainWindow.Language = XmlLanguage.GetLanguage(localizationService.CurrentCulture.IetfLanguageTag);
                 mainWindow.Show();
             }
             catch (Exception ex)
             {
                 TryDisposeTrayIcon();
                 LogFatalException("OnStartup", ex);
+                var loc = Services.GetService<ILocalizationService>();
+                string title = loc?.Get("startupErrorTitle") ?? "BITSHIFT — Startup Error";
+                string msg = loc?.Format("startupErrorFormat", ex.Message) ?? $"Failed to initialize BITSHIFT:\n\n{ex.Message}";
                 MessageBox.Show(
-                    $"Falha ao inicializar o BITSHIFT:\n\n{ex.Message}",
-                    "BITSHIFT — Erro de Inicialização",
+                    msg,
+                    title,
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
                 Shutdown(1);
@@ -135,9 +142,12 @@ namespace Bitshift
         private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             LogFatalException("DispatcherUnhandledException", e.Exception);
+            var loc = Services.GetService<ILocalizationService>();
+            string title = loc?.Get("runtimeErrorTitle") ?? "BITSHIFT — Runtime Error";
+            string msg = loc?.Format("runtimeErrorFormat", e.Exception.Message) ?? $"Unexpected UI error in BITSHIFT:\n\n{e.Exception.Message}";
             MessageBox.Show(
-                $"Erro inesperado na interface do BITSHIFT:\n\n{e.Exception.Message}",
-                "BITSHIFT — Erro de Execução",
+                msg,
+                title,
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             e.Handled = true;
@@ -186,7 +196,12 @@ namespace Bitshift
                     "Bitshift");
                 Directory.CreateDirectory(logDir);
                 string logPath = Path.Combine(logDir, "crash.log");
-                string entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{source}] {ex}\n\n";
+                string entry = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "[{0:yyyy-MM-dd HH:mm:ss}] [{1}] {2}\n\n",
+                    DateTime.Now,
+                    source,
+                    ex);
                 File.AppendAllText(logPath, entry);
                 Debug.WriteLine(entry);
             }

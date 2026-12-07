@@ -100,7 +100,7 @@ namespace Bitshift.Services.Mocks
                 Items = new List<SpecItem>
                 {
                     new() { Label = "lblDisk1", Value = "256 / 1000 GB (NTFS)" },
-                    new() { Label = "Physical #1", Value = "Mock NVMe SSD (1000 GB · NVMe)" }
+                    new() { Label = "specPhysicalDiskFormat|1", Value = "Mock NVMe SSD (1000 GB · NVMe)" }
                 }
             });
             result.Categories.Add(new SpecCategory
@@ -112,7 +112,7 @@ namespace Bitshift.Services.Mocks
                     new() { Label = "lblEdition", Value = "Mock Windows 11 Pro" },
                     new() { Label = "lblVersion", Value = "Mock 10.0.22631" },
                     new() { Label = "lblArchitecture", Value = "64-bit" },
-                    new() { Label = "lblSecureBoot", Value = "Ativo" }
+                    new() { Label = "lblSecureBoot", Value = "valActive" }
                 }
             });
             result.Categories.Add(new SpecCategory
@@ -121,10 +121,10 @@ namespace Bitshift.Services.Mocks
                 ColorKey = "Teal500Brush",
                 Items = new List<SpecItem>
                 {
-                    new() { Label = "TPM 2.0", Value = "Ativo (2.0)" },
-                    new() { Label = "HAGS (GPU Scheduling)", Value = "Ativo" },
-                    new() { Label = "Virtualization", Value = "Ativo" },
-                    new() { Label = "UEFI Secure Boot", Value = "Ativo" }
+                    new() { Label = "TPM 2.0", Value = "valActiveWithSpecFormat|2.0" },
+                    new() { Label = "HAGS (GPU Scheduling)", Value = "valActive" },
+                    new() { Label = "Virtualization", Value = "valActive" },
+                    new() { Label = "UEFI Secure Boot", Value = "valActive" }
                 }
             });
             result.Categories.Add(new SpecCategory

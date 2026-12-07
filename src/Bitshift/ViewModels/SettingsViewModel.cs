@@ -16,37 +16,37 @@ namespace Bitshift.ViewModels
         private bool _disposed;
 
         [ObservableProperty]
-        private string pageTitle = "Configurações";
+        private string pageTitle = string.Empty;
 
         [ObservableProperty]
         private string pageDesc = string.Empty;
 
         [ObservableProperty]
-        private string traySectionTitle = "Bandeja do Sistema";
+        private string traySectionTitle = string.Empty;
 
         [ObservableProperty]
-        private string minimizeToTrayTitle = "Minimizar para a bandeja do sistema";
+        private string minimizeToTrayTitle = string.Empty;
 
         [ObservableProperty]
         private string minimizeToTrayDesc = string.Empty;
 
         [ObservableProperty]
-        private string showTrayNotificationTitle = "Exibir notificação ao minimizar";
+        private string showTrayNotificationTitle = string.Empty;
 
         [ObservableProperty]
         private string showTrayNotificationDesc = string.Empty;
 
         [ObservableProperty]
-        private string generalSectionTitle = "Preferências Gerais";
+        private string generalSectionTitle = string.Empty;
 
         [ObservableProperty]
-        private string languageTitle = "Idioma da Interface";
+        private string languageTitle = string.Empty;
 
         [ObservableProperty]
         private string languageDesc = string.Empty;
 
         [ObservableProperty]
-        private string accentTitle = "Cor de Destaque do Windows";
+        private string accentTitle = string.Empty;
 
         [ObservableProperty]
         private string accentDesc = string.Empty;
@@ -55,22 +55,22 @@ namespace Bitshift.ViewModels
         private string accentColorHex = "#0078D4";
 
         [ObservableProperty]
-        private string reloadAccentLabel = "Recarregar Cor";
+        private string reloadAccentLabel = string.Empty;
 
         [ObservableProperty]
-        private string resetDefaultsLabel = "Restaurar Padrões";
+        private string resetDefaultsLabel = string.Empty;
 
         [ObservableProperty]
-        private string testMinimizeLabel = "Minimizar Agora";
+        private string testMinimizeLabel = string.Empty;
 
         [ObservableProperty]
-        private string themeTitle = "Tema da Aparência";
+        private string themeTitle = string.Empty;
 
         [ObservableProperty]
         private string themeDesc = string.Empty;
 
         [ObservableProperty]
-        private string themeStatusLabel = "Escuro";
+        private string themeStatusLabel = string.Empty;
 
         [ObservableProperty]
         private bool minimizeToTray;
@@ -79,7 +79,7 @@ namespace Bitshift.ViewModels
         private bool showTrayNotificationOnMinimize;
 
         [ObservableProperty]
-        private string autoCheckUpdatesTitle = "Verificar atualizações ao iniciar";
+        private string autoCheckUpdatesTitle = string.Empty;
 
         [ObservableProperty]
         private string autoCheckUpdatesDesc = string.Empty;

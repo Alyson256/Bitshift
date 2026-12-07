@@ -10,10 +10,10 @@
         <Setter Property="Padding" Value="16" />
     </Style>
 
-    <!-- Standard Primary Button (Blue / Accent) -->
+    <!-- Standard Primary Button (Accent) -->
     <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource Blue500Brush}" />
-        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="16,8" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -27,10 +27,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.9" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -38,11 +38,11 @@
         </Setter>
     </Style>
 
-    <!-- Standard Outline / Dark Button -->
+    <!-- Standard Outline Button -->
     <Style x:Key="OutlineButton" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource Zinc900Brush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Zinc800Brush}" />
-        <Setter Property="Foreground" Value="{DynamicResource Zinc300Brush}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="12,6" />
         <Setter Property="FontSize" Value="12" />
@@ -55,9 +55,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Zinc800Brush}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Zinc700Brush}" />
-                            <Setter Property="Foreground" Value="White" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ForegroundBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -74,17 +76,17 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Border x:Name="Track" Width="44" Height="24" CornerRadius="12"
-                            Background="{DynamicResource Zinc800Brush}"
-                            BorderBrush="{DynamicResource Zinc700Brush}" BorderThickness="1">
+                            Background="{DynamicResource SurfaceSubtleBrush}"
+                            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                         <Border x:Name="Thumb" Width="18" Height="18" CornerRadius="9"
-                                Background="{DynamicResource Zinc300Brush}"
+                                Background="{DynamicResource TextSecondaryBrush}"
                                 HorizontalAlignment="Left" Margin="2,0,0,0" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}" />
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-                            <Setter TargetName="Thumb" Property="Background" Value="White" />
+                            <Setter TargetName="Thumb" Property="Background" Value="{DynamicResource OnAccentBrush}" />
                             <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="Thumb" Property="Margin" Value="0,0,2,0" />
                         </Trigger>

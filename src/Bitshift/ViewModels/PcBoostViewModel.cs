@@ -16,6 +16,7 @@ namespace Bitshift.ViewModels
         private readonly ITelemetryService _telemetryService;
         private readonly ILocalizationService _localizationService;
         private readonly CancellationTokenSource _cts = new();
+        private Dictionary<string, double>? _lastScannedSizes;
         private bool _disposed;
 
         [ObservableProperty] private string pageTitle = "PC Boost";
@@ -92,69 +93,61 @@ namespace Bitshift.ViewModels
             _telemetryService = telemetryService;
             _localizationService = localizationService;
 
-            _localizationService.LanguageChanged += UpdateLocalizedTexts;
+            _localizationService.LanguageChanged += OnLanguageChanged;
             UpdateLocalizedTexts();
 
             _telemetryService.StartMonitoring(OnTelemetryUpdated, _cts.Token);
             _ = InitializeStateAsync();
         }
 
+        private void OnLanguageChanged()
+        {
+            UpdateLocalizedTexts();
+            if (_lastScannedSizes != null)
+            {
+                ApplyScannedSizes(_lastScannedSizes);
+            }
+            OnPropertyChanged(nameof(RamUsedGb));
+            OnPropertyChanged(nameof(RamFreeGb));
+            OnPropertyChanged(nameof(RamTotalGb));
+            OnPropertyChanged(nameof(RamUsagePercentage));
+        }
+
         private void UpdateLocalizedTexts()
         {
-            bool isPt = _localizationService.CurrentLanguage == "pt";
-            PageTitle = "PC Boost";
-            PageDesc = isPt
-                ? "Modos de energia do sistema, limpeza de arquivos datados/temporários e otimização imediata de RAM."
-                : "System power modes, dated/temporary files cleanup, and instant RAM optimization.";
+            PageTitle = _localizationService.Get("boostTitle");
+            PageDesc = _localizationService.Get("boostDesc");
 
-            PowerSectionLabel = isPt ? "MODOS DE ENERGIA DO SISTEMA" : "SYSTEM POWER MODES";
-            EcoTitleLabel = isPt ? "Economia (Eco)" : "Power Saver (Eco)";
-            EcoDescLabel = isPt
-                ? "Reduz consumo energético e clocks ociosos mantendo responsividade estável."
-                : "Reduces power draw and idle clocks while keeping smooth responsiveness.";
-            EcoBtnLabel = isPt ? "Ativar Eco" : "Activate Eco";
+            PowerSectionLabel = _localizationService.Get("boostPowerSection");
+            EcoTitleLabel = _localizationService.Get("boostEcoTitle");
+            EcoDescLabel = _localizationService.Get("boostEcoDesc");
+            EcoBtnLabel = _localizationService.Get("boostEcoBtn");
 
-            BalancedTitleLabel = isPt ? "Equilibrado" : "Balanced";
-            BalancedDescLabel = isPt
-                ? "Equilíbrio dinâmico padrão do Windows entre desempenho e eficiência."
-                : "Windows default dynamic balance between performance and efficiency.";
-            BalancedBtnLabel = isPt ? "Ativar Equilibrado" : "Activate Balanced";
+            BalancedTitleLabel = _localizationService.Get("boostBalancedTitle");
+            BalancedDescLabel = _localizationService.Get("boostBalancedDesc");
+            BalancedBtnLabel = _localizationService.Get("boostBalancedBtn");
 
-            PerfTitleLabel = isPt ? "Alto Desempenho" : "High Performance";
-            PerfDescLabel = isPt
-                ? "Prioriza máxima frequência de CPU e menor latência de resposta."
-                : "Prioritizes maximum CPU frequency and lowest response latency.";
-            PerfBtnLabel = isPt ? "Ativar Alto Desempenho" : "Activate High Perf";
-            ActiveBadgeLabel = isPt ? "ATIVO" : "ACTIVE";
+            PerfTitleLabel = _localizationService.Get("boostPerfTitle");
+            PerfDescLabel = _localizationService.Get("boostPerfDesc");
+            PerfBtnLabel = _localizationService.Get("boostPerfBtn");
+            ActiveBadgeLabel = _localizationService.Get("boostActiveBadge");
 
-            CleanerSectionLabel = isPt ? "LIMPEZA DE ARQUIVOS DATADOS E CACHE" : "DATED FILES & CACHE CLEANUP";
-            TotalFoundLabel = isPt ? "Total analisado:" : "Total scanned:";
-            WinCacheLabel = isPt
-                ? "Cache do Windows (Prefetch, D3DSCache, Miniaturas)"
-                : "Windows Cache (Prefetch, D3DSCache, Thumbnails)";
-            TempFilesLabel = isPt
-                ? "Arquivos Temporários (%TEMP% e Windows\\Temp)"
-                : "Temporary Files (%TEMP% and Windows\\Temp)";
-            UpdateCacheLabel = isPt
-                ? "Cache do Windows Update (SoftwareDistribution)"
-                : "Windows Update Cache (SoftwareDistribution)";
-            OldLogsLabel = isPt
-                ? "Logs Antigos e Relatórios de Falha (WER / CrashDumps)"
-                : "Old Logs & Crash Reports (WER / CrashDumps)";
-            UnusedFilesLabel = isPt
-                ? $"Arquivos Inativos / Datados (Downloads & Temp > {UnusedDaysThreshold} dias)"
-                : $"Dated / Inactive Files (Downloads & Temp > {UnusedDaysThreshold} days)";
-            ThresholdLabel = isPt ? "Idade mínima:" : "Min age:";
-            RescanBtnLabel = isPt ? "Reanalisar" : "Rescan";
-            CleanSelectedBtnLabel = isPt ? "Limpar Selecionados" : "Clean Selected";
+            CleanerSectionLabel = _localizationService.Get("boostCleanerSection");
+            TotalFoundLabel = _localizationService.Get("boostTotalScanned");
+            WinCacheLabel = _localizationService.Get("boostWinCache");
+            TempFilesLabel = _localizationService.Get("boostTempFiles");
+            UpdateCacheLabel = _localizationService.Get("boostUpdateCache");
+            OldLogsLabel = _localizationService.Get("boostOldLogs");
+            UnusedFilesLabel = _localizationService.Format("boostUnusedFilesFormat", UnusedDaysThreshold);
+            ThresholdLabel = _localizationService.Get("boostMinAge");
+            RescanBtnLabel = _localizationService.Get("boostRescan");
+            CleanSelectedBtnLabel = _localizationService.Get("boostCleanSelected");
 
-            RamSectionLabel = isPt ? "OTIMIZAÇÃO DE MEMÓRIA RAM" : "RAM MEMORY OPTIMIZATION";
-            RamInUseLabel = isPt ? "Em uso" : "In use";
-            RamFreeLabel = isPt ? "Livre" : "Free";
-            RamDescLabel = isPt
-                ? "Reduz o working set de processos em segundo plano (EmptyWorkingSet) sem fechar aplicativos."
-                : "Trims background process working sets (EmptyWorkingSet) without closing open apps.";
-            CleanRamBtnLabel = isPt ? "Limpar RAM" : "Clean RAM";
+            RamSectionLabel = _localizationService.Get("boostRamSection");
+            RamInUseLabel = _localizationService.Get("boostRamInUse");
+            RamFreeLabel = _localizationService.Get("boostRamFree");
+            RamDescLabel = _localizationService.Get("boostRamDesc");
+            CleanRamBtnLabel = _localizationService.Get("boostCleanRamBtn");
         }
 
         private async Task InitializeStateAsync()
@@ -224,9 +217,7 @@ namespace Bitshift.ViewModels
                 if (result.Success)
                 {
                     ActiveBoostMode = result.Profile;
-                    PowerModeStatus = _localizationService.CurrentLanguage == "pt"
-                        ? $"Modo '{result.Profile}' ativado ({result.ActiveGuid})."
-                        : $"Profile '{result.Profile}' activated ({result.ActiveGuid}).";
+                    PowerModeStatus = _localizationService.Format("boostPowerActivatedFormat", result.Profile, result.ActiveGuid);
                 }
                 else
                 {
@@ -251,6 +242,7 @@ namespace Bitshift.ViewModels
             try
             {
                 var sizes = await _optimizationService.ScanCleanerCategoriesAsync(UnusedDaysThreshold, _cts.Token);
+                _lastScannedSizes = sizes;
                 ApplyScannedSizes(sizes);
             }
             catch
@@ -277,9 +269,7 @@ namespace Bitshift.ViewModels
 
             if (categories.Count == 0)
             {
-                CleanerStatus = _localizationService.CurrentLanguage == "pt"
-                    ? "Selecione ao menos uma categoria para limpar."
-                    : "Select at least one category to clean.";
+                CleanerStatus = _localizationService.Get("boostSelectAtLeastOne");
                 return;
             }
 
@@ -287,10 +277,9 @@ namespace Bitshift.ViewModels
             try
             {
                 var res = await _optimizationService.CleanSelectedCategoriesAsync(categories, UnusedDaysThreshold, _cts.Token);
+                _lastScannedSizes = res.ScannedSizesMb;
                 ApplyScannedSizes(res.ScannedSizesMb);
-                CleanerStatus = _localizationService.CurrentLanguage == "pt"
-                    ? $"Limpeza concluída: {res.FreedMb:F1} MB liberados ({res.DeletedFilesCount} arquivo(s))."
-                    : $"Cleanup finished: {res.FreedMb:F1} MB freed ({res.DeletedFilesCount} file(s)).";
+                CleanerStatus = _localizationService.Format("boostCleanResultFormat", res.FreedMb, res.DeletedFilesCount);
             }
             catch (Exception ex)
             {
@@ -311,9 +300,7 @@ namespace Bitshift.ViewModels
             {
                 var res = await _optimizationService.OptimizeRamDetailedAsync();
                 RamStatus = res.Success
-                    ? (_localizationService.CurrentLanguage == "pt"
-                        ? $"RAM otimizada ({res.Timestamp}): {res.FreedMb:F1} MB liberados em {res.TrimmedProcesses} processos."
-                        : $"RAM optimized ({res.Timestamp}): {res.FreedMb:F1} MB freed across {res.TrimmedProcesses} processes.")
+                    ? _localizationService.Format("boostRamResultFormat", res.Timestamp, res.FreedMb, res.TrimmedProcesses)
                     : _localizationService.Get("trayRamErrorMsg");
             }
             catch (Exception ex)
@@ -344,16 +331,19 @@ namespace Bitshift.ViewModels
             TotalScanSizeText = FormatSize(total);
         }
 
-        private static string FormatSize(double mb)
+        private string FormatSize(double mb)
         {
-            return mb >= 1024.0 ? $"{mb / 1024.0:F2} GB" : $"{mb:F1} MB";
+            var culture = _localizationService.CurrentCulture;
+            return mb >= 1024.0
+                ? $"{(mb / 1024.0).ToString("F2", culture)} GB"
+                : $"{mb.ToString("F1", culture)} MB";
         }
 
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
-            _localizationService.LanguageChanged -= UpdateLocalizedTexts;
+            _localizationService.LanguageChanged -= OnLanguageChanged;
             _cts.Cancel();
             _cts.Dispose();
             GC.SuppressFinalize(this);

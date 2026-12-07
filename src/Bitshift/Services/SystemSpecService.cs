@@ -224,7 +224,7 @@ namespace Bitshift.Services
                         var sizeGb = size / 1024 / 1024 / 1024;
                         storageItems.Add(new SpecItem
                         {
-                            Label = $"Physical #{diskNum}",
+                            Label = $"specPhysicalDiskFormat|{diskNum}",
                             Value = $"{obj["Model"]?.ToString()?.Trim()} ({sizeGb} GB · {obj["InterfaceType"]})"
                         });
                         if (diskNum >= 4) break;
@@ -256,7 +256,7 @@ namespace Bitshift.Services
                     {
                         var val = key.GetValue("UEFISecureBootEnabled");
                         secureBootActive = val?.ToString() == "1";
-                        osItems.Add(new SpecItem { Label = "lblSecureBoot", Value = secureBootActive ? "Ativo" : "Inativo" });
+                        osItems.Add(new SpecItem { Label = "lblSecureBoot", Value = secureBootActive ? "valActive" : "valInactive" });
                     }
                     else
                     {
@@ -275,8 +275,8 @@ namespace Bitshift.Services
                 {
                     new SpecItem { Label = "TPM 2.0", Value = ReadTpmStatus() },
                     new SpecItem { Label = "HAGS (GPU Scheduling)", Value = ReadHagsStatus() },
-                    new SpecItem { Label = "Virtualization", Value = virtualizationEnabled ? "Ativo" : "Inativo" },
-                    new SpecItem { Label = "UEFI Secure Boot", Value = secureBootActive ? "Ativo" : "Inativo" }
+                    new SpecItem { Label = "Virtualization", Value = virtualizationEnabled ? "valActive" : "valInactive" },
+                    new SpecItem { Label = "UEFI Secure Boot", Value = secureBootActive ? "valActive" : "valInactive" }
                 };
                 info.Categories.Add(new SpecCategory { Name = "technologies", ColorKey = "Teal500Brush", Items = techItems });
 
@@ -320,7 +320,7 @@ namespace Bitshift.Services
                 {
                     bool enabled = Convert.ToBoolean(obj["IsEnabled_InitialValue"] ?? false);
                     string spec = obj["SpecVersion"]?.ToString()?.Split(',')[0]?.Trim() ?? "TPM";
-                    return enabled ? $"Ativo ({spec})" : $"Inativo ({spec})";
+                    return enabled ? $"valActiveWithSpecFormat|{spec}" : $"valInactiveWithSpecFormat|{spec}";
                 }
             }
             catch { }
@@ -335,8 +335,8 @@ namespace Bitshift.Services
                 var val = key?.GetValue("HwSchMode")?.ToString();
                 return val switch
                 {
-                    "2" => "Ativo",
-                    "1" => "Inativo",
+                    "2" => "valActive",
+                    "1" => "valInactive",
                     _ => "—"
                 };
             }
