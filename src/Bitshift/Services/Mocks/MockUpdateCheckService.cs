@@ -8,10 +8,9 @@ namespace Bitshift.Services.Mocks
 {
     public sealed class MockUpdateCheckService : IUpdateCheckService
     {
-        private const string AppVersion = "2.1.0";
         private readonly MockServiceOptions _options;
 
-        public string CurrentVersion => AppVersion;
+        public string CurrentVersion => AppVersionProvider.Version;
         public string RepositoryUrl => "https://github.com/Alyson256/Bitshift";
 
         public MockUpdateCheckService(MockServiceOptions options)
@@ -29,26 +28,33 @@ namespace Bitshift.Services.Mocks
             {
                 return new UpdateCheckResult(
                     UpdateCheckStatus.Error,
-                    AppVersion,
-                    AppVersion,
+                    CurrentVersion,
+                    CurrentVersion,
                     $"{RepositoryUrl}/releases",
                     elapsedMilliseconds,
                     "Falha de rede simulada.");
             }
 
             bool updateAvailable = _options.UpdateAvailable && !_options.IsEmpty;
-            string latestVersion = updateAvailable ? "2.2.0" : AppVersion;
+            string latestVersion = updateAvailable ? NextMockVersion(CurrentVersion) : CurrentVersion;
             string releaseUrl = updateAvailable
                 ? $"{RepositoryUrl}/releases/tag/v{latestVersion}"
                 : $"{RepositoryUrl}/releases";
 
             return new UpdateCheckResult(
                 updateAvailable ? UpdateCheckStatus.UpdateAvailable : UpdateCheckStatus.UpToDate,
-                AppVersion,
+                CurrentVersion,
                 latestVersion,
                 releaseUrl,
                 elapsedMilliseconds,
                 null);
+        }
+
+        private static string NextMockVersion(string current)
+        {
+            return Version.TryParse(current.Split('-')[0], out var parsed)
+                ? $"{parsed.Major}.{parsed.Minor + 1}.0"
+                : "99.0.0";
         }
     }
 }

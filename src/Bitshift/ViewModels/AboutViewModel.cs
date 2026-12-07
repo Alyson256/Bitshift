@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Bitshift.Services;
 using Bitshift.Services.Abstractions;
 
 namespace Bitshift.ViewModels
@@ -7,7 +8,7 @@ namespace Bitshift.ViewModels
     public partial class AboutViewModel : ObservableObject
     {
         [ObservableProperty]
-        private string appVersion = "v2.1.0 (Produção)";
+        private string appVersion = $"{AppVersionProvider.DisplayVersion} (Produção)";
 
         [ObservableProperty]
         private string targetFramework = "C# 13 • .NET 10 (net10.0-windows)";

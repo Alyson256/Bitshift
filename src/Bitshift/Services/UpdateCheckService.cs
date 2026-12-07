@@ -15,7 +15,7 @@ namespace Bitshift.Services
     {
         private const string Owner = "Alyson256";
         private const string Repo = "Bitshift";
-        private const string AppVersion = "2.1.0";
+        private static string AppVersion => AppVersionProvider.Version;
 
         private readonly HttpClient _httpClient;
 

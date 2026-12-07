@@ -23,7 +23,7 @@ namespace Bitshift.ViewModels
         private readonly IDialogService _dialogService;
         private readonly CancellationTokenSource _lifecycleCts = new();
         private UpdateCheckStatus _lastUpdateStatus = UpdateCheckStatus.Idle;
-        private string _lastLatestVersion = "2.1.0";
+        private string _lastLatestVersion = AppVersionProvider.Version;
         private bool _disposed;
 
         [ObservableProperty]
@@ -60,7 +60,7 @@ namespace Bitshift.ViewModels
         private string updateStatusLabel = "Atualizado";
 
         [ObservableProperty]
-        private string updateMetaLabel = "v2.1.0";
+        private string updateMetaLabel = AppVersionProvider.DisplayVersion;
 
         [ObservableProperty]
         private string updateStatusCode = "up_to_date";
@@ -118,7 +118,7 @@ namespace Bitshift.ViewModels
         private string themeStatusLabel = "Escuro";
 
         [ObservableProperty]
-        private string currentVersion = "v2.5.0";
+        private string currentVersion = AppVersionProvider.DisplayVersion;
 
         public MainViewModel(
             DashboardViewModel dashboardViewModel,
