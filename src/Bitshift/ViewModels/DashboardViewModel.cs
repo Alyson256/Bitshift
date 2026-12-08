@@ -70,6 +70,7 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string gpuVramLabel = string.Empty;
         [ObservableProperty] private string gpuDirectXLabel = string.Empty;
         [ObservableProperty] private string gpuDriverLabel = string.Empty;
+        [ObservableProperty] private string gpuMonitorLabel = string.Empty;
         [ObservableProperty] private string gpuDisplayLabel = string.Empty;
 
         [ObservableProperty] private string totalCapacityLabel = string.Empty;
@@ -99,6 +100,7 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string gpuVram = "—";
         [ObservableProperty] private string gpuDirectX = "—";
         [ObservableProperty] private string gpuDriver = "—";
+        [ObservableProperty] private string gpuMonitor = "—";
         [ObservableProperty] private string gpuResolution = "—";
 
         // ── 3. RAM Data ──
@@ -368,6 +370,7 @@ namespace Bitshift.ViewModels
             GpuVramLabel = _localizationService.Get("gpuVram");
             GpuDirectXLabel = _localizationService.Get("gpuDirectX");
             GpuDriverLabel = _localizationService.Get("gpuDriver");
+            GpuMonitorLabel = _localizationService.Get("gpuMonitor");
             GpuDisplayLabel = _localizationService.Get("gpuDisplay");
 
             TotalCapacityLabel = _localizationService.Get("totalCapacityLabel");
@@ -419,16 +422,14 @@ namespace Bitshift.ViewModels
         private void ApplyGpuSpecs(SystemSpecInfo specs)
         {
             var gpu = FindCategoryItems(specs, "graphics");
-            if (gpu != null)
-            {
-                GpuModel = GetSpec(gpu, "lblModel");
-                GpuVram = GetSpec(gpu, "lblVram");
-                GpuDriver = GetSpec(gpu, "lblDriver");
-                GpuDirectX = GetSpec(gpu, "lblDirectx");
-            }
+            if (gpu == null) return;
 
-            var disp = FindCategoryItems(specs, "displayNetwork");
-            GpuResolution = disp != null ? GetSpec(disp, "lblResolution") : "—";
+            GpuModel = GetSpec(gpu, "lblModel");
+            GpuVram = GetSpec(gpu, "lblVram");
+            GpuDriver = GetSpec(gpu, "lblDriver");
+            GpuDirectX = GetSpec(gpu, "lblDirectx");
+            GpuMonitor = GetSpec(gpu, "lblMonitor");
+            GpuResolution = GetSpec(gpu, "lblResolution");
         }
 
         private void ApplyRamSpecs(SystemSpecInfo specs)
@@ -464,7 +465,7 @@ namespace Bitshift.ViewModels
         private void ApplyGeneralCategories(SystemSpecInfo specs)
         {
             GeneralSpecCategories.Clear();
-            foreach (string catKey in new[] { "motherboard", "os", "technologies", "displayNetwork" })
+            foreach (string catKey in new[] { "motherboard", "os", "technologies", "network" })
             {
                 var cat = specs.Categories.FirstOrDefault(c => c.Name == catKey);
                 if (cat == null) continue;
@@ -486,7 +487,7 @@ namespace Bitshift.ViewModels
         private void ResetSpecsToEmpty()
         {
             CpuModel = CpuManufacturer = CpuCoresThreads = CpuBaseBoost = CpuCacheL3 = CpuSocket = CpuVirtualization = "—";
-            GpuModel = GpuVram = GpuDriver = GpuDirectX = GpuResolution = "—";
+            GpuModel = GpuVram = GpuDriver = GpuDirectX = GpuMonitor = GpuResolution = "—";
             RamSummary = RamTotalCapacity = RamType = RamSpeed = RamSlots = RamPartNumber = "—";
             PrimaryDiskSummary = "—";
             StorageItems.Clear();
@@ -534,6 +535,7 @@ namespace Bitshift.ViewModels
                 (GpuVramLabel, GpuVram),
                 (GpuDirectXLabel, GpuDirectX),
                 (GpuDriverLabel, GpuDriver),
+                (GpuMonitorLabel, GpuMonitor),
                 (GpuDisplayLabel, GpuResolution));
 
             AppendReportSection(sb, $"[{RamCardTitle}] {RamSummary}",
@@ -600,6 +602,7 @@ namespace Bitshift.ViewModels
                     vram = GpuVram,
                     directX = GpuDirectX,
                     driver = GpuDriver,
+                    monitor = GpuMonitor,
                     resolution = GpuResolution
                 },
                 ram = new

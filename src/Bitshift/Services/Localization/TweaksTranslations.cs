@@ -6,8 +6,8 @@ namespace Bitshift.Services.Localization
     {
         public static void Register(IDictionary<string, Dictionary<string, string>> target)
         {
-            target["custom"] = new() { ["pt"] = "Customização", ["en"] = "Customization" };
-            target["customTitle"] = new() { ["pt"] = "Scripts Customizados", ["en"] = "Custom Scripts" };
+            target["custom"] = new() { ["pt"] = "Ajustes de Sistema", ["en"] = "System Tweaks" };
+            target["customTitle"] = new() { ["pt"] = "Ajustes de Sistema", ["en"] = "System Tweaks" };
             target["customDesc"] = new() { ["pt"] = "Selecione opções individuais para montar sua otimização ideal.", ["en"] = "Select individual options to build your ideal optimization." };
             target["applySelected"] = new() { ["pt"] = "Aplicar Selecionados", ["en"] = "Apply Selected" };
             target["executing"] = new() { ["pt"] = "Executando...", ["en"] = "Executing..." };

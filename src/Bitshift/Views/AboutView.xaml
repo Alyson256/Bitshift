@@ -6,26 +6,12 @@
              mc:Ignorable="d"
              d:DesignHeight="780" d:DesignWidth="980">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,0,20">
-            <!-- Header Card (clean title + version inside description, zero tag pills) -->
-            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10"
-                            Background="{DynamicResource SurfaceElevatedBrush}"
-                            BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1"
-                            Margin="0,0,14,0" VerticalAlignment="Center">
-                        <TextBlock Text="&#xE946;" Style="{StaticResource FluentIcon}" FontSize="16" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding PageTitle}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
-                        <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource TextSm}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+        <StackPanel Margin="0,0,18,24">
+            <!-- Header (standardized with Settings / Overview / PC Boost) -->
+            <StackPanel Margin="0,0,0,22">
+                <TextBlock Text="{Binding PageTitle}" Style="{StaticResource Text2XL}"/>
+                <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource TextSm}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
 
             <!-- 2-Column Content: Architecture & Specifications | Support via Ko-fi -->
             <Grid>
@@ -57,7 +43,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding PlatformLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding PlatformValue}" Style="{StaticResource MonoValueStyle}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding PlatformValue}" Style="{StaticResource SpecValueStyle}"/>
                                 </Grid>
                             </Border>
 
@@ -66,7 +52,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding AppVersionLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding AppVersionValue}" Style="{StaticResource MonoValueStyle}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding AppVersionValue}" Style="{StaticResource MonoDataStyle}"/>
                                 </Grid>
                             </Border>
 
@@ -75,7 +61,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding ExecModeLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding ExecModeValue}" Style="{StaticResource MonoValueStyle}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ExecModeValue}" Style="{StaticResource SpecValueStyle}"/>
                                 </Grid>
                             </Border>
 
@@ -84,7 +70,7 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding LicenseLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding LicenseValue}" Style="{StaticResource MonoValueStyle}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding LicenseValue}" Style="{StaticResource SpecValueStyle}"/>
                                 </Grid>
                             </Border>
 

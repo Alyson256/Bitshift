@@ -43,7 +43,8 @@ namespace Bitshift.Services.Localization
             target["gpuVram"] = new() { ["pt"] = "VRAM dedicada", ["en"] = "Dedicated VRAM" };
             target["gpuDirectX"] = new() { ["pt"] = "DirectX", ["en"] = "DirectX" };
             target["gpuDriver"] = new() { ["pt"] = "Versão do driver", ["en"] = "Driver version" };
-            target["gpuDisplay"] = new() { ["pt"] = "Resolução atual / Taxa", ["en"] = "Resolution / Refresh rate" };
+            target["gpuMonitor"] = new() { ["pt"] = "Monitor", ["en"] = "Monitor" };
+            target["gpuDisplay"] = new() { ["pt"] = "Resolução atual / Taxa (Hz)", ["en"] = "Resolution / Refresh (Hz)" };
 
             target["totalCapacityLabel"] = new() { ["pt"] = "Capacidade total", ["en"] = "Total capacity" };
             target["memType"] = new() { ["pt"] = "Tipo", ["en"] = "Type" };

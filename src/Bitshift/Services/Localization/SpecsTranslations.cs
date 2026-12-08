@@ -15,6 +15,7 @@ namespace Bitshift.Services.Localization
             target["storage"] = new() { ["pt"] = "Armazenamento", ["en"] = "Storage" };
             target["os"] = new() { ["pt"] = "Sistema Operacional", ["en"] = "Operating System" };
             target["technologies"] = new() { ["pt"] = "Tecnologias & Segurança", ["en"] = "Technologies & Security" };
+            target["network"] = new() { ["pt"] = "Rede", ["en"] = "Network" };
             target["displayNetwork"] = new() { ["pt"] = "Exibição & Rede", ["en"] = "Display & Network" };
             target["lblModel"] = new() { ["pt"] = "Modelo", ["en"] = "Model" };
             target["lblCores"] = new() { ["pt"] = "Núcleos/Threads", ["en"] = "Cores/Threads" };
@@ -24,6 +25,7 @@ namespace Bitshift.Services.Localization
             target["lblVram"] = new() { ["pt"] = "VRAM", ["en"] = "VRAM" };
             target["lblDriver"] = new() { ["pt"] = "Driver", ["en"] = "Driver" };
             target["lblDirectx"] = new() { ["pt"] = "DirectX", ["en"] = "DirectX" };
+            target["lblMonitor"] = new() { ["pt"] = "Monitor", ["en"] = "Monitor" };
             target["lblManufacturer"] = new() { ["pt"] = "Fabricante", ["en"] = "Manufacturer" };
             target["lblChipset"] = new() { ["pt"] = "Chipset", ["en"] = "Chipset" };
             target["lblBiosVersion"] = new() { ["pt"] = "Versão da BIOS", ["en"] = "BIOS Version" };

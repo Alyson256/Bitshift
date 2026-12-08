@@ -66,7 +66,9 @@ namespace Bitshift.Services.Mocks
                     new() { Label = "lblModel", Value = "Mock Radeon RX 7800 XT" },
                     new() { Label = "lblVram", Value = "16.0 GB" },
                     new() { Label = "lblDriver", Value = "Mock 24.1.1" },
-                    new() { Label = "lblDirectx", Value = "DirectX 12" }
+                    new() { Label = "lblDirectx", Value = "DirectX 12" },
+                    new() { Label = "lblMonitor", Value = "Mock 27\" QHD 144Hz" },
+                    new() { Label = "lblResolution", Value = "2560x1440 @ 144 Hz" }
                 }
             });
             result.Categories.Add(new SpecCategory
@@ -129,11 +131,10 @@ namespace Bitshift.Services.Mocks
             });
             result.Categories.Add(new SpecCategory
             {
-                Name = "displayNetwork",
+                Name = "network",
                 ColorKey = "Indigo500Brush",
                 Items = new List<SpecItem>
                 {
-                    new() { Label = "lblResolution", Value = "2560x1440 @ 144 Hz" },
                     new() { Label = "lblNetworkAdapter", Value = "Mock Ethernet" },
                     new() { Label = "lblNetworkLink", Value = "1 Gbps" }
                 }

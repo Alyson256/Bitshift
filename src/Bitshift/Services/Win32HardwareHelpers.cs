@@ -1,7 +1,9 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using System.Management;
 using System.Net.NetworkInformation;
+using System.Text;
 using Microsoft.Win32;
 
 namespace Bitshift.Services
@@ -94,6 +96,69 @@ namespace Bitshift.Services
             }
 
             return ("—", "—", 0);
+        }
+
+        public static string GetPrimaryMonitorName()
+        {
+            try
+            {
+                using var wmiMonitorSearcher = new ManagementObjectSearcher(
+                    @"root\wmi",
+                    "SELECT UserFriendlyName, Active FROM WmiMonitorID");
+
+                foreach (var obj in wmiMonitorSearcher.Get())
+                {
+                    if (obj["Active"] is bool active && !active) continue;
+
+                    if (obj["UserFriendlyName"] is ushort[] rawChars && rawChars.Length > 0)
+                    {
+                        string decoded = DecodeEdidString(rawChars);
+                        if (!string.IsNullOrWhiteSpace(decoded))
+                        {
+                            return decoded;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Win32HardwareHelpers] WmiMonitorID read skipped: {ex.Message}");
+            }
+
+            try
+            {
+                using var desktopSearcher = new ManagementObjectSearcher(
+                    "SELECT Name FROM Win32_DesktopMonitor");
+
+                foreach (var obj in desktopSearcher.Get())
+                {
+                    string? name = obj["Name"]?.ToString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(name))
+                    {
+                        return name;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Win32HardwareHelpers] DesktopMonitor read error: {ex.Message}");
+            }
+
+            return "—";
+        }
+
+        private static string DecodeEdidString(ushort[] codes)
+        {
+            var sb = new StringBuilder(codes.Length);
+            foreach (ushort code in codes)
+            {
+                if (code == 0) break;
+                if (code >= 32 && code <= 126)
+                {
+                    sb.Append((char)code);
+                }
+            }
+            return sb.ToString().Trim();
         }
     }
 }

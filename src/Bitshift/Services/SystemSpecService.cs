@@ -93,6 +93,8 @@ namespace Bitshift.Services
                         }
 
                         gpuItems.Add(new SpecItem { Label = "lblDirectx", Value = ReadDirectXVersionFromRegistry() });
+                        gpuItems.Add(new SpecItem { Label = "lblMonitor", Value = Win32HardwareHelpers.GetPrimaryMonitorName() });
+                        gpuItems.Add(new SpecItem { Label = "lblResolution", Value = gpuResolutionRefresh });
                         break;
                     }
                 }
@@ -280,17 +282,15 @@ namespace Bitshift.Services
                 };
                 info.Categories.Add(new SpecCategory { Name = "technologies", ColorKey = "Teal500Brush", Items = techItems });
 
-                // ── Display & Network (Real Win32/WMI/.NET) ──
-                var dispNetItems = new List<SpecItem>
+                // ── Network (Real .NET / Win32) ──
+                var activeNic = Win32HardwareHelpers.GetActiveNetworkAdapterSummary();
+                var networkItems = new List<SpecItem>
                 {
-                    new SpecItem { Label = "lblResolution", Value = gpuResolutionRefresh }
+                    new SpecItem { Label = "lblNetworkAdapter", Value = activeNic.Name },
+                    new SpecItem { Label = "lblNetworkLink", Value = activeNic.SpeedLabel }
                 };
 
-                var activeNic = Win32HardwareHelpers.GetActiveNetworkAdapterSummary();
-                dispNetItems.Add(new SpecItem { Label = "lblNetworkAdapter", Value = activeNic.Name });
-                dispNetItems.Add(new SpecItem { Label = "lblNetworkLink", Value = activeNic.SpeedLabel });
-
-                info.Categories.Add(new SpecCategory { Name = "displayNetwork", ColorKey = "Indigo500Brush", Items = dispNetItems });
+                info.Categories.Add(new SpecCategory { Name = "network", ColorKey = "Indigo500Brush", Items = networkItems });
 
                 return info;
             });

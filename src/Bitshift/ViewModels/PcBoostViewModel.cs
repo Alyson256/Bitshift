@@ -22,20 +22,39 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string pageTitle = "PC Boost";
         [ObservableProperty] private string pageDesc = string.Empty;
 
-        // ── Localized Section & Card Labels ──
+        // Sub-navigation ("power" | "cleaner" | "ram")
+        [ObservableProperty] private string activeSubTab = "power";
+        [ObservableProperty] private string tabPowerLabel = string.Empty;
+        [ObservableProperty] private string tabCleanerLabel = string.Empty;
+        [ObservableProperty] private string tabRamLabel = string.Empty;
+
+        // Power Profiles Section & Cards
         [ObservableProperty] private string powerSectionLabel = string.Empty;
+        [ObservableProperty] private string powerDescLabel = string.Empty;
         [ObservableProperty] private string ecoTitleLabel = string.Empty;
         [ObservableProperty] private string ecoDescLabel = string.Empty;
-        [ObservableProperty] private string ecoBtnLabel = string.Empty;
+        [ObservableProperty] private string ecoBullet1Label = string.Empty;
+        [ObservableProperty] private string ecoBullet2Label = string.Empty;
+        [ObservableProperty] private string ecoBullet3Label = string.Empty;
+
         [ObservableProperty] private string balancedTitleLabel = string.Empty;
         [ObservableProperty] private string balancedDescLabel = string.Empty;
-        [ObservableProperty] private string balancedBtnLabel = string.Empty;
+        [ObservableProperty] private string balancedBullet1Label = string.Empty;
+        [ObservableProperty] private string balancedBullet2Label = string.Empty;
+        [ObservableProperty] private string balancedBullet3Label = string.Empty;
+
         [ObservableProperty] private string perfTitleLabel = string.Empty;
         [ObservableProperty] private string perfDescLabel = string.Empty;
-        [ObservableProperty] private string perfBtnLabel = string.Empty;
-        [ObservableProperty] private string activeBadgeLabel = "ACTIVE";
+        [ObservableProperty] private string perfBullet1Label = string.Empty;
+        [ObservableProperty] private string perfBullet2Label = string.Empty;
+        [ObservableProperty] private string perfBullet3Label = string.Empty;
 
+        [ObservableProperty] private string activateModeBtnLabel = string.Empty;
+        [ObservableProperty] private string activeModeBtnLabel = string.Empty;
+
+        // Cleaner Labels
         [ObservableProperty] private string cleanerSectionLabel = string.Empty;
+        [ObservableProperty] private string cleanerDescLabel = string.Empty;
         [ObservableProperty] private string totalFoundLabel = string.Empty;
         [ObservableProperty] private string winCacheLabel = string.Empty;
         [ObservableProperty] private string tempFilesLabel = string.Empty;
@@ -46,6 +65,7 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string rescanBtnLabel = string.Empty;
         [ObservableProperty] private string cleanSelectedBtnLabel = string.Empty;
 
+        // RAM Labels
         [ObservableProperty] private string ramSectionLabel = string.Empty;
         [ObservableProperty] private string ramInUseLabel = string.Empty;
         [ObservableProperty] private string ramFreeLabel = string.Empty;
@@ -100,6 +120,15 @@ namespace Bitshift.ViewModels
             _ = InitializeStateAsync();
         }
 
+        [RelayCommand]
+        private void SetSubTab(string tabKey)
+        {
+            if (tabKey is "power" or "cleaner" or "ram")
+            {
+                ActiveSubTab = tabKey;
+            }
+        }
+
         private void OnLanguageChanged()
         {
             UpdateLocalizedTexts();
@@ -118,21 +147,36 @@ namespace Bitshift.ViewModels
             PageTitle = _localizationService.Get("boostTitle");
             PageDesc = _localizationService.Get("boostDesc");
 
+            TabPowerLabel = _localizationService.Get("boostTabPower");
+            TabCleanerLabel = _localizationService.Get("boostTabCleaner");
+            TabRamLabel = _localizationService.Get("boostTabRam");
+
             PowerSectionLabel = _localizationService.Get("boostPowerSection");
+            PowerDescLabel = _localizationService.Get("boostPowerDesc");
+
             EcoTitleLabel = _localizationService.Get("boostEcoTitle");
             EcoDescLabel = _localizationService.Get("boostEcoDesc");
-            EcoBtnLabel = _localizationService.Get("boostEcoBtn");
+            EcoBullet1Label = _localizationService.Get("boostEcoBullet1");
+            EcoBullet2Label = _localizationService.Get("boostEcoBullet2");
+            EcoBullet3Label = _localizationService.Get("boostEcoBullet3");
 
             BalancedTitleLabel = _localizationService.Get("boostBalancedTitle");
             BalancedDescLabel = _localizationService.Get("boostBalancedDesc");
-            BalancedBtnLabel = _localizationService.Get("boostBalancedBtn");
+            BalancedBullet1Label = _localizationService.Get("boostBalancedBullet1");
+            BalancedBullet2Label = _localizationService.Get("boostBalancedBullet2");
+            BalancedBullet3Label = _localizationService.Get("boostBalancedBullet3");
 
             PerfTitleLabel = _localizationService.Get("boostPerfTitle");
             PerfDescLabel = _localizationService.Get("boostPerfDesc");
-            PerfBtnLabel = _localizationService.Get("boostPerfBtn");
-            ActiveBadgeLabel = _localizationService.Get("boostActiveBadge");
+            PerfBullet1Label = _localizationService.Get("boostPerfBullet1");
+            PerfBullet2Label = _localizationService.Get("boostPerfBullet2");
+            PerfBullet3Label = _localizationService.Get("boostPerfBullet3");
+
+            ActivateModeBtnLabel = _localizationService.Get("boostActivateBtn");
+            ActiveModeBtnLabel = _localizationService.Get("boostActiveBtn");
 
             CleanerSectionLabel = _localizationService.Get("boostCleanerSection");
+            CleanerDescLabel = _localizationService.Get("boostCleanerDesc");
             TotalFoundLabel = _localizationService.Get("boostTotalScanned");
             WinCacheLabel = _localizationService.Get("boostWinCache");
             TempFilesLabel = _localizationService.Get("boostTempFiles");
@@ -210,6 +254,12 @@ namespace Bitshift.ViewModels
         {
             if (IsApplyingPowerMode || string.IsNullOrWhiteSpace(profileId)) return;
 
+            if (string.Equals(ActiveBoostMode, profileId, StringComparison.OrdinalIgnoreCase))
+            {
+                PowerModeStatus = _localizationService.Format("boostAlreadyActiveFormat", GetProfileDisplayName(profileId));
+                return;
+            }
+
             IsApplyingPowerMode = true;
             try
             {
@@ -217,7 +267,10 @@ namespace Bitshift.ViewModels
                 if (result.Success)
                 {
                     ActiveBoostMode = result.Profile;
-                    PowerModeStatus = _localizationService.Format("boostPowerActivatedFormat", result.Profile, result.ActiveGuid);
+                    PowerModeStatus = _localizationService.Format(
+                        "boostPowerActivatedFormat",
+                        GetProfileDisplayName(result.Profile),
+                        result.ActiveGuid);
                 }
                 else
                 {
@@ -233,6 +286,13 @@ namespace Bitshift.ViewModels
                 IsApplyingPowerMode = false;
             }
         }
+
+        private string GetProfileDisplayName(string profileId) => profileId switch
+        {
+            "eco" => EcoTitleLabel,
+            "performance" => PerfTitleLabel,
+            _ => BalancedTitleLabel
+        };
 
         [RelayCommand]
         private async Task ScanCleanerAsync()

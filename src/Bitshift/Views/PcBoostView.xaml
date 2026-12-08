@@ -4,9 +4,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             d:DesignHeight="780" d:DesignWidth="960">
+             d:DesignHeight="780" d:DesignWidth="980">
     <UserControl.Resources>
-        <!-- Flat Solid Primary Action Button (No Gradients) -->
+        <!-- Flat Solid Primary Action Button (No Gradients / Zero Animations) -->
         <Style x:Key="FlatActionButton" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
@@ -34,48 +34,29 @@
             </Setter>
         </Style>
 
-        <!-- Flat Emerald Action Button (WCAG AA compliant with white text) -->
-        <Style x:Key="FlatEmeraldButton" TargetType="Button" BasedOn="{StaticResource FlatActionButton}">
-            <Setter Property="Background" Value="{DynamicResource StatusSuccessButtonBrush}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource StatusSuccessButtonHoverBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- Flat Threshold Pill Button -->
-        <Style x:Key="ThresholdPill" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource SurfaceSubtleBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+        <!-- Sub-Tab Selector Button (color-only active indicator, zero tags) -->
+        <Style x:Key="BoostSubTabButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-            <Setter Property="Padding" Value="9,4" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="Padding" Value="12,7" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ForegroundBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -83,357 +64,486 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Clean Bullet Item for Power Profile Cards -->
+        <Style x:Key="BulletRowText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="0,0,12,20">
-            <!-- Header -->
+        <StackPanel Margin="0,0,18,24">
+            <!-- Header (standardized with Settings / Overview / About: zero category icon) -->
             <TextBlock Text="{Binding PageTitle}" Style="{StaticResource Text2XL}" />
-            <TextBlock Text="{Binding PageDesc}" Style="{StaticResource TextSm}" Foreground="{DynamicResource Zinc400Brush}" Margin="0,4,0,20" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PageDesc}" Style="{StaticResource TextSm}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,16" TextWrapping="Wrap" />
 
-            <!-- ── Section 1: RAM Memory Optimization (Visual Flat Bar) ── -->
-            <TextBlock Text="{Binding RamSectionLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="10" FontWeight="Bold" Margin="0,0,0,10" />
-            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" Margin="0,0,20,0">
-                        <Grid Margin="0,0,0,8">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="&#xE950;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="14" Margin="0,0,8,0"/>
-                                <TextBlock Text="{Binding RamInUseLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding RamUsedGb, StringFormat={}{0:F1} GB}" Foreground="{DynamicResource ForegroundBrush}" FontFamily="Consolas" FontSize="13" FontWeight="Bold" VerticalAlignment="Center"/>
-                                <TextBlock Text=" · " Foreground="{DynamicResource TextMutedBrush}" FontSize="12" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding RamFreeLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding RamFreeGb, StringFormat={}{0:F1} GB}" Foreground="{DynamicResource StatusSuccessBrush}" FontFamily="Consolas" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding RamTotalGb, StringFormat=' / {0:F0} GB'}" Foreground="{DynamicResource TextMutedBrush}" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Border HorizontalAlignment="Right" Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
-                                <TextBlock Text="{Binding RamUsagePercentage, StringFormat={}{0:F0}%}" Foreground="{DynamicResource ForegroundBrush}" FontFamily="Consolas" FontSize="12" FontWeight="Bold"/>
-                            </Border>
-                        </Grid>
-
-                        <!-- Flat Lightweight Progress Bar (Zero Gradients) -->
-                        <ProgressBar Value="{Binding RamUsagePercentage}" Minimum="0" Maximum="100" Height="8" Margin="0,0,0,10"
-                                     Background="{DynamicResource ProgressTrackBrush}" Foreground="{DynamicResource StatusSuccessBrush}" BorderThickness="0">
-                            <ProgressBar.Template>
-                                <ControlTemplate TargetType="ProgressBar">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="4" ClipToBounds="True">
-                                        <Grid x:Name="PART_Track">
-                                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="4"/>
-                                        </Grid>
-                                    </Border>
-                                </ControlTemplate>
-                            </ProgressBar.Template>
-                        </ProgressBar>
-
-                        <TextBlock Text="{Binding RamDescLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding RamStatus}" Foreground="{DynamicResource Emerald500Brush}" FontSize="12" FontFamily="Consolas" Margin="0,8,0,0"
-                                   Visibility="{Binding RamStatus, Converter={StaticResource BoolToVis}}" />
-                    </StackPanel>
-
-                    <Button Grid.Column="1" Content="{Binding CleanRamBtnLabel}" Command="{Binding CleanRamCommand}"
-                            VerticalAlignment="Center" Padding="20,11">
+            <!-- 3 Sub-Tabs Bar (Color-only active state) -->
+            <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="6" Margin="0,0,0,20" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="{Binding TabPowerLabel}" Command="{Binding SetSubTabCommand}" CommandParameter="power">
                         <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource FlatEmeraldButton}">
+                            <Style TargetType="Button" BasedOn="{StaticResource BoostSubTabButton}">
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCleaningRam}" Value="True">
-                                        <Setter Property="IsEnabled" Value="False"/>
+                                    <DataTrigger Binding="{Binding ActiveSubTab}" Value="power">
+                                        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
                     </Button>
-                </Grid>
-            </Border>
-
-            <!-- ── Section 2: Dated Files & Safe System Cleanup ── -->
-            <Grid Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding CleanerSectionLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding TotalFoundLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                    <Border Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
-                        <TextBlock Text="{Binding TotalScanSizeText}" Foreground="{DynamicResource AccentTextBrush}" FontFamily="Consolas" FontSize="11" FontWeight="Bold"/>
-                    </Border>
-                </StackPanel>
-            </Grid>
-
-            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
-                <StackPanel>
-                    <!-- Win Cache -->
-                    <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Column="0" IsChecked="{Binding CleanWinCache}" Content="{Binding WinCacheLabel}" Foreground="{DynamicResource ForegroundBrush}" Cursor="Hand" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="5" Padding="8,3" Margin="12,0,0,0">
-                                <TextBlock Text="{Binding WinCacheSizeText}" Foreground="{DynamicResource Zinc300Brush}" FontFamily="Consolas" FontSize="11" />
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <!-- Temp Files -->
-                    <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Column="0" IsChecked="{Binding CleanTempFiles}" Content="{Binding TempFilesLabel}" Foreground="{DynamicResource ForegroundBrush}" Cursor="Hand" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="5" Padding="8,3" Margin="12,0,0,0">
-                                <TextBlock Text="{Binding TempFilesSizeText}" Foreground="{DynamicResource Zinc300Brush}" FontFamily="Consolas" FontSize="11" />
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <!-- Update Cache -->
-                    <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Column="0" IsChecked="{Binding CleanUpdateCache}" Content="{Binding UpdateCacheLabel}" Foreground="{DynamicResource ForegroundBrush}" Cursor="Hand" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="5" Padding="8,3" Margin="12,0,0,0">
-                                <TextBlock Text="{Binding UpdateCacheSizeText}" Foreground="{DynamicResource Zinc300Brush}" FontFamily="Consolas" FontSize="11" />
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <!-- Old Logs -->
-                    <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Column="0" IsChecked="{Binding CleanOldLogs}" Content="{Binding OldLogsLabel}" Foreground="{DynamicResource ForegroundBrush}" Cursor="Hand" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="5" Padding="8,3" Margin="12,0,0,0">
-                                <TextBlock Text="{Binding OldLogsSizeText}" Foreground="{DynamicResource Zinc300Brush}" FontFamily="Consolas" FontSize="11" />
-                            </Border>
-                        </Grid>
-                    </Border>
-
-                    <!-- Dated / Inactive Files -->
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <CheckBox Grid.Column="0" IsChecked="{Binding CleanUnusedFiles}" Content="{Binding UnusedFilesLabel}" Foreground="{DynamicResource ForegroundBrush}" Cursor="Hand" VerticalAlignment="Center" />
-                        <Border Grid.Column="1" Background="{DynamicResource SurfaceSubtleBrush}" CornerRadius="5" Padding="8,3" Margin="12,0,0,0">
-                            <TextBlock Text="{Binding UnusedFilesSizeText}" Foreground="{DynamicResource Amber500Brush}" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold"/>
-                        </Border>
-                    </Grid>
-
-                    <!-- Footer: Dated Files Age Selector + Action Buttons -->
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding ThresholdLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <Button Content="15d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="15" Margin="0,0,6,0">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ThresholdPill}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="15">
-                                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="30d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="30" Margin="0,0,6,0">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ThresholdPill}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="30">
-                                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="60d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="60">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ThresholdPill}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="60">
-                                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="{Binding RescanBtnLabel}" Command="{Binding ScanCleanerCommand}" Style="{StaticResource OutlineButton}" Padding="14,9" Margin="0,0,10,0" />
-                            <Button Content="{Binding CleanSelectedBtnLabel}" Command="{Binding CleanSystemCommand}" Padding="18,9">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource FlatActionButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsCleaningSystem}" Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-
-                    <TextBlock Text="{Binding CleanerStatus}" Foreground="{DynamicResource Emerald500Brush}" FontSize="12" FontFamily="Consolas" Margin="0,12,0,0"
-                               Visibility="{Binding CleanerStatus, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="{Binding TabCleanerLabel}" Command="{Binding SetSubTabCommand}" CommandParameter="cleaner">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource BoostSubTabButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveSubTab}" Value="cleaner">
+                                        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{Binding TabRamLabel}" Command="{Binding SetSubTabCommand}" CommandParameter="ram" Margin="0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource BoostSubTabButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveSubTab}" Value="ram">
+                                        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                 </StackPanel>
             </Border>
 
-            <!-- ── Section 3: System Power Modes ── -->
-            <TextBlock Text="{Binding PowerSectionLabel}" Foreground="{DynamicResource Zinc500Brush}" FontSize="10" FontWeight="Bold" Margin="0,0,0,10" />
-            <Grid Margin="0,0,0,12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            <!-- ── TAB 1: Power Profiles (1 Click) — Color-only active state, zero tags ── -->
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActiveSubTab}" Value="power">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
 
-                <!-- Eco -->
-                <Border Grid.Column="0">
-                    <Border.Style>
-                        <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ActiveBoostMode}" Value="eco">
-                                    <Setter Property="BorderBrush" Value="{DynamicResource Emerald500Brush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <Grid Grid.Row="0">
-                            <TextBlock Text="{Binding EcoTitleLabel}" Style="{StaticResource TextLg}" Foreground="{DynamicResource Emerald500Brush}" VerticalAlignment="Center" />
-                            <Border HorizontalAlignment="Right" Background="{DynamicResource StatusSuccessBgBrush}" CornerRadius="4" Padding="6,2">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
+                <TextBlock Text="{Binding PowerSectionLabel}" Style="{StaticResource TextLg}" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                <TextBlock Text="{Binding PowerDescLabel}" Style="{StaticResource TextSm}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,16" TextWrapping="Wrap" />
+
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Eco -->
+                    <Border Grid.Column="0">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveBoostMode}" Value="eco">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="{Binding EcoTitleLabel}" Style="{StaticResource TextLg}" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                            <TextBlock Grid.Row="1" Text="{Binding EcoDescLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" Margin="0,6,0,14" TextWrapping="Wrap" />
+                            <StackPanel Grid.Row="2" Margin="0,0,0,18">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding EcoBullet1Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding EcoBullet2Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding EcoBullet3Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Grid.Row="3" Command="{Binding SelectPowerModeCommand}" CommandParameter="eco" HorizontalAlignment="Stretch" Padding="12,9">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                        <Setter Property="Content" Value="{Binding ActivateModeBtnLabel}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding ActiveBoostMode}" Value="eco">
-                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="Content" Value="{Binding ActiveModeBtnLabel}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </Border.Style>
-                                <TextBlock Text="{Binding ActiveBadgeLabel}" Foreground="{DynamicResource Emerald500Brush}" FontSize="9" FontWeight="Bold"/>
-                            </Border>
+                                </Button.Style>
+                            </Button>
                         </Grid>
-                        <TextBlock Grid.Row="1" Text="{Binding EcoDescLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,8,0,14" TextWrapping="Wrap" />
-                        <Button Grid.Row="2" Content="{Binding EcoBtnLabel}" Command="{Binding SelectPowerModeCommand}" CommandParameter="eco" Style="{StaticResource OutlineButton}" HorizontalAlignment="Stretch" Padding="12,9" />
-                    </Grid>
-                </Border>
+                    </Border>
 
-                <!-- Balanced -->
-                <Border Grid.Column="2">
-                    <Border.Style>
-                        <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ActiveBoostMode}" Value="balanced">
-                                    <Setter Property="BorderBrush" Value="{DynamicResource Blue500Brush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <Grid Grid.Row="0">
-                            <TextBlock Text="{Binding BalancedTitleLabel}" Style="{StaticResource TextLg}" Foreground="{DynamicResource Blue500Brush}" VerticalAlignment="Center" />
-                            <Border HorizontalAlignment="Right" Background="{DynamicResource StatusInfoBgBrush}" CornerRadius="4" Padding="6,2">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
+                    <!-- Balanced -->
+                    <Border Grid.Column="2">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveBoostMode}" Value="balanced">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="{Binding BalancedTitleLabel}" Style="{StaticResource TextLg}" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                            <TextBlock Grid.Row="1" Text="{Binding BalancedDescLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" Margin="0,6,0,14" TextWrapping="Wrap" />
+                            <StackPanel Grid.Row="2" Margin="0,0,0,18">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding BalancedBullet1Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding BalancedBullet2Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding BalancedBullet3Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Grid.Row="3" Command="{Binding SelectPowerModeCommand}" CommandParameter="balanced" HorizontalAlignment="Stretch" Padding="12,9">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                        <Setter Property="Content" Value="{Binding ActivateModeBtnLabel}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding ActiveBoostMode}" Value="balanced">
-                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="Content" Value="{Binding ActiveModeBtnLabel}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </Border.Style>
-                                <TextBlock Text="{Binding ActiveBadgeLabel}" Foreground="{DynamicResource Blue500Brush}" FontSize="9" FontWeight="Bold"/>
-                            </Border>
+                                </Button.Style>
+                            </Button>
                         </Grid>
-                        <TextBlock Grid.Row="1" Text="{Binding BalancedDescLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,8,0,14" TextWrapping="Wrap" />
-                        <Button Grid.Row="2" Content="{Binding BalancedBtnLabel}" Command="{Binding SelectPowerModeCommand}" CommandParameter="balanced" Style="{StaticResource OutlineButton}" HorizontalAlignment="Stretch" Padding="12,9" />
-                    </Grid>
-                </Border>
+                    </Border>
 
-                <!-- High Performance -->
-                <Border Grid.Column="4">
-                    <Border.Style>
-                        <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ActiveBoostMode}" Value="performance">
-                                    <Setter Property="BorderBrush" Value="{DynamicResource Amber500Brush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <Grid Grid.Row="0">
-                            <TextBlock Text="{Binding PerfTitleLabel}" Style="{StaticResource TextLg}" Foreground="{DynamicResource Amber500Brush}" VerticalAlignment="Center" />
-                            <Border HorizontalAlignment="Right" Background="{DynamicResource StatusWarningBgBrush}" CornerRadius="4" Padding="6,2">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Visibility" Value="Collapsed"/>
+                    <!-- High Performance -->
+                    <Border Grid.Column="4">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveBoostMode}" Value="performance">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="{Binding PerfTitleLabel}" Style="{StaticResource TextLg}" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                            <TextBlock Grid.Row="1" Text="{Binding PerfDescLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" Margin="0,6,0,14" TextWrapping="Wrap" />
+                            <StackPanel Grid.Row="2" Margin="0,0,0,18">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding PerfBullet1Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding PerfBullet2Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="4" Height="4" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding PerfBullet3Label}" Style="{StaticResource BulletRowText}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Grid.Row="3" Command="{Binding SelectPowerModeCommand}" CommandParameter="performance" HorizontalAlignment="Stretch" Padding="12,9">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                        <Setter Property="Content" Value="{Binding ActivateModeBtnLabel}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding ActiveBoostMode}" Value="performance">
-                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="Content" Value="{Binding ActiveModeBtnLabel}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </Border.Style>
-                                <TextBlock Text="{Binding ActiveBadgeLabel}" Foreground="{DynamicResource Amber500Brush}" FontSize="9" FontWeight="Bold"/>
-                            </Border>
+                                </Button.Style>
+                            </Button>
                         </Grid>
-                        <TextBlock Grid.Row="1" Text="{Binding PerfDescLabel}" Foreground="{DynamicResource Zinc400Brush}" FontSize="12" Margin="0,8,0,14" TextWrapping="Wrap" />
-                        <Button Grid.Row="2" Content="{Binding PerfBtnLabel}" Command="{Binding SelectPowerModeCommand}" CommandParameter="performance" Style="{StaticResource FlatActionButton}" HorizontalAlignment="Stretch" Padding="12,9" />
+                    </Border>
+                </Grid>
+
+                <TextBlock Text="{Binding PowerModeStatus}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5"
+                           Visibility="{Binding PowerModeStatus, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+
+            <!-- ── TAB 2: System Cleanup ── -->
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActiveSubTab}" Value="cleaner">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{Binding CleanerSectionLabel}" Style="{StaticResource TextLg}" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                        <TextBlock Text="{Binding CleanerDescLabel}" Style="{StaticResource TextSm}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <TextBlock Text="{Binding TotalFoundLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,8,0"/>
+                        <TextBlock Text="{Binding TotalScanSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <!-- Win Cache -->
+                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanWinCache}" Content="{Binding WinCacheLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding WinCacheSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Temp Files -->
+                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanTempFiles}" Content="{Binding TempFilesLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding TempFilesSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Update Cache -->
+                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanUpdateCache}" Content="{Binding UpdateCacheLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding UpdateCacheSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Old Logs -->
+                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanOldLogs}" Content="{Binding OldLogsLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding OldLogsSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Dated / Inactive Files -->
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Grid.Column="0" IsChecked="{Binding CleanUnusedFiles}" Content="{Binding UnusedFilesLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding UnusedFilesSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource StatusWarningBrush}" Margin="12,0,0,0" />
+                        </Grid>
+
+                        <!-- Footer: Dated Files Age Selector + Action Buttons -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ThresholdLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,8,0"/>
+                                <Button Content="15d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="15" Margin="0,0,6,0" Padding="9,4">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="15">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="30d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="30" Margin="0,0,6,0" Padding="9,4">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="30">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="60d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="60" Padding="9,4">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                                            <Setter Property="FontSize" Value="11"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="60">
+                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="{Binding RescanBtnLabel}" Command="{Binding ScanCleanerCommand}" Style="{StaticResource OutlineButton}" Padding="14,8" Margin="0,0,10,0" />
+                                <Button Content="{Binding CleanSelectedBtnLabel}" Command="{Binding CleanSystemCommand}" Padding="16,8">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource FlatActionButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsCleaningSystem}" Value="True">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{Binding CleanerStatus}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11.5" Margin="0,12,0,0"
+                                   Visibility="{Binding CleanerStatus, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ── TAB 3: RAM Cleanup (Current Process Only) ── -->
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ActiveSubTab}" Value="ram">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+
+                <TextBlock Text="{Binding RamSectionLabel}" Style="{StaticResource TextLg}" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" Margin="0,0,0,12" />
+
+                <Border Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                            <Grid Margin="0,0,0,8">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding RamInUseLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding RamUsedGb, StringFormat={}{0:F1} GB}" Style="{StaticResource MonoDataStyle}" FontSize="12"/>
+                                    <TextBlock Text="  •  " Foreground="{DynamicResource TextMutedBrush}" FontSize="11" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding RamFreeLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding RamFreeGb, StringFormat={}{0:F1} GB}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="12"/>
+                                    <TextBlock Text="{Binding RamTotalGb, StringFormat=' / {0:F0} GB'}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding RamUsagePercentage, StringFormat={}{0:F0}%}" Style="{StaticResource MonoDataStyle}" FontSize="12" />
+                            </Grid>
+
+                            <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding RamUsagePercentage}" Foreground="{DynamicResource StatusSuccessBrush}" Height="7" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="{Binding RamDescLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding RamStatus}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11.5" Margin="0,10,0,0"
+                                       Visibility="{Binding RamStatus, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Content="{Binding CleanRamBtnLabel}" Command="{Binding CleanRamCommand}"
+                                VerticalAlignment="Center" Padding="18,10">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource FlatActionButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCleaningRam}" Value="True">
+                                            <Setter Property="IsEnabled" Value="False"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                     </Grid>
                 </Border>
-            </Grid>
-
-            <TextBlock Text="{Binding PowerModeStatus}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" FontFamily="Consolas"
-                       Visibility="{Binding PowerModeStatus, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
