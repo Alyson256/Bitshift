@@ -1,40 +1,49 @@
 # BITSHIFT
 
-> Aplicativo desktop nativo para Windows, desenvolvido em C# e WPF, com telemetria, ferramentas de otimização e interface em inglês e português brasileiro.
+> Aplicativo desktop nativo para Windows (v4.5), desenvolvido em C# e WPF, com telemetria de hardware, ferramentas de otimização e interface bilíngue em português brasileiro e inglês.
 
 [🇺🇸 English](./README.md) · [🇧🇷 Português (Brasil)](./README.pt-BR.md)
 
-**Desenvolvimento:** [Alyson Araújo](https://github.com/Alyson256) · [Repositório](https://github.com/Alyson256/Bitshift)
+**Desenvolvimento:** [Alyson Araújo](https://github.com/Alyson256) · [Repositório](https://github.com/Alyson256/Bitshift) · [Apoiar via Ko-fi](https://ko-fi.com/alyson256)
+
+## Documentação
+
+> **Leitura recomendada:** Antes de executar ajustes ou limpezas no modo Release, leia os guias na pasta [`docs/`](./docs/) para esclarecer os métodos de engenharia adotados, os riscos detalhados de cada script (incluindo conflitos com antivírus/monitores de Registro 24h) e as recomendações de uso no Windows.
+
+- [Métodos de Engenharia e Arquitetura](./docs/METHODS_pt-BR.md) · [English](./docs/METHODS.md)
+- [Riscos e Detalhes dos Ajustes](./docs/RISKS_pt-BR.md) · [English](./docs/RISKS.md)
+- [Dicas de Instalação Limpa do Windows](./docs/TIPS_pt-BR.md) · [English](./docs/TIPS.md)
 
 ## Sobre o projeto
 
-O BITSHIFT é um aplicativo WPF organizado com MVVM e injeção de dependências. A interface conversa com contratos de serviço; no modo de desenvolvimento, implementações mock permitem experimentar a UI sem executar scripts ou coletar dados reais do hardware.
+O BITSHIFT é um aplicativo WPF nativo e leve, organizado com MVVM e injeção de dependências. A interface consome contratos de serviço; em modo Debug, implementações mock permitem testar cenários normais, lentos, vazios, de erro e de UAC negado sem executar scripts nem alterar o Windows.
 
-O projeto está em desenvolvimento ativo. O código da aplicação está em um único projeto .NET; as abstrações de serviço não são, por enquanto, um backend ou uma biblioteca separados.
+O aplicativo opera estritamente em espaço de usuário (Ring-3), sem drivers de kernel, sem animações contínuas de UI e sem efeitos pesados de desfoque/blur.
 
 ## Funcionalidades atuais
 
-- **Visão geral e especificações:** exibe métricas disponíveis de CPU, GPU, memória e disco, além de informações do hardware.
-- **PC Boost:** oferece ações de limpeza de memória e arquivos e seleção de perfis de energia.
-- **Customização:** reúne ajustes do sistema em categorias, incluindo rede, privacidade e interface.
-- **Configurações e Sobre:** incluem idioma, tema, bandeja do sistema e links do projeto.
-- **Interface localizada:** inglês e português brasileiro, com troca de idioma nas configurações.
+- **Visão Geral:** grade 2×2 unificada (CPU, GPU, RAM e Armazenamento) com barras planas, gaveta expansível de **Especificações Gerais**, **Copiar especificações**, **Exportar** (`.json` / `.txt` escolhido pelo usuário) e leitura ao vivo que pausa automaticamente ao minimizar ou trocar de aba.
+- **PC Boost:** troca de perfis de energia (`Economia`, `Equilibrado`, `Alto Desempenho`), limpeza segura de caches/temporários por idade em dias e limpeza de RAM restrita ao próprio processo do BITSHIFT.
+- **Ajustes de Sistema:** scripts de otimização agrupados por categoria (`01`–`13`, incluindo Ponto de Restauração, debloat do Windows 11 e reversão completa via `10_undo_all.bat`) com console de saída em tempo real.
+- **Barra Superior:** alternância instantânea de idioma (`PT`/`EN`), tema (`Claro`/`Escuro`) e chip de privilégios (`Admin Ativo` / `Modo padrão`) diretamente na `TitleBar`.
+- **Configurações:** minimização para bandeja do sistema via Win32 nativo (`Shell_NotifyIconW`), sincronização com a cor de destaque do Windows 10/11 ou escolha de cor personalizada, checagem de atualizações ao iniciar e taxa de atualização da telemetria (`1s` / `2s` / `5s`).
+- **Sobre & Suporte:** exibe plataforma, versão v4.5 do aplicativo, modo de execução, licença MIT, repositório oficial e apoio via Ko-fi.
 
-O modelo de telemetria atual não fornece temperatura nem latência DPC/ISR; portanto, o projeto não apresenta essas métricas como recursos disponíveis.
+O serviço de telemetria exibe apenas dados reais fornecidos pelas APIs Win32/WMI, sem estimar temperatura de CPU/GPU ou latência DPC/ISR.
 
 ## Tecnologias
 
-- C# e .NET 10 para Windows
-- WPF, XAML e WPF-UI
-- MVVM com CommunityToolkit.Mvvm
-- Injeção de dependências com Microsoft.Extensions.DependencyInjection
-- WMI e APIs do Windows nas implementações reais dos serviços
+- C# 13 e .NET 10 (`net10.0-windows10.0.19041.0`)
+- WPF, XAML e WPF-UI (`4.3.0`)
+- MVVM com `CommunityToolkit.Mvvm` e `Microsoft.Extensions.DependencyInjection`
+- Interop nativo Win32 (`Shell_NotifyIconW`, `HwndSource`, `dwmapi.dll`, `kernel32.dll`, `psapi.dll`) e leitura WMI única na inicialização
+- Preferências locais em `%LocalAppData%\Bitshift\bitshift_settings.json` e log de falhas críticas em `%LocalAppData%\Bitshift\crash.log`
 
 ## Requisitos
 
 - Windows 10 (build 19041 ou superior) ou Windows 11
 - .NET 10 SDK
-- Visual Studio 2022 com a carga de trabalho de desenvolvimento para desktop .NET, ou VS Code com o SDK instalado
+- Visual Studio 2022/2026 (carga de desenvolvimento desktop .NET) ou VS Code com o .NET 10 SDK instalado
 
 ## Compilar e executar
 
@@ -46,7 +55,7 @@ dotnet build .\Bitshift.slnx --configuration Debug
 dotnet run --project .\src\Bitshift\Bitshift.csproj --configuration Debug
 ```
 
-Uma compilação Debug usa serviços mock por padrão. A configuração Release usa serviços reais por padrão; operações que aplicam ajustes podem alterar o Windows.
+Uma compilação Debug usa serviços mock por padrão. A configuração Release usa serviços reais por padrão; operações em **PC Boost** e **Ajustes de Sistema** podem consultar ou alterar o Windows.
 
 ## Download e verificação
 
@@ -71,9 +80,9 @@ No GitHub, abra **Actions → Build and Release Windows Desktop App → Run work
 
 ## Modo mock
 
-Os mocks fornecem dados de exemplo e simulam telemetria, especificações, otimizações, ajustes, atualizações, saída de scripts e resultados de UAC. O mock de execução de scripts nunca executa comandos. Configurações, localização, tema do Windows, bandeja e diálogos WPF continuam reais.
+Os mocks fornecem dados de exemplo e simulam telemetria, especificações, otimizações, ajustes, atualizações, saída de scripts e resultados de UAC. O mock de execução de scripts nunca executa comandos. Configurações, localização, tema/cor de destaque do Windows, bandeja Win32 e diálogos WPF continuam reais.
 
-Defina as variáveis no PowerShell antes de iniciar o aplicativo:
+Defina as variáveis no PowerShell antes de iniciar o aplicativo (ou execute `.\test.bat`):
 
 ```powershell
 $env:BITSHIFT_MOCK_SCENARIO = "slow"
@@ -94,16 +103,17 @@ O cenário `slow` impõe pelo menos 2,5 segundos de atraso. Para evitar operaç�
 ## Estrutura do projeto
 
 ```text
-src/Bitshift/
-├── Models/                 # Dados e resultados usados pelos serviços e pela UI
-├── Services/
-│   ├── Abstractions/       # Contratos consumidos pelos ViewModels
-│   ├── Localization/       # Textos em inglês e português
-│   └── Mocks/              # Implementações simuladas para desenvolvimento
-├── Scripts/                # Scripts .BAT usados pelos serviços reais
-├── Themes/                 # Recursos e estilos XAML
-├── ViewModels/             # Estado e comandos da interface
-└── Views/                  # Telas WPF
+├── docs/                   # Métodos de engenharia, riscos e dicas de instalação
+├── src/Bitshift/
+│   ├── Models/             # Dados e resultados usados pelos serviços e pela UI
+│   ├── Services/
+│   │   ├── Abstractions/   # Contratos consumidos pelos ViewModels
+│   │   ├── Localization/   # Textos em inglês e português
+│   │   └── Mocks/          # Implementações simuladas para desenvolvimento
+│   ├── Scripts/            # Scripts .BAT usados em Ajustes de Sistema
+│   ├── Themes/             # ResourceDictionaries Claro/Escuro, tipografia e controles
+│   ├── ViewModels/         # Estado e comandos da interface
+│   └── Views/              # Telas WPF
 ```
 
 O registro de dependências e a seleção entre mocks e serviços reais ficam em `src\Bitshift\App.xaml.cs`.
@@ -114,4 +124,4 @@ O código de idioma `en` representa inglês; `pt` representa português brasilei
 
 ## Uso responsável
 
-Os serviços reais e scripts podem consultar ou alterar configurações do Windows. Revise as ações antes de aplicá-las, mantenha cópias de segurança e conceda elevação pelo UAC somente quando necessário. Os mocks de Debug não executam os scripts.
+Os serviços reais e scripts podem consultar ou alterar configurações do Windows. Revise os riscos em [docs/RISKS_pt-BR.md](./docs/RISKS_pt-BR.md), crie um Ponto de Restauração antes de aplicar alterações, evite usar outros otimizadores ou guardas de Registro simultaneamente (incluindo monitores comportamentais 24h como Kaspersky, que podem bloquear ou reverter gravações no Registro/serviços) e conceda elevação pelo UAC somente quando necessário. Os mocks de Debug não executam os scripts.

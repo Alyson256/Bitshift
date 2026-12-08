@@ -1,0 +1,144 @@
+# Risks & Details
+
+> Transparent breakdown of what each **PC Boost** action and **System Tweaks** script (`01`–`13`) does, which Windows areas it touches, and the associated risk level.
+
+[🇺🇸 English](./RISKS.md) · [🇧🇷 Português (Brasil)](./RISKS_pt-BR.md)
+
+---
+
+## Antivirus, 24/7 Registry Monitors & Competing Optimizers
+
+**Risk: 🟡 Medium (Operational / Partial State)**
+
+Because BITSHIFT is not digitally signed yet and **System Tweaks** invokes native system tools (`cmd.exe`, `reg.exe`, `sc.exe`, `powershell.exe`, `powercfg.exe`) to modify `HKLM`/`HKCU` registry keys and services, **24/7 behavioral monitors and HIPS engines** (such as **Kaspersky System Watcher**, Bitdefender Advanced Threat Defense, or other endpoint protection / registry-guard tools) may intercept or revert changes:
+
+- **Blocked or quarantined actions:** behavioral shields may block specific registry writes or script executions mid-run, leaving a tweak **partially applied**.
+- **24/7 silent overwrites:** companion optimizers, manufacturer suites, or policy-enforcing security agents may overwrite power plans, network parameters, or telemetry keys back on schedule or reboot.
+- **Rollback interference:** `10_undo_all.bat` also deletes `HKLM` Group Policy keys and resets services; if an AV blocks it, settings remain unchanged until allowed.
+
+**Safe practices:**
+- Never run multiple Windows optimizers or registry-tweaking utilities at the same time.
+- Always verify the release ZIP against `SHA256SUMS.txt` before approving prompts in your antivirus.
+- Create a **System Restore Point** (`01_restore_point.bat`) first and review the live console output in **System Tweaks** for `Access denied` or non-zero exit codes.
+
+---
+
+## PC Boost Actions
+
+### Self-Process RAM Cleanup
+
+**Risk: 🟢 None**
+
+Runs `GC.Collect()` followed by `EmptyWorkingSet(Process.GetCurrentProcess().Handle)` (`psapi.dll`) exclusively on BITSHIFT's own process. No third-party processes or games are touched or enumerated.
+
+### Dated Files & Safe System Cleanup
+
+**Risk: 🟢 Low**
+
+Scans and cleans safe temporary caches (`%TEMP%`, `C:\Windows\Temp`, Windows Update download cache, old logs, and inactive files matching the selected age threshold in days: `7`, `15`, `30`, or `90`). Locked files in use by Windows are skipped safely.
+
+### System Power Modes (`Eco` / `Balanced` / `High Performance`)
+
+**Risk: 🟢 Low**
+
+Switches the active Windows power scheme via `powercfg`. Higher performance plans may increase power draw and fan noise on laptops running on battery; switching back to **Balanced** or **Eco** takes effect immediately.
+
+---
+
+## System Tweaks Scripts (`src/Bitshift/Scripts/`)
+
+### 01 — Create System Restore Point (`01_restore_point.bat`)
+
+**Risk: 🟢 None**
+
+Creates a native Windows System Restore checkpoint (`WMI` / `Checkpoint-Computer`) before applying registry or service modifications. Requires Administrator privileges and System Protection enabled on the system drive.
+
+### 02 — Services → Manual (`02_services_manual.bat`)
+
+**Risk: 🟢 Low**
+
+Sets `start=demand` (Manual), **not** `start=disabled`. Services still launch on demand when Windows or an application explicitly requests them.
+
+| Service | Default | Changed to | Impact if stopped |
+|---|---|---|---|
+| `SysMain` | Automatic | Manual | No background disk pre-caching (negligible on NVMe/SATA SSDs). |
+| `WSearch` | Automatic | Manual | Background search indexing paused; file search still works. |
+| `DiagTrack` | Automatic | Manual | Stops background telemetry uploads. |
+| `XblAuthManager` | Automatic | Manual | Xbox Live sign-in may prompt or take a moment on first launch. |
+| `RemoteRegistry` | Automatic | Manual | Disables remote registry editing. |
+
+### 03 — Disable Windows Recall (`03_disable_recall.bat`)
+
+**Risk: 🟢 Low**
+
+Writes `DisableAIDataAnalysis = 1` to Group Policy keys:
+- `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI`
+- `HKCU\Software\Policies\Microsoft\Windows\WindowsAI`
+
+These are policy keys that can be deleted cleanly via `10_undo_all.bat`. Affects Windows 11 24H2+ builds (`>= 26100`).
+
+### 04 — Disable Telemetry (`04_disable_telemetry.bat`)
+
+**Risk: 🟢 Low**
+
+- Sets `AllowTelemetry = 0` in Windows DataCollection policy paths.
+- On Windows 11 **Home**, Microsoft enforces a minimum of level `1` (Basic) even when set to `0`.
+- Does **not** edit `C:\Windows\System32\drivers\etc\hosts`, avoiding accidental blocks on Windows Update or Microsoft Store CDNs.
+
+### 05 — High Performance Power Plan (`05_power_plan.bat`)
+
+**Risk: 🟢 Low**
+
+- Activates the High Performance plan and reduces USB/disk sleep latency. Increases idle power draw on battery-powered laptops.
+- Disabling hibernation removes `hiberfil.sys`; re-enable anytime with `10_undo_all.bat` or `powercfg /h on`.
+- Disabling Fast Startup produces slightly slower cold shutdowns in exchange for cleaner kernel/driver initialization on boot.
+
+### 06 — Visual Tweaks (`06_visual_tweaks.bat`)
+
+**Risk: 🟢 Low**
+
+All modifications target `HKCU` (current user only). ClearType font smoothing is preserved. Windows Explorer may restart briefly so taskbar/menu delay changes apply immediately.
+
+### 07 — Network Tweaks (`07_network_tweaks.bat`)
+
+**Risk: 🟡 Medium**
+
+- **Nagle's Algorithm disabled (`TcpNoDelay` / `TcpAckFrequency`):** lowers latency in games, voice calls, and SSH, with slightly higher small-packet overhead.
+- **ECN disabled:** avoids packet drops on older consumer routers that mishandle ECN flags.
+- **`NetworkThrottlingIndex = 0xFFFFFFFF`:** removes Windows multimedia background network throttling.
+
+### 08 — Privacy Tweaks (`08_privacy_tweaks.bat`)
+
+**Risk: 🟢 None**
+
+Targets `HKCU` and Group Policy keys for Advertising ID, Start suggestions, and typing telemetry. Camera and microphone permissions remain unchanged under Windows Settings → Privacy.
+
+### 09 — Startup Cleanup (`09_startup_cleanup.bat`)
+
+**Risk: 🟢 Low**
+
+Removes artificial startup delay keys (`Serialize\StartupDelayInMSec`) and audits startup entries cleanly without deleting user applications.
+
+### 10 — Undo All (`10_undo_all.bat`)
+
+**Risk: 🟢 None**
+
+Reverts tweaks by deleting added Group Policy keys, restoring Windows 11 default service startup types (`auto` / `demand`), restoring Balanced power defaults, and returning visual effects to *"Let Windows decide"*.
+
+### 11 — Remove Bloatware (`11_remove_bloatware.bat`)
+
+**Risk: 🟢 Low**
+
+Removes pre-installed consumer UWP apps via PowerShell without touching core OS dependencies. Removed Store apps can be reinstalled anytime via the Microsoft Store.
+
+### 12 — Deep Cache & Temp Cleanup (`12_system_cleanup.bat`)
+
+**Risk: 🟢 None**
+
+Clears official Windows temporary folders (`%TEMP%`, `C:\Windows\Temp`), flushes the DNS resolver cache, clears old Windows Update download caches, and empties temporary dumps safely.
+
+### 13 — Complete Windows 11 Debloat (`13_win11_debloat.bat`)
+
+**Risk: 🟡 Medium**
+
+Combines UWP bloatware removal with disabling Copilot, Recall, taskbar Widgets, and sponsored Start/Search suggestions. Because multiple consumer features are turned off together, create a System Restore Point (`01_restore_point.bat`) beforehand; individual Store apps remain reinstallable from the Microsoft Store.
