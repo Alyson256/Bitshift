@@ -128,8 +128,8 @@ reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProf
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile" ^
     /v "SystemResponsiveness" /t REG_DWORD /d 20 /f >nul 2>&1
 powershell -NonInteractive -Command ^
-    "$ifaces = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces'; foreach ($i in $ifaces) { Remove-ItemProperty $i.PSPath -Name 'TcpAckFrequency' -ErrorAction SilentlyContinue; Remove-ItemProperty $i.PSPath -Name 'TCPNoDelay' -ErrorAction SilentlyContinue }" >nul 2>&1
-echo  %GREEN%    [+]%RESET% Network settings restored to Windows defaults
+    "$ifaces = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces'; foreach ($i in $ifaces) { Remove-ItemProperty $i.PSPath -Name 'TcpAckFrequency' -ErrorAction SilentlyContinue; Remove-ItemProperty $i.PSPath -Name 'TCPNoDelay' -ErrorAction SilentlyContinue }; $adapters = Get-NetAdapter -Physical -ErrorAction SilentlyContinue; foreach ($nic in $adapters) { Enable-NetAdapterPowerManagement -Name $nic.Name -ErrorAction SilentlyContinue; foreach ($prop in @('*EEE','EEELinkAdvertisement','*GreenEthernet','PowerSavingMode')) { $existing = Get-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword $prop -ErrorAction SilentlyContinue; if ($existing) { Set-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword $prop -RegistryValue 1 -NoRestart -ErrorAction SilentlyContinue } } }; $classes = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4D36E972-E325-11CE-BFC1-08002BE10318}' -ErrorAction SilentlyContinue; foreach ($c in $classes) { Remove-ItemProperty $c.PSPath -Name 'PnPCapabilities' -ErrorAction SilentlyContinue }" >nul 2>&1
+echo  %GREEN%    [+]%RESET% Network settings and adapter power management restored to defaults
 echo.
 
 :: ============================================================

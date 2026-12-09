@@ -142,3 +142,39 @@ Clears official Windows temporary folders (`%TEMP%`, `C:\Windows\Temp`), flushes
 **Risk: 🟡 Medium**
 
 Combines UWP bloatware removal with disabling Copilot, Recall, taskbar Widgets, and sponsored Start/Search suggestions. Because multiple consumer features are turned off together, create a System Restore Point (`01_restore_point.bat`) beforehand; individual Store apps remain reinstallable from the Microsoft Store.
+
+### 14 — System File Checker (`14_repair_sfc.bat`)
+
+**Risk: 🟢 None (Read/Repair)**
+
+Runs native `sfc /scannow` to verify and repair protected Windows system binaries. Safe diagnostic/repair pass; may take several minutes.
+
+### 15 — DISM System Image Repair (`15_repair_dism.bat`)
+
+**Risk: 🟢 Low**
+
+Runs `DISM /Online /Cleanup-Image /CheckHealth` and `/RestoreHealth` to repair the Windows Component Store. Uses Windows Update / local component sources cleanly.
+
+### 16 — Online Disk Integrity Scan (`16_repair_chkdsk.bat`)
+
+**Risk: 🟢 None (Online Read/Scan)**
+
+Runs `chkdsk %SystemDrive% /scan` cleanly without locking the drive or forcing a reboot prompt. If corruption is found, reports an exit code indicating an offline `/f` scan on reboot is advised.
+
+### 17 — Repair Windows Update Components (`17_repair_wu_reset.bat`)
+
+**Risk: 🟢 Low**
+
+Temporarily stops `wuauserv`, `bits`, and `cryptsvc`, clears `SoftwareDistribution\Download` and `catroot2` caches, and restarts the services cleanly. Does not delete installed updates.
+
+### 18 — Flush DNS & Network Cache (`18_network_flush_dns.bat`)
+
+**Risk: 🟢 None**
+
+Executes `ipconfig /flushdns`, `ipconfig /registerdns`, `netsh interface ip delete arpcache`, and `nbtstat -R` without dropping active network connections.
+
+### 19 — Disable Ethernet Power Saving & EEE (`19_network_disable_eee.bat`)
+
+**Risk: 🟢 Low**
+
+Disables Energy-Efficient Ethernet (`*EEE` / `EEELinkAdvertisement`), Green Ethernet, `PowerSavingMode`, and device power-off (`PnPCapabilities = 24`) on physical Ethernet adapters via PowerShell to prevent micro-disconnects or sleep latency spikes. Slightly increases idle NIC power draw; reversible via `10_undo_all.bat`.

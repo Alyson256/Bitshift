@@ -150,11 +150,25 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button Content="{Binding CatUiLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="interface" Margin="0">
+                    <Button Content="{Binding CatUiLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="interface">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource CategoryTabButton}">
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding ActiveCategory}" Value="interface">
+                                        <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{Binding CatRepairLabel}" Command="{Binding SetCategoryCommand}" CommandParameter="repair" Margin="0">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource CategoryTabButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="repair">
                                         <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
                                         <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}"/>
                                         <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>

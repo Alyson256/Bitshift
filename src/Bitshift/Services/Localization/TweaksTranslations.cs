@@ -17,6 +17,7 @@ namespace Bitshift.Services.Localization
             target["catNet"] = new() { ["pt"] = "Rede", ["en"] = "Network" };
             target["catSys"] = new() { ["pt"] = "Sistema", ["en"] = "System" };
             target["catUi"] = new() { ["pt"] = "Interface", ["en"] = "Interface" };
+            target["catRepair"] = new() { ["pt"] = "Reparo", ["en"] = "Repair" };
             target["catAll"] = new() { ["pt"] = "Todos", ["en"] = "All" };
             target["selectAll"] = new() { ["pt"] = "Marcar Todos", ["en"] = "Select All" };
             target["clearAll"] = new() { ["pt"] = "Desmarcar Todos", ["en"] = "Uncheck All" };
@@ -71,6 +72,18 @@ namespace Bitshift.Services.Localization
             target["tweakCleanupDesc"] = new() { ["pt"] = "Limpa caches de atualização do Windows, arquivos temporários de usuários e Prefetch.", ["en"] = "Clears Windows Update caches, user temp folders, crash dumps, and stale prefetch." };
             target["tweakWin11Debloat"] = new() { ["pt"] = "Debloat Windows 11 Completo", ["en"] = "Complete Windows 11 Debloat" };
             target["tweakWin11DebloatDesc"] = new() { ["pt"] = "Expurga apps UWP, Copilot, Recall, widgets da barra de tarefas e anúncios patrocinados.", ["en"] = "Removes UWP bloatware, Copilot, Recall, taskbar widgets, and sponsored suggestions." };
+            target["tweakFlushDns"] = new() { ["pt"] = "Limpar Cache DNS & Rede (Flush DNS)", ["en"] = "Flush DNS & Refresh Network Cache" };
+            target["tweakFlushDnsDesc"] = new() { ["pt"] = "Limpa o cache resolvedor DNS, tabela ARP e renova registros DNS sem desconectar.", ["en"] = "Clears Windows DNS resolver and ARP caches and refreshes DNS entries without dropping links." };
+            target["tweakDisableEee"] = new() { ["pt"] = "Desativar Economia de Energia Ethernet (EEE)", ["en"] = "Disable Ethernet Power Saving & EEE" };
+            target["tweakDisableEeeDesc"] = new() { ["pt"] = "Desativa Energy-Efficient Ethernet (EEE), Green Ethernet e suspensão do adaptador de rede.", ["en"] = "Disables Energy-Efficient Ethernet (EEE), Green Ethernet, and network adapter sleep saving." };
+            target["tweakRepairSfc"] = new() { ["pt"] = "Verificar Arquivos do Sistema (sfc /scannow)", ["en"] = "System File Checker (sfc /scannow)" };
+            target["tweakRepairSfcDesc"] = new() { ["pt"] = "Verifica e repara a integridade de arquivos protegidos do sistema Windows.", ["en"] = "Scans and repairs corrupted or missing protected Windows system files." };
+            target["tweakRepairDism"] = new() { ["pt"] = "Reparar Imagem do Sistema (DISM RestoreHealth)", ["en"] = "DISM System Image Repair" };
+            target["tweakRepairDismDesc"] = new() { ["pt"] = "Executa CheckHealth e RestoreHealth na loja de componentes do Windows.", ["en"] = "Runs DISM CheckHealth and RestoreHealth to repair the Windows component store." };
+            target["tweakRepairChkdsk"] = new() { ["pt"] = "Verificar Integridade do Disco (chkdsk /scan)", ["en"] = "Disk Integrity Scan (chkdsk /scan)" };
+            target["tweakRepairChkdskDesc"] = new() { ["pt"] = "Executa verificação online do volume NTFS do sistema sem forçar reinicialização.", ["en"] = "Runs a live online NTFS volume integrity scan without forcing an immediate reboot." };
+            target["tweakRepairWu"] = new() { ["pt"] = "Reparar Componentes do Windows Update", ["en"] = "Repair Windows Update Components" };
+            target["tweakRepairWuDesc"] = new() { ["pt"] = "Limpa caches SoftwareDistribution/catroot2 e reinicia os serviços de atualização.", ["en"] = "Resets SoftwareDistribution/catroot2 caches and restarts BITS and Windows Update services." };
         }
     }
 }

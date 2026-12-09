@@ -142,3 +142,39 @@ Esvazia pastas temporárias oficiais (`%TEMP%`, `C:\Windows\Temp`), limpa cache 
 **Risco: 🟡 Médio**
 
 Combina remoção de bloatware UWP com desativação do Copilot, Recall, Widgets da barra de tarefas e sugestões patrocinadas. Como desativa vários recursos ao mesmo tempo, crie antes um Ponto de Restauração (`01_restore_point.bat`); os aplicativos da Store continuam disponíveis para reinstalação.
+
+### 14 — Verificador de Arquivos do Sistema (`14_repair_sfc.bat`)
+
+**Risco: 🟢 Nenhum (Diagnóstico/Reparo)**
+
+Executa `sfc /scannow` nativo para validar e restaurar arquivos protegidos do Windows. Operação segura, podendo levar alguns minutos.
+
+### 15 — Reparo da Imagem do Sistema DISM (`15_repair_dism.bat`)
+
+**Risco: 🟢 Baixo**
+
+Executa `DISM /Online /Cleanup-Image /CheckHealth` e `/RestoreHealth` para reparar o repositório de componentes do Windows.
+
+### 16 — Verificação Online do Disco (`16_repair_chkdsk.bat`)
+
+**Risco: 🟢 Nenhum (Verificação Online)**
+
+Executa `chkdsk %SystemDrive% /scan` em modo online sem travar o volume nem exigir reinicialização imediata. Caso detecte falhas, orienta executar `/f` no próximo boot.
+
+### 17 — Reparo dos Componentes do Windows Update (`17_repair_wu_reset.bat`)
+
+**Risco: 🟢 Baixo**
+
+Para temporariamente `wuauserv`, `bits` e `cryptsvc`, limpa os caches `SoftwareDistribution\Download` e `catroot2` e reinicia os serviços. Não remove atualizações já instaladas.
+
+### 18 — Limpar Cache DNS & Rede (`18_network_flush_dns.bat`)
+
+**Risco: 🟢 Nenhum**
+
+Executa `ipconfig /flushdns`, `ipconfig /registerdns`, `netsh interface ip delete arpcache` e `nbtstat -R` sem derrubar a conexão ativa.
+
+### 19 — Desativar Economia de Energia Ethernet / EEE (`19_network_disable_eee.bat`)
+
+**Risco: 🟢 Baixo**
+
+Desativa Energy-Efficient Ethernet (`*EEE` / `EEELinkAdvertisement`), Green Ethernet, `PowerSavingMode` e suspensão do dispositivo (`PnPCapabilities = 24`) em adaptadores Ethernet físicos via PowerShell, evitando quedas breves ou latência por economia de energia. Aumenta minimamente o consumo da placa de rede em repouso; reversível via `10_undo_all.bat`.

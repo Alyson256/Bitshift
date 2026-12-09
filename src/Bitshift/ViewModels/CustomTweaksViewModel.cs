@@ -56,6 +56,7 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string catNetLabel = string.Empty;
         [ObservableProperty] private string catSysLabel = string.Empty;
         [ObservableProperty] private string catUiLabel = string.Empty;
+        [ObservableProperty] private string catRepairLabel = string.Empty;
         [ObservableProperty] private string appliedBadgeLabel = string.Empty;
         [ObservableProperty] private string executingBadgeLabel = string.Empty;
         [ObservableProperty] private string consoleTitleLabel = string.Empty;
@@ -133,6 +134,7 @@ namespace Bitshift.ViewModels
             CatNetLabel = _localizationService.Get("catNet");
             CatSysLabel = _localizationService.Get("catSys");
             CatUiLabel = _localizationService.Get("catUi");
+            CatRepairLabel = _localizationService.Get("catRepair");
             AppliedBadgeLabel = _localizationService.Get("tweakAppliedBadge");
             ExecutingBadgeLabel = _localizationService.Get("tweakExecutingBadge");
             ConsoleTitleLabel = _localizationService.Get("consoleTitle");
@@ -171,6 +173,7 @@ namespace Bitshift.ViewModels
                 "network" => _allTweaks.Where(t => t.Category == "network"),
                 "system" => _allTweaks.Where(t => t.Category == "system"),
                 "interface" => _allTweaks.Where(t => t.Category == "interface"),
+                "repair" => _allTweaks.Where(t => t.Category == "repair"),
                 _ => _allTweaks
             };
 
