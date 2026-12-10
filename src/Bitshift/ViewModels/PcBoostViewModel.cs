@@ -103,6 +103,7 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private double ramTotalGb;
         [ObservableProperty] private bool isCleaningRam;
         [ObservableProperty] private string ramStatus = string.Empty;
+        [ObservableProperty] private bool isRamSuccess = true;
 
         public PcBoostViewModel(
             IOptimizationService optimizationService,
@@ -359,12 +360,21 @@ namespace Bitshift.ViewModels
             try
             {
                 var res = await _optimizationService.OptimizeRamDetailedAsync();
-                RamStatus = res.Success
-                    ? _localizationService.Format("boostRamResultFormat", res.Timestamp, res.FreedMb, res.TrimmedProcesses)
-                    : _localizationService.Get("trayRamErrorMsg");
+                IsRamSuccess = res.Success;
+                if (!string.IsNullOrWhiteSpace(res.Message))
+                {
+                    RamStatus = res.Message;
+                }
+                else
+                {
+                    RamStatus = res.Success
+                        ? _localizationService.Format("boostRamResultFormat", res.Timestamp, res.FreedMb, res.TrimmedProcesses)
+                        : _localizationService.Get("trayRamErrorMsg");
+                }
             }
             catch (Exception ex)
             {
+                IsRamSuccess = false;
                 RamStatus = ex.Message;
             }
             finally

@@ -228,6 +228,12 @@ namespace Bitshift.Models
         [JsonPropertyName("trimmedProcesses")]
         public int TrimmedProcesses { get; set; }
 
+        [JsonPropertyName("systemCacheCleared")]
+        public bool SystemCacheCleared { get; set; }
+
+        [JsonPropertyName("message")]
+        public string Message { get; set; } = string.Empty;
+
         [JsonPropertyName("timestamp")]
         public string Timestamp { get; set; } = DateTime.Now.ToString("HH:mm:ss");
     }

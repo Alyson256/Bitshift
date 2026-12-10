@@ -525,8 +525,19 @@
                             <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding RamUsagePercentage}" Foreground="{DynamicResource StatusSuccessBrush}" Height="7" Margin="0,0,0,12"/>
 
                             <TextBlock Text="{Binding RamDescLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding RamStatus}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11.5" Margin="0,10,0,0"
-                                       Visibility="{Binding RamStatus, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Text="{Binding RamStatus}" FontSize="11.5" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding RamStatus, Converter={StaticResource BoolToVis}}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRamSuccess}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
 
                         <Button Grid.Column="1" Content="{Binding CleanRamBtnLabel}" Command="{Binding CleanRamCommand}"

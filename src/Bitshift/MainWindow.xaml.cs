@@ -112,11 +112,13 @@ namespace Bitshift
 
         private async Task CleanRamFromTrayAsync()
         {
-            bool ok = await _optimizationService.OptimizeRamAsync();
-            string message = ok
-                ? _localizationService.Get("trayRamCleanedMsg")
-                : _localizationService.Get("trayRamErrorMsg");
-            _trayIconService.ShowNotification("BITSHIFT", message, isError: !ok);
+            var res = await _optimizationService.OptimizeRamDetailedAsync();
+            string message = !string.IsNullOrWhiteSpace(res.Message)
+                ? res.Message
+                : res.Success
+                    ? _localizationService.Get("trayRamCleanedMsg")
+                    : _localizationService.Get("trayRamErrorMsg");
+            _trayIconService.ShowNotification("BITSHIFT", message, isError: !res.Success);
         }
 
         private void ExitFromTray()

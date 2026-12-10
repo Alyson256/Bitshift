@@ -36,14 +36,17 @@ namespace Bitshift.Services.Mocks
 
         public async Task<RamOptimizationResult> OptimizeRamDetailedAsync()
         {
-            await _options.SimulateDelayAsync(700);
+            await _options.SimulateDelayAsync(250);
             _options.ThrowIfError();
 
             return new RamOptimizationResult
             {
-                Success = !_options.IsEmpty,
-                FreedMb = _options.IsEmpty ? 0 : 256.4,
-                TrimmedProcesses = _options.IsEmpty ? 0 : 8,
+                Success = false,
+                FreedMb = 0,
+                TrimmedProcesses = 0,
+                SystemCacheCleared = false,
+                Message = _localizationService?.Get("boostRamMockDisabled")
+                    ?? "System RAM cache cleanup is disabled in mock mode.",
                 Timestamp = DateTime.Now.ToString("HH:mm:ss", _localizationService?.CurrentCulture ?? System.Globalization.CultureInfo.CurrentCulture)
             };
         }

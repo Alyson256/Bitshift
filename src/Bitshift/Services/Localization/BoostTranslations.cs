@@ -64,9 +64,11 @@ namespace Bitshift.Services.Localization
             target["boostRamSection"] = new() { ["pt"] = "Otimização de Memória RAM", ["en"] = "RAM Memory Optimization" };
             target["boostRamInUse"] = new() { ["pt"] = "Em uso", ["en"] = "In use" };
             target["boostRamFree"] = new() { ["pt"] = "Livre", ["en"] = "Free" };
-            target["boostRamDesc"] = new() { ["pt"] = "Compacta a memória gerenciada (.NET GC) e reduz o working set apenas do processo BITSHIFT (anti-cheat safe).", ["en"] = "Compacts managed memory (.NET GC) and trims the working set of the BITSHIFT process only (anti-cheat safe)." };
+            target["boostRamDesc"] = new() { ["pt"] = "Libera o cache em espera do Windows (Standby List), cache de arquivos e working sets acessíveis em modo Release (requer Admin para limpeza global).", ["en"] = "Purges Windows Standby List cache, system file cache, and accessible working sets in Release mode (Admin required for global purge)." };
             target["boostCleanRamBtn"] = new() { ["pt"] = "Limpar RAM", ["en"] = "Clean RAM" };
-            target["boostRamResultFormat"] = new() { ["pt"] = "RAM do aplicativo otimizada ({0}): {1:F1} MB liberados.", ["en"] = "Application RAM optimized ({0}): {1:F1} MB freed." };
+            target["boostRamResultFormat"] = new() { ["pt"] = "Cache de RAM do sistema limpo ({0}): {1:F1} MB liberados ({2} processo(s)).", ["en"] = "System RAM cache cleared ({0}): {1:F1} MB freed ({2} process(es))." };
+            target["boostRamPartialResultFormat"] = new() { ["pt"] = "Working set do usuário limpo ({0}): {1:F1} MB liberados ({2} processo(s)). Execute como Admin para limpar o cache global.", ["en"] = "User working sets trimmed ({0}): {1:F1} MB freed ({2} process(es)). Run as Admin to clear global standby cache." };
+            target["boostRamMockDisabled"] = new() { ["pt"] = "Limpeza de cache de RAM do sistema desativada no modo mock (use a versão Release).", ["en"] = "System RAM cache cleanup is disabled in mock mode (use the Release build)." };
         }
     }
 }

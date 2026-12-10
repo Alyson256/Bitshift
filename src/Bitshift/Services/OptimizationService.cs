@@ -32,8 +32,72 @@ namespace Bitshift.Services
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService? _localizationService;
 
-        [DllImport("psapi.dll")]
+        private const int SystemMemoryListInformation = 80;
+        private const int MemoryFlushModifiedList = 3;
+        private const int MemoryPurgeStandbyList = 4;
+        private const int MemoryPurgeLowPriorityStandbyList = 5;
+        private const uint TokenAdjustPrivileges = 0x0020;
+        private const uint TokenQuery = 0x0008;
+        private const uint SePrivilegeEnabled = 0x00000002;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct LUID
+        {
+            public uint LowPart;
+            public int HighPart;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TOKEN_PRIVILEGES
+        {
+            public uint PrivilegeCount;
+            public LUID Luid;
+            public uint Attributes;
+        }
+
+        [DllImport("psapi.dll", SetLastError = true)]
         private static extern int EmptyWorkingSet(IntPtr hwProc);
+
+        [DllImport("ntdll.dll")]
+        private static extern int NtSetSystemInformation(
+            int systemInformationClass,
+            ref int systemInformation,
+            int systemInformationLength);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetSystemFileCacheSize(
+            IntPtr minimumFileCacheSize,
+            IntPtr maximumFileCacheSize,
+            uint flags);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool OpenProcessToken(
+            IntPtr processHandle,
+            uint desiredAccess,
+            out IntPtr tokenHandle);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool LookupPrivilegeValueW(
+            string? lpSystemName,
+            string lpName,
+            out LUID lpLuid);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool AdjustTokenPrivileges(
+            IntPtr tokenHandle,
+            [MarshalAs(UnmanagedType.Bool)] bool disableAllPrivileges,
+            ref TOKEN_PRIVILEGES newState,
+            uint bufferLength,
+            IntPtr previousState,
+            IntPtr returnLength);
 
         public OptimizationService(IBatchExecutionService batchService, ILocalizationService? localizationService = null)
         {
@@ -56,18 +120,15 @@ namespace Bitshift.Services
                     ulong availBefore = ReadAvailablePhysicalBytes();
                     long workingSetBefore = Environment.WorkingSet;
 
+                    // 1. Purge Windows Standby List, Modified Page List, and System File Cache (requires Admin privileges)
+                    bool systemCacheCleared = TryPurgeSystemMemoryCache();
+
+                    // 2. Compact managed heap and trim accessible user-mode process working sets
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
                     GC.WaitForPendingFinalizers();
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
 
-                    int trimmed = 0;
-                    using (Process current = Process.GetCurrentProcess())
-                    {
-                        if (EmptyWorkingSet(current.Handle) != 0)
-                        {
-                            trimmed = 1;
-                        }
-                    }
+                    int trimmed = TrimAccessibleProcessWorkingSets();
 
                     ulong availAfter = ReadAvailablePhysicalBytes();
                     long workingSetAfter = Environment.WorkingSet;
@@ -78,12 +139,23 @@ namespace Bitshift.Services
                         ? (availAfter - availBefore) / 1024.0 / 1024.0
                         : 0.0;
 
+                    double freedMb = Math.Round(Math.Max(systemFreedMb, processFreedMb), 1);
+                    string timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+
+                    string statusMsg = systemCacheCleared
+                        ? (_localizationService?.Format("boostRamResultFormat", timestamp, freedMb, trimmed)
+                            ?? $"System RAM cache cleared ({timestamp}): {freedMb:F1} MB freed ({trimmed} processes).")
+                        : (_localizationService?.Format("boostRamPartialResultFormat", timestamp, freedMb, trimmed)
+                            ?? $"User working sets trimmed ({timestamp}): {freedMb:F1} MB freed ({trimmed} processes). Run as Admin to clear global Standby cache.");
+
                     return new RamOptimizationResult
                     {
-                        Success = true,
-                        FreedMb = Math.Round(Math.Max(processFreedMb, systemFreedMb), 1),
+                        Success = systemCacheCleared || trimmed > 0,
+                        FreedMb = freedMb,
                         TrimmedProcesses = trimmed,
-                        Timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture)
+                        SystemCacheCleared = systemCacheCleared,
+                        Message = statusMsg,
+                        Timestamp = timestamp
                     };
                 }
                 catch (Exception ex)
@@ -445,6 +517,106 @@ namespace Bitshift.Services
         private static double BytesToMb(long bytes)
         {
             return Math.Round(bytes / 1024.0 / 1024.0, 1);
+        }
+
+        private static bool TryPurgeSystemMemoryCache()
+        {
+            bool standbyPurged = false;
+
+            if (TryEnablePrivilege("SeProfileSingleProcessPrivilege"))
+            {
+                int flushModified = MemoryFlushModifiedList;
+                _ = NtSetSystemInformation(SystemMemoryListInformation, ref flushModified, sizeof(int));
+
+                int purgeStandby = MemoryPurgeStandbyList;
+                int status = NtSetSystemInformation(SystemMemoryListInformation, ref purgeStandby, sizeof(int));
+                if (status == 0)
+                {
+                    standbyPurged = true;
+                }
+
+                int purgeLow = MemoryPurgeLowPriorityStandbyList;
+                int lowStatus = NtSetSystemInformation(SystemMemoryListInformation, ref purgeLow, sizeof(int));
+                if (lowStatus == 0)
+                {
+                    standbyPurged = true;
+                }
+            }
+
+            if (TryEnablePrivilege("SeIncreaseQuotaPrivilege"))
+            {
+                _ = SetSystemFileCacheSize(new IntPtr(-1), new IntPtr(-1), 0);
+            }
+
+            return standbyPurged;
+        }
+
+        private static int TrimAccessibleProcessWorkingSets()
+        {
+            int trimmed = 0;
+            foreach (Process proc in Process.GetProcesses())
+            {
+                try
+                {
+                    if (EmptyWorkingSet(proc.Handle) != 0)
+                    {
+                        trimmed++;
+                    }
+                }
+                catch
+                {
+                    // Protected system or anti-cheat processes deny handle access; skip safely
+                }
+                finally
+                {
+                    proc.Dispose();
+                }
+            }
+
+            return trimmed;
+        }
+
+        private static bool TryEnablePrivilege(string privilegeName)
+        {
+            IntPtr tokenHandle = IntPtr.Zero;
+            try
+            {
+                using Process current = Process.GetCurrentProcess();
+                if (!OpenProcessToken(current.Handle, TokenAdjustPrivileges | TokenQuery, out tokenHandle))
+                {
+                    return false;
+                }
+
+                if (!LookupPrivilegeValueW(null, privilegeName, out LUID luid))
+                {
+                    return false;
+                }
+
+                var tp = new TOKEN_PRIVILEGES
+                {
+                    PrivilegeCount = 1,
+                    Luid = luid,
+                    Attributes = SePrivilegeEnabled
+                };
+
+                if (!AdjustTokenPrivileges(tokenHandle, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero))
+                {
+                    return false;
+                }
+
+                return Marshal.GetLastWin32Error() == 0;
+            }
+            catch
+            {
+                return false;
+            }
+            finally
+            {
+                if (tokenHandle != IntPtr.Zero)
+                {
+                    CloseHandle(tokenHandle);
+                }
+            }
         }
 
         private static ulong ReadAvailablePhysicalBytes()
