@@ -1,6 +1,6 @@
 # Risks & Details
 
-> Transparent breakdown of what each **PC Boost** action and **System Tweaks** script (`01`–`13`) does, which Windows areas it touches, and the associated risk level.
+> Transparent breakdown of what each **PC Boost** action and **System Tweaks** script (`01`–`19`) does, which Windows areas it touches, and the associated risk level.
 
 [🇺🇸 English](./RISKS.md) · [🇧🇷 Português (Brasil)](./RISKS_pt-BR.md)
 
@@ -25,11 +25,11 @@ Because BITSHIFT is not digitally signed yet and **System Tweaks** invokes nativ
 
 ## PC Boost Actions
 
-### Self-Process RAM Cleanup
+### System RAM & Standby Cache Cleanup
 
 **Risk: 🟢 None**
 
-Runs `GC.Collect()` followed by `EmptyWorkingSet(Process.GetCurrentProcess().Handle)` (`psapi.dll`) exclusively on BITSHIFT's own process. No third-party processes or games are touched or enumerated.
+In Release builds, requests `SeProfileSingleProcessPrivilege` to purge only clean Windows Standby Lists (`MemoryPurgeStandbyList` / `MemoryPurgeLowPriorityStandbyList`) via `NtSetSystemInformation` (`ntdll.dll`), followed by `GC.Collect()` and `EmptyWorkingSet` strictly on BITSHIFT's own process. Third-party processes, games, Modified Page Lists, and the active file cache are untouched — avoiding disk write spikes and hard page-fault storms. Without Administrator privileges, only BITSHIFT's own working set is trimmed. Disabled in Mock/Debug builds.
 
 ### Dated Files & Safe System Cleanup
 

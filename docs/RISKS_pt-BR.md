@@ -1,6 +1,6 @@
 # Riscos e Detalhes
 
-> Detalhamento transparente do que cada ação do **PC Boost** e cada script de **Ajustes de Sistema** (`01`–`13`) faz, quais áreas do Windows altera e qual o nível de risco.
+> Detalhamento transparente do que cada ação do **PC Boost** e cada script de **Ajustes de Sistema** (`01`–`19`) faz, quais áreas do Windows altera e qual o nível de risco.
 
 [🇺🇸 English](./RISKS.md) · [🇧🇷 Português (Brasil)](./RISKS_pt-BR.md)
 
@@ -25,11 +25,11 @@ Como o executável ainda não possui assinatura digital e **Ajustes de Sistema**
 
 ## Ações do PC Boost
 
-### Limpeza de RAM do Processo
+### Limpeza de Cache de RAM & Standby do Sistema
 
 **Risco: 🟢 Nenhum**
 
-Executa `GC.Collect()` seguido de `EmptyWorkingSet(Process.GetCurrentProcess().Handle)` (`psapi.dll`) estritamente no próprio processo do BITSHIFT. Nenhum processo externo ou jogo é enumerado ou modificado.
+Em builds Release, solicita `SeProfileSingleProcessPrivilege` para purgar apenas as listas Standby limpas do Windows (`MemoryPurgeStandbyList` / `MemoryPurgeLowPriorityStandbyList`) via `NtSetSystemInformation` (`ntdll.dll`), seguido de `GC.Collect()` e `EmptyWorkingSet` estritamente no próprio processo do BITSHIFT. Processos de terceiros, jogos, Modified Page List e o cache de arquivos ativo não são tocados — evitando picos de escrita em disco e rajadas de page faults. Sem privilégios de Administrador, limpa apenas o working set do próprio app. Desativada no modo Mock/Debug.
 
 ### Arquivos Antigos & Limpeza Segura do Sistema
 

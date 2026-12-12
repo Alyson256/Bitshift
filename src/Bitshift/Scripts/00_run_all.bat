@@ -27,11 +27,13 @@ set "LIB=%SCRIPT_DIR%_lib"
 
 call "%LIB%\colors.bat"
 
-:: Build log filename using date
-for /f "tokens=2 delims==" %%a in ('wmic os get LocalDateTime /value 2^>nul') do (
+:: Build log filename using date (Windows 11 24H2+ compatible, no WMIC)
+set "DT="
+for /f "usebackq delims=" %%a in (`powershell -NoProfile -Command "Get-Date -Format yyyyMMdd" 2^>nul`) do (
     if not "%%a"=="" set "DT=%%a"
 )
-set "LOG_FILE=%TEMP%\bitshift_%DT:~0,8%.log"
+if not defined DT set "DT=session"
+set "LOG_FILE=%TEMP%\bitshift_%DT%.log"
 echo BITSHIFT Log — %DATE% %TIME% > "%LOG_FILE%"
 echo ============================================ >> "%LOG_FILE%"
 

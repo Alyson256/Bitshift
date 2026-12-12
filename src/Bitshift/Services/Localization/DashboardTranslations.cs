@@ -55,11 +55,7 @@ namespace Bitshift.Services.Localization
             target["diskActivity"] = new() { ["pt"] = "Atividade do disco", ["en"] = "Disk activity" };
             target["generalSpecsSection"] = new() { ["pt"] = "ESPECIFICAÇÕES GERAIS DO SISTEMA", ["en"] = "GENERAL SYSTEM SPECIFICATIONS" };
             target["ramClean"] = new() { ["pt"] = "Limpeza Rápida de RAM", ["en"] = "Quick RAM Clean" };
-            target["ramFreedMsg"] = new() { ["pt"] = "de RAM liberados com sucesso.", ["en"] = "of RAM successfully freed." };
-            target["ramFreedFormat"] = new() { ["pt"] = "+{0:F0} MB de RAM liberados com sucesso.", ["en"] = "+{0:F0} MB of RAM freed successfully." };
             target["optimize"] = new() { ["pt"] = "Otimizar", ["en"] = "Optimize" };
-            target["optimizingRam"] = new() { ["pt"] = "Otimizando...", ["en"] = "Optimizing..." };
-            target["optimized"] = new() { ["pt"] = "Otimizado!", ["en"] = "Optimized!" };
         }
     }
 }

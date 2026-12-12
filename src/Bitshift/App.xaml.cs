@@ -47,7 +47,6 @@ namespace Bitshift
                     MockServiceOptions.FromEnvironment(sp.GetService<ILocalizationService>()));
                 services.AddSingleton<IBatchExecutionService, MockBatchExecutionService>();
                 services.AddSingleton<ITelemetryService, MockTelemetryService>();
-                services.AddSingleton<ISystemSnapshotService, MockSystemSnapshotService>();
                 services.AddSingleton<IOptimizationService, MockOptimizationService>();
                 services.AddSingleton<ISystemSpecService, MockSystemSpecService>();
                 services.AddSingleton<ITweakService, MockTweakService>();
@@ -59,7 +58,6 @@ namespace Bitshift
             {
                 services.AddSingleton<IBatchExecutionService, BatchExecutionService>();
                 services.AddSingleton<ITelemetryService, WmiTelemetryService>();
-                services.AddSingleton<ISystemSnapshotService, SystemSnapshotService>();
                 services.AddSingleton<IOptimizationService, OptimizationService>();
                 services.AddSingleton<ISystemSpecService, SystemSpecService>();
                 services.AddSingleton<ITweakService, TweakService>();

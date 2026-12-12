@@ -11,7 +11,7 @@
 BITSHIFT executes strictly in Windows user space (Ring-3):
 
 - **Zero kernel drivers:** no `WinRing0.sys` or unsigned low-level drivers are installed or loaded.
-- **No external process tampering:** RAM optimization in **PC Boost** and the system tray calls `EmptyWorkingSet` (`psapi.dll`) strictly on `Process.GetCurrentProcess().Handle` after `GC.Collect()`. It does not enumerate or trim third-party processes or anti-cheat protected games.
+- **Zero-disk-spike Standby RAM cleanup:** in Release builds, RAM optimization in **PC Boost** and the system tray calls `NtSetSystemInformation(SystemMemoryListInformation)` (`ntdll.dll`) strictly with `MemoryPurgeStandbyList` and `MemoryPurgeLowPriorityStandbyList` (`SeProfileSingleProcessPrivilege`), plus `GC.Collect()` and `EmptyWorkingSet` only on BITSHIFT's own process. It intentionally avoids `MemoryFlushModifiedList`, `SetSystemFileCacheSize`, and third-party `EmptyWorkingSet` calls so active apps, games, and anti-cheats are untouched and disk I/O does not spike. Disabled in Mock/Debug builds.
 - **Explicit UAC elevation:** the app launches with `asInvoker` by default; elevation is requested only when the user clicks **Standard mode** in the top bar or runs privileged scripts in **System Tweaks**.
 
 ---

@@ -22,7 +22,6 @@ namespace Bitshift.Services.Localization
             target["selectAll"] = new() { ["pt"] = "Marcar Todos", ["en"] = "Select All" };
             target["clearAll"] = new() { ["pt"] = "Desmarcar Todos", ["en"] = "Uncheck All" };
             target["undoAll"] = new() { ["pt"] = "Reverter", ["en"] = "Revert" };
-            target["confirmExec"] = new() { ["pt"] = "Confirmar Execução", ["en"] = "Confirm Execution" };
             target["tweakAppliedBadge"] = new() { ["pt"] = "Aplicado", ["en"] = "Applied" };
             target["tweakExecutingBadge"] = new() { ["pt"] = "Executando...", ["en"] = "Executing..." };
             target["consoleTitle"] = new() { ["pt"] = "Console de Execução (.BAT)", ["en"] = "Execution Console (.BAT)" };

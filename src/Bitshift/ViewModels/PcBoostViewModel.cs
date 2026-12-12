@@ -61,7 +61,6 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string updateCacheLabel = string.Empty;
         [ObservableProperty] private string oldLogsLabel = string.Empty;
         [ObservableProperty] private string unusedFilesLabel = string.Empty;
-        [ObservableProperty] private string thresholdLabel = string.Empty;
         [ObservableProperty] private string rescanBtnLabel = string.Empty;
         [ObservableProperty] private string cleanSelectedBtnLabel = string.Empty;
 
@@ -184,7 +183,6 @@ namespace Bitshift.ViewModels
             UpdateCacheLabel = _localizationService.Get("boostUpdateCache");
             OldLogsLabel = _localizationService.Get("boostOldLogs");
             UnusedFilesLabel = _localizationService.Format("boostUnusedFilesFormat", UnusedDaysThreshold);
-            ThresholdLabel = _localizationService.Get("boostMinAge");
             RescanBtnLabel = _localizationService.Get("boostRescan");
             CleanSelectedBtnLabel = _localizationService.Get("boostCleanSelected");
 
@@ -239,15 +237,6 @@ namespace Bitshift.ViewModels
                 if (snapshot.RamTotalGB > 0) RamTotalGb = snapshot.RamTotalGB;
                 RamFreeGb = Math.Max(0, RamTotalGb - RamUsedGb);
             });
-        }
-
-        [RelayCommand]
-        private async Task SetUnusedDaysThresholdAsync(string daysText)
-        {
-            if (!int.TryParse(daysText, out int days) || days == UnusedDaysThreshold) return;
-            UnusedDaysThreshold = days;
-            UpdateLocalizedTexts();
-            await ScanCleanerAsync();
         }
 
         [RelayCommand]

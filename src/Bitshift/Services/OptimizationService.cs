@@ -33,7 +33,6 @@ namespace Bitshift.Services
         private readonly ILocalizationService? _localizationService;
 
         private const int SystemMemoryListInformation = 80;
-        private const int MemoryFlushModifiedList = 3;
         private const int MemoryPurgeStandbyList = 4;
         private const int MemoryPurgeLowPriorityStandbyList = 5;
         private const uint TokenAdjustPrivileges = 0x0020;
@@ -63,13 +62,6 @@ namespace Bitshift.Services
             int systemInformationClass,
             ref int systemInformation,
             int systemInformationLength);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool SetSystemFileCacheSize(
-            IntPtr minimumFileCacheSize,
-            IntPtr maximumFileCacheSize,
-            uint flags);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -117,43 +109,46 @@ namespace Bitshift.Services
             {
                 try
                 {
-                    ulong availBefore = ReadAvailablePhysicalBytes();
+                    double freeZeroBefore = ReadFreeAndZeroPageBytes();
                     long workingSetBefore = Environment.WorkingSet;
 
-                    // 1. Purge Windows Standby List, Modified Page List, and System File Cache (requires Admin privileges)
-                    bool systemCacheCleared = TryPurgeSystemMemoryCache();
+                    // 1. Purge ONLY Windows Standby Lists (clean, unmapped cache pages).
+                    //    Avoids MemoryFlushModifiedList, SetSystemFileCacheSize, and third-party
+                    //    EmptyWorkingSet calls, which cause disk write bursts and hard page faults.
+                    bool standbyCleared = TryPurgeStandbyList();
 
-                    // 2. Compact managed heap and trim accessible user-mode process working sets
+                    // 2. Compact and trim only BITSHIFT's own process working set
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
                     GC.WaitForPendingFinalizers();
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
 
-                    int trimmed = TrimAccessibleProcessWorkingSets();
+                    using Process current = Process.GetCurrentProcess();
+                    bool selfTrimmed = EmptyWorkingSet(current.Handle) != 0;
 
-                    ulong availAfter = ReadAvailablePhysicalBytes();
+                    double freeZeroAfter = ReadFreeAndZeroPageBytes();
                     long workingSetAfter = Environment.WorkingSet;
                     double processFreedMb = workingSetBefore > workingSetAfter
                         ? (workingSetBefore - workingSetAfter) / 1024.0 / 1024.0
                         : 0.0;
-                    double systemFreedMb = availAfter > availBefore
-                        ? (availAfter - availBefore) / 1024.0 / 1024.0
+                    double standbyFreedMb = freeZeroAfter > freeZeroBefore
+                        ? (freeZeroAfter - freeZeroBefore) / 1024.0 / 1024.0
                         : 0.0;
 
-                    double freedMb = Math.Round(Math.Max(systemFreedMb, processFreedMb), 1);
+                    double freedMb = Math.Round(Math.Max(standbyFreedMb, processFreedMb), 1);
                     string timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture);
 
-                    string statusMsg = systemCacheCleared
-                        ? (_localizationService?.Format("boostRamResultFormat", timestamp, freedMb, trimmed)
-                            ?? $"System RAM cache cleared ({timestamp}): {freedMb:F1} MB freed ({trimmed} processes).")
-                        : (_localizationService?.Format("boostRamPartialResultFormat", timestamp, freedMb, trimmed)
-                            ?? $"User working sets trimmed ({timestamp}): {freedMb:F1} MB freed ({trimmed} processes). Run as Admin to clear global Standby cache.");
+                    string statusMsg = standbyCleared
+                        ? (_localizationService?.Format("boostRamResultFormat", timestamp, freedMb)
+                            ?? $"Windows Standby RAM cache cleared ({timestamp}): {freedMb:F1} MB released.")
+                        : (_localizationService?.Format("boostRamPartialResultFormat", timestamp, freedMb)
+                            ?? $"App memory trimmed ({timestamp}): {freedMb:F1} MB released. Run as Admin to clear Windows Standby cache.");
 
                     return new RamOptimizationResult
                     {
-                        Success = systemCacheCleared || trimmed > 0,
+                        Success = standbyCleared || selfTrimmed,
                         FreedMb = freedMb,
-                        TrimmedProcesses = trimmed,
-                        SystemCacheCleared = systemCacheCleared,
+                        TrimmedProcesses = selfTrimmed ? 1 : 0,
+                        SystemCacheCleared = standbyCleared,
                         Message = statusMsg,
                         Timestamp = timestamp
                     };
@@ -519,61 +514,41 @@ namespace Bitshift.Services
             return Math.Round(bytes / 1024.0 / 1024.0, 1);
         }
 
-        private static bool TryPurgeSystemMemoryCache()
+        private static bool TryPurgeStandbyList()
         {
-            bool standbyPurged = false;
-
-            if (TryEnablePrivilege("SeProfileSingleProcessPrivilege"))
+            if (!TryEnablePrivilege("SeProfileSingleProcessPrivilege"))
             {
-                int flushModified = MemoryFlushModifiedList;
-                _ = NtSetSystemInformation(SystemMemoryListInformation, ref flushModified, sizeof(int));
-
-                int purgeStandby = MemoryPurgeStandbyList;
-                int status = NtSetSystemInformation(SystemMemoryListInformation, ref purgeStandby, sizeof(int));
-                if (status == 0)
-                {
-                    standbyPurged = true;
-                }
-
-                int purgeLow = MemoryPurgeLowPriorityStandbyList;
-                int lowStatus = NtSetSystemInformation(SystemMemoryListInformation, ref purgeLow, sizeof(int));
-                if (lowStatus == 0)
-                {
-                    standbyPurged = true;
-                }
+                return false;
             }
 
-            if (TryEnablePrivilege("SeIncreaseQuotaPrivilege"))
+            bool standbyPurged = false;
+
+            int purgeLow = MemoryPurgeLowPriorityStandbyList;
+            if (NtSetSystemInformation(SystemMemoryListInformation, ref purgeLow, sizeof(int)) == 0)
             {
-                _ = SetSystemFileCacheSize(new IntPtr(-1), new IntPtr(-1), 0);
+                standbyPurged = true;
+            }
+
+            int purgeStandby = MemoryPurgeStandbyList;
+            if (NtSetSystemInformation(SystemMemoryListInformation, ref purgeStandby, sizeof(int)) == 0)
+            {
+                standbyPurged = true;
             }
 
             return standbyPurged;
         }
 
-        private static int TrimAccessibleProcessWorkingSets()
+        private static double ReadFreeAndZeroPageBytes()
         {
-            int trimmed = 0;
-            foreach (Process proc in Process.GetProcesses())
+            try
             {
-                try
-                {
-                    if (EmptyWorkingSet(proc.Handle) != 0)
-                    {
-                        trimmed++;
-                    }
-                }
-                catch
-                {
-                    // Protected system or anti-cheat processes deny handle access; skip safely
-                }
-                finally
-                {
-                    proc.Dispose();
-                }
+                using var counter = new PerformanceCounter("Memory", "Free & Zero Page List Bytes", readOnly: true);
+                return counter.NextValue();
             }
-
-            return trimmed;
+            catch
+            {
+                return 0.0;
+            }
         }
 
         private static bool TryEnablePrivilege(string privilegeName)
@@ -617,15 +592,6 @@ namespace Bitshift.Services
                     CloseHandle(tokenHandle);
                 }
             }
-        }
-
-        private static ulong ReadAvailablePhysicalBytes()
-        {
-            var status = new WmiTelemetryService.MEMORYSTATUSEX
-            {
-                dwLength = (uint)Marshal.SizeOf(typeof(WmiTelemetryService.MEMORYSTATUSEX))
-            };
-            return WmiTelemetryService.GlobalMemoryStatusEx(ref status) ? status.ullAvailPhys : 0;
         }
     }
 }

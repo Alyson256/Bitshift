@@ -11,7 +11,7 @@
 O BITSHIFT opera exclusivamente em espaço de usuário (Ring-3):
 
 - **Zero drivers de kernel:** nenhum driver não assinado (`WinRing0.sys` etc.) é carregado ou instalado.
-- **Sem interferência em outros processos:** a limpeza de RAM no **PC Boost** e na bandeja executa `EmptyWorkingSet` (`psapi.dll`) estritamente no próprio `Process.GetCurrentProcess().Handle` após `GC.Collect()`. O aplicativo não enumera nem altera memória de jogos ou processos de terceiros.
+- **Limpeza de RAM (Standby List) sem pico de disco:** em builds Release, a limpeza de RAM no **PC Boost** e na bandeja chama `NtSetSystemInformation(SystemMemoryListInformation)` (`ntdll.dll`) exclusivamente com `MemoryPurgeStandbyList` e `MemoryPurgeLowPriorityStandbyList` (`SeProfileSingleProcessPrivilege`), além de `GC.Collect()` e `EmptyWorkingSet` apenas no próprio processo do BITSHIFT. Evita propositalmente `MemoryFlushModifiedList`, `SetSystemFileCacheSize` e `EmptyWorkingSet` em processos de terceiros para não gerar picos de disco nem interferir em jogos ou anti-cheats. Desativada no modo Mock/Debug.
 - **Elevação UAC explícita:** o manifesto usa `asInvoker` por padrão; privilégios de Administrador só são solicitados quando o usuário clica no chip **Modo padrão** ou aplica scripts que exigem elevação em **Ajustes de Sistema**.
 
 ---

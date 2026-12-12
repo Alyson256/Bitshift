@@ -409,77 +409,21 @@
                             <TextBlock Grid.Column="1" Text="{Binding UnusedFilesSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource StatusWarningBrush}" Margin="12,0,0,0" />
                         </Grid>
 
-                        <!-- Footer: Dated Files Age Selector + Action Buttons -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding ThresholdLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,8,0"/>
-                                <Button Content="15d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="15" Margin="0,0,6,0" Padding="9,4">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
-                                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
-                                            <Setter Property="FontSize" Value="11"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="15">
-                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                                <Button Content="30d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="30" Margin="0,0,6,0" Padding="9,4">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
-                                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
-                                            <Setter Property="FontSize" Value="11"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="30">
-                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                                <Button Content="60d" Command="{Binding SetUnusedDaysThresholdCommand}" CommandParameter="60" Padding="9,4">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
-                                            <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
-                                            <Setter Property="FontSize" Value="11"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding UnusedDaysThreshold}" Value="60">
-                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                                                    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Content="{Binding RescanBtnLabel}" Command="{Binding ScanCleanerCommand}" Style="{StaticResource OutlineButton}" Padding="14,8" Margin="0,0,10,0" />
-                                <Button Content="{Binding CleanSelectedBtnLabel}" Command="{Binding CleanSystemCommand}" Padding="16,8">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource FlatActionButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsCleaningSystem}" Value="True">
-                                                    <Setter Property="IsEnabled" Value="False"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                            </StackPanel>
-                        </Grid>
+                        <!-- Footer: Action Buttons -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="{Binding RescanBtnLabel}" Command="{Binding ScanCleanerCommand}" Style="{StaticResource OutlineButton}" Padding="14,8" Margin="0,0,10,0" />
+                            <Button Content="{Binding CleanSelectedBtnLabel}" Command="{Binding CleanSystemCommand}" Padding="16,8">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource FlatActionButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCleaningSystem}" Value="True">
+                                                <Setter Property="IsEnabled" Value="False"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
 
                         <TextBlock Text="{Binding CleanerStatus}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11.5" Margin="0,12,0,0"
                                    Visibility="{Binding CleanerStatus, Converter={StaticResource BoolToVis}}" />
@@ -487,7 +431,7 @@
                 </Border>
             </StackPanel>
 
-            <!-- ── TAB 3: RAM Cleanup (Current Process Only) ── -->
+            <!-- ── TAB 3: RAM Standby Cache Cleanup ── -->
             <StackPanel>
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
@@ -509,23 +453,23 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Column="0" Margin="0,0,20,0">
-                            <Grid Margin="0,0,0,8">
+                        <StackPanel Grid.Column="0" Margin="0,0,24,0">
+                            <Grid Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding RamInUseLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,6,0"/>
-                                    <TextBlock Text="{Binding RamUsedGb, StringFormat={}{0:F1} GB}" Style="{StaticResource MonoDataStyle}" FontSize="12"/>
-                                    <TextBlock Text="  •  " Foreground="{DynamicResource TextMutedBrush}" FontSize="11" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding RamFreeLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,6,0"/>
-                                    <TextBlock Text="{Binding RamFreeGb, StringFormat={}{0:F1} GB}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="12"/>
-                                    <TextBlock Text="{Binding RamTotalGb, StringFormat=' / {0:F0} GB'}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    <TextBlock Text="{Binding RamInUseLabel}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding RamUsedGb, StringFormat={}{0:F1} GB}" Foreground="{DynamicResource ForegroundBrush}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock Text="  •  " Foreground="{DynamicResource TextMutedBrush}" FontSize="12" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding RamFreeLabel}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding RamFreeGb, StringFormat={}{0:F1} GB}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding RamTotalGb, StringFormat=' / {0:F0} GB'}" Foreground="{DynamicResource TextMutedBrush}" FontSize="13" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <TextBlock Text="{Binding RamUsagePercentage, StringFormat={}{0:F0}%}" Style="{StaticResource MonoDataStyle}" FontSize="12" />
+                                <TextBlock Text="{Binding RamUsagePercentage, StringFormat={}{0:F0}%}" HorizontalAlignment="Right" Foreground="{DynamicResource ForegroundBrush}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </Grid>
 
-                            <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding RamUsagePercentage}" Foreground="{DynamicResource StatusSuccessBrush}" Height="7" Margin="0,0,0,12"/>
+                            <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding RamUsagePercentage}" Foreground="{DynamicResource StatusSuccessBrush}" Height="8" Margin="0,0,0,12"/>
 
-                            <TextBlock Text="{Binding RamDescLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding RamStatus}" FontSize="11.5" Margin="0,10,0,0" TextWrapping="Wrap"
+                            <TextBlock Text="{Binding RamDescLabel}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" LineHeight="18" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding RamStatus}" FontSize="12" LineHeight="18" Margin="0,10,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding RamStatus, Converter={StaticResource BoolToVis}}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
