@@ -189,9 +189,11 @@ namespace Bitshift.Services
                 startInfo.EnvironmentVariables["CI"] = "1";
             }
 
+            Process? activeProcess = null;
             try
             {
                 using var process = new Process { StartInfo = startInfo };
+                activeProcess = process;
 
                 if (!startInfo.UseShellExecute)
                 {
@@ -243,6 +245,7 @@ namespace Bitshift.Services
             }
             catch (OperationCanceledException)
             {
+                TryKillProcessTree(activeProcess);
                 OutputReceived?.Invoke(_localizationService?.Get("batchCancelledLog") ?? "[WARNING] Operation cancelled by user.");
                 return new ScriptExecutionResult(
                     false,
@@ -254,6 +257,22 @@ namespace Bitshift.Services
             {
                 OutputReceived?.Invoke(_localizationService?.Format("batchExceptionFormat", ex.Message) ?? $"[ERROR] Execution exception: {ex.Message}");
                 return new ScriptExecutionResult(false, -1, outputBuilder.ToString(), ex.Message);
+            }
+        }
+
+        private static void TryKillProcessTree(Process? process)
+        {
+            if (process == null) return;
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+            }
+            catch
+            {
+                // Ignore if process already exited or elevation boundary blocks termination
             }
         }
     }

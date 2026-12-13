@@ -10,6 +10,6 @@ namespace Bitshift.Services.Abstractions
         Task<TelemetrySnapshot> GetSnapshotAsync();
         
         // Subscribes a callback to receive continuous telemetry updates
-        void StartMonitoring(Action<TelemetrySnapshot> onSnapshotUpdated, CancellationToken token);
+        Task StartMonitoring(Action<TelemetrySnapshot> onSnapshotUpdated, CancellationToken token);
     }
 }

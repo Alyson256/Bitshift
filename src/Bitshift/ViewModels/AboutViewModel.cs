@@ -10,8 +10,8 @@ namespace Bitshift.ViewModels
     {
         [ObservableProperty] private string pageTitle = string.Empty;
         [ObservableProperty] private string pageSubtitle = string.Empty;
-        [ObservableProperty] private string repositoryUrl = "https://github.com/Alyson256/Bitshift";
-        [ObservableProperty] private string kofiUrl = "https://ko-fi.com/alyson256";
+        [ObservableProperty] private string repositoryUrl = AppLinks.RepositoryUrl;
+        [ObservableProperty] private string kofiUrl = AppLinks.KofiUrl;
         [ObservableProperty] private string kofiStatusMessage = string.Empty;
 
         [ObservableProperty] private string archTitle = string.Empty;
@@ -111,7 +111,7 @@ namespace Bitshift.ViewModels
             }
             catch (Exception ex)
             {
-                _dialogService.Show("BITSHIFT", ex.Message, DialogMessageType.Error);
+                _dialogService.Show("BitShift", ex.Message, DialogMessageType.Error);
             }
         }
 

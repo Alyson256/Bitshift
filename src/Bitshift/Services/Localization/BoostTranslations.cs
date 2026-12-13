@@ -63,10 +63,10 @@ namespace Bitshift.Services.Localization
             target["boostRamSection"] = new() { ["pt"] = "Otimização de Memória RAM", ["en"] = "RAM Memory Optimization" };
             target["boostRamInUse"] = new() { ["pt"] = "Em uso", ["en"] = "In use" };
             target["boostRamFree"] = new() { ["pt"] = "Livre", ["en"] = "Free" };
-            target["boostRamDesc"] = new() { ["pt"] = "Libera apenas a Standby List do Windows (páginas de cache limpas em espera) sem forçar escrita em disco nem afetar jogos ou aplicativos ativos (requer Admin em modo Release).", ["en"] = "Purges only the Windows Standby List (clean cached standby pages) without triggering disk writes or touching active apps and games (requires Admin in Release mode)." };
+            target["boostRamDesc"] = new() { ["pt"] = "Libera o cache em espera do Windows (Standby List), cache de arquivos e working sets acessíveis em modo Release (requer Admin para limpeza global).", ["en"] = "Purges Windows Standby List cache, system file cache, and accessible working sets in Release mode (Admin required for global purge)." };
             target["boostCleanRamBtn"] = new() { ["pt"] = "Limpar RAM", ["en"] = "Clean RAM" };
-            target["boostRamResultFormat"] = new() { ["pt"] = "Cache Standby de RAM liberado ({0}): {1:F1} MB movidos para memória livre.", ["en"] = "Windows Standby RAM cache cleared ({0}): {1:F1} MB moved to free memory." };
-            target["boostRamPartialResultFormat"] = new() { ["pt"] = "Memória do app reduzida ({0}): {1:F1} MB liberados. Execute como Admin para limpar a Standby List do Windows.", ["en"] = "App memory trimmed ({0}): {1:F1} MB released. Run as Admin to purge the Windows Standby List." };
+            target["boostRamResultFormat"] = new() { ["pt"] = "Cache de RAM do sistema limpo ({0}): {1:F1} MB liberados ({2} processo(s)).", ["en"] = "System RAM cache cleared ({0}): {1:F1} MB freed ({2} process(es))." };
+            target["boostRamPartialResultFormat"] = new() { ["pt"] = "Working set do usuário limpo ({0}): {1:F1} MB liberados ({2} processo(s)). Execute como Admin para limpar o cache global.", ["en"] = "User working sets trimmed ({0}): {1:F1} MB freed ({2} process(es)). Run as Admin to clear global standby cache." };
             target["boostRamMockDisabled"] = new() { ["pt"] = "Limpeza de cache de RAM do sistema desativada no modo mock (use a versão Release).", ["en"] = "System RAM cache cleanup is disabled in mock mode (use the Release build)." };
         }
     }

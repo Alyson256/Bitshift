@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Markup;
@@ -16,6 +17,13 @@ namespace Bitshift
 {
     public partial class App : Application
     {
+        private const string SingleInstanceMutexName = "Local\\Bitshift.SingleInstance.Mutex";
+        private const string ShowWindowEventName = "Local\\Bitshift.ShowWindow.Event";
+
+        private Mutex? _singleInstanceMutex;
+        private EventWaitHandle? _showWindowEvent;
+        private RegisteredWaitHandle? _showWindowWaitHandle;
+
         public new static App Current => (App)Application.Current;
         public IServiceProvider Services { get; }
 
@@ -66,13 +74,13 @@ namespace Bitshift
                 services.AddSingleton<IClipboardService, ClipboardService>();
             }
 
-            // ViewModels
+            // ViewModels (Singletons preserve console logs, status, and running tasks across tab switches)
             services.AddTransient<MainViewModel>();
-            services.AddTransient<DashboardViewModel>();
-            services.AddTransient<PcBoostViewModel>();
-            services.AddTransient<CustomTweaksViewModel>();
-            services.AddTransient<SettingsViewModel>();
-            services.AddTransient<AboutViewModel>();
+            services.AddSingleton<DashboardViewModel>();
+            services.AddSingleton<PcBoostViewModel>();
+            services.AddSingleton<CustomTweaksViewModel>();
+            services.AddSingleton<SettingsViewModel>();
+            services.AddSingleton<AboutViewModel>();
 
             // Views
             services.AddTransient<MainWindow>();
@@ -104,6 +112,45 @@ namespace Bitshift
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool createdNew);
+            if (!createdNew)
+            {
+                try
+                {
+                    using var existingEvent = EventWaitHandle.OpenExisting(ShowWindowEventName);
+                    existingEvent.Set();
+                }
+                catch
+                {
+                    // Existing instance may still be initializing or shutting down
+                }
+
+                _singleInstanceMutex.Dispose();
+                _singleInstanceMutex = null;
+                Shutdown(0);
+                return;
+            }
+
+            _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
+            _showWindowWaitHandle = ThreadPool.RegisterWaitForSingleObject(
+                _showWindowEvent,
+                static (state, _) =>
+                {
+                    if (state is App app)
+                    {
+                        app.Dispatcher.BeginInvoke(() =>
+                        {
+                            if (app.MainWindow is MainWindow mw)
+                            {
+                                mw.RestoreFromTray();
+                            }
+                        });
+                    }
+                },
+                this,
+                Timeout.Infinite,
+                executeOnlyOnce: false);
 
             try
             {
@@ -215,6 +262,25 @@ namespace Bitshift
 
         protected override void OnExit(ExitEventArgs e)
         {
+            _showWindowWaitHandle?.Unregister(null);
+            _showWindowWaitHandle = null;
+            _showWindowEvent?.Dispose();
+            _showWindowEvent = null;
+
+            if (_singleInstanceMutex != null)
+            {
+                try
+                {
+                    _singleInstanceMutex.ReleaseMutex();
+                }
+                catch
+                {
+                    // Ignore if mutex was not owned by exiting thread
+                }
+                _singleInstanceMutex.Dispose();
+                _singleInstanceMutex = null;
+            }
+
             Services.GetService<ITrayIconService>()?.Dispose();
             if (Services is IDisposable disposableServices)
             {

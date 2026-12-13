@@ -27,9 +27,9 @@ Como o executável ainda não possui assinatura digital e **Ajustes de Sistema**
 
 ### Limpeza de Cache de RAM & Standby do Sistema
 
-**Risco: 🟢 Nenhum**
+**Risco: 🟢 Baixo**
 
-Em builds Release, solicita `SeProfileSingleProcessPrivilege` para purgar apenas as listas Standby limpas do Windows (`MemoryPurgeStandbyList` / `MemoryPurgeLowPriorityStandbyList`) via `NtSetSystemInformation` (`ntdll.dll`), seguido de `GC.Collect()` e `EmptyWorkingSet` estritamente no próprio processo do BITSHIFT. Processos de terceiros, jogos, Modified Page List e o cache de arquivos ativo não são tocados — evitando picos de escrita em disco e rajadas de page faults. Sem privilégios de Administrador, limpa apenas o working set do próprio app. Desativada no modo Mock/Debug.
+Em builds Release, solicita `SeProfileSingleProcessPrivilege` e `SeIncreaseQuotaPrivilege` para purgar as listas Standby e Modified do Windows via `NtSetSystemInformation` (`ntdll.dll`), reduz o cache de arquivos via `SetSystemFileCacheSize`, executa `GC.Collect()` e aplica `EmptyWorkingSet` (`psapi.dll`) nos processos de usuário acessíveis (processos protegidos, do sistema e anti-cheats são ignorados com segurança ao recusar acesso). Sem privilégios de Administrador, limpa apenas os working sets acessíveis do usuário. Desativada no modo Mock/Debug. Pode causar breves leituras de disco enquanto apps ativos recarregam páginas necessárias.
 
 ### Arquivos Antigos & Limpeza Segura do Sistema
 

@@ -4,6 +4,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Models;
@@ -17,6 +18,7 @@ namespace Bitshift.ViewModels
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService _localizationService;
         private readonly IDialogService _dialogService;
+        private CancellationTokenSource? _executionCts;
         private bool _disposed;
 
         private readonly ObservableCollection<TweakItem> _allTweaks = new();
@@ -30,6 +32,7 @@ namespace Bitshift.ViewModels
         [NotifyCanExecuteChangedFor(nameof(ApplySelectedCommand))]
         [NotifyCanExecuteChangedFor(nameof(ClearAllCommand))]
         [NotifyCanExecuteChangedFor(nameof(UndoAllCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CancelExecutionCommand))]
         private bool isExecuting;
 
         [ObservableProperty]
@@ -43,6 +46,12 @@ namespace Bitshift.ViewModels
         [ObservableProperty]
         private string selectedCountText = string.Empty;
 
+        [ObservableProperty]
+        private bool isConsoleExpanded;
+
+        [ObservableProperty]
+        private string consoleToggleLabel = string.Empty;
+
         // Localized labels
         [ObservableProperty] private string pageTitle = string.Empty;
         [ObservableProperty] private string pageDesc = string.Empty;
@@ -50,6 +59,7 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string selectAllLabel = string.Empty;
         [ObservableProperty] private string clearAllLabel = string.Empty;
         [ObservableProperty] private string undoAllLabel = string.Empty;
+        [ObservableProperty] private string cancelLabel = string.Empty;
         [ObservableProperty] private string catAllLabel = string.Empty;
         [ObservableProperty] private string catPerfLabel = string.Empty;
         [ObservableProperty] private string catPrivLabel = string.Empty;
@@ -128,6 +138,7 @@ namespace Bitshift.ViewModels
             SelectAllLabel = _localizationService.Get("selectAll");
             ClearAllLabel = _localizationService.Get("clearAll");
             UndoAllLabel = _localizationService.Get("undoAll");
+            CancelLabel = _localizationService.Get("cancel");
             CatAllLabel = _localizationService.Get("catAll");
             CatPerfLabel = _localizationService.Get("catPerf");
             CatPrivLabel = _localizationService.Get("catPriv");
@@ -139,6 +150,7 @@ namespace Bitshift.ViewModels
             ExecutingBadgeLabel = _localizationService.Get("tweakExecutingBadge");
             ConsoleTitleLabel = _localizationService.Get("consoleTitle");
             ClearLogsLabel = _localizationService.Get("clearLogs");
+            UpdateConsoleToggleLabel();
 
             if (!IsExecuting)
             {
@@ -223,18 +235,53 @@ namespace Bitshift.ViewModels
 
         private bool CanApplySelected() => HasSelectedTweaks && !IsExecuting;
 
+        partial void OnIsConsoleExpandedChanged(bool value)
+        {
+            UpdateConsoleToggleLabel();
+        }
+
+        private void UpdateConsoleToggleLabel()
+        {
+            ConsoleToggleLabel = _localizationService.Get(IsConsoleExpanded ? "consoleHide" : "consoleShow");
+        }
+
+        [RelayCommand]
+        private void ToggleConsole()
+        {
+            IsConsoleExpanded = !IsConsoleExpanded;
+        }
+
+        private bool CanCancelExecution() => IsExecuting;
+
+        [RelayCommand(CanExecute = nameof(CanCancelExecution))]
+        private void CancelExecution()
+        {
+            _executionCts?.Cancel();
+        }
+
         [RelayCommand(CanExecute = nameof(CanApplySelected))]
         private async Task ApplySelectedAsync()
         {
             var selected = _allTweaks.Where(t => t.IsSelected).ToList();
             if (selected.Count == 0 || IsExecuting) return;
 
+            bool hasRestorePoint = selected.Any(t => string.Equals(t.Id, "restore_point", StringComparison.OrdinalIgnoreCase));
+            string confirmMsg = hasRestorePoint
+                ? _localizationService.Format("confirmApplyMsgFormat", selected.Count)
+                : _localizationService.Format("confirmApplyNoRestoreMsgFormat", selected.Count);
+
             if (!_dialogService.Confirm(
                     _localizationService.Get("confirmApplyTitle"),
-                    _localizationService.Format("confirmApplyMsgFormat", selected.Count)))
+                    confirmMsg,
+                    hasRestorePoint ? DialogMessageType.Question : DialogMessageType.Warning))
             {
                 return;
             }
+
+            IsConsoleExpanded = true;
+            _executionCts?.Dispose();
+            _executionCts = new CancellationTokenSource();
+            CancellationToken token = _executionCts.Token;
 
             IsExecuting = true;
             bool hadFailures = false;
@@ -243,8 +290,9 @@ namespace Bitshift.ViewModels
                 ExecutionStatus = _localizationService.Get("execStarting");
                 foreach (var tweak in selected)
                 {
+                    token.ThrowIfCancellationRequested();
                     ExecutionStatus = _localizationService.Format("execItemFormat", tweak.LocalizedName);
-                    var result = await _tweakService.ExecuteTweakAsync(tweak.Id);
+                    var result = await _tweakService.ExecuteTweakAsync(tweak.Id, token);
                     tweak.IsApplied = result.Success;
                     if (!result.Success)
                     {
@@ -260,6 +308,10 @@ namespace Bitshift.ViewModels
                     ExecutionStatus = _localizationService.Get("execAllSuccess");
                 }
             }
+            catch (OperationCanceledException)
+            {
+                ExecutionStatus = _localizationService.Get("batchCancelledErr");
+            }
             catch (Exception ex)
             {
                 ExecutionStatus = _localizationService.Format("execErrorFormat", ex.Message);
@@ -269,10 +321,17 @@ namespace Bitshift.ViewModels
                 IsExecuting = false;
             }
 
-            await Task.Delay(3000);
-            if (!_disposed && !IsExecuting)
+            try
             {
-                ExecutionStatus = _localizationService.Get("statusReady");
+                await Task.Delay(3000, token);
+                if (!_disposed && !IsExecuting)
+                {
+                    ExecutionStatus = _localizationService.Get("statusReady");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Ignore delay cancellation on dispose or new run
             }
         }
 
@@ -291,11 +350,16 @@ namespace Bitshift.ViewModels
                 return;
             }
 
+            IsConsoleExpanded = true;
+            _executionCts?.Dispose();
+            _executionCts = new CancellationTokenSource();
+            CancellationToken token = _executionCts.Token;
+
             IsExecuting = true;
             try
             {
                 ExecutionStatus = _localizationService.Get("undoRunning");
-                var res = await _tweakService.UndoAllAsync();
+                var res = await _tweakService.UndoAllAsync(token);
                 if (res.Success)
                 {
                     foreach (var tweak in _allTweaks)
@@ -310,6 +374,10 @@ namespace Bitshift.ViewModels
                         ? _localizationService.Get("undoWarnings")
                         : _localizationService.Format("undoFailedFormat", res.Error);
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                ExecutionStatus = _localizationService.Get("batchCancelledErr");
             }
             catch (Exception ex)
             {
@@ -331,6 +399,9 @@ namespace Bitshift.ViewModels
         {
             if (_disposed) return;
             _disposed = true;
+            _executionCts?.Cancel();
+            _executionCts?.Dispose();
+            _executionCts = null;
             foreach (var tweak in _allTweaks)
             {
                 tweak.PropertyChanged -= OnTweakPropertyChanged;

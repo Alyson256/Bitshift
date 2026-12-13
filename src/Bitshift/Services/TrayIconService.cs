@@ -4,10 +4,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
-using System.Windows.Media;
 using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services
@@ -57,8 +54,18 @@ namespace Bitshift.Services
         private const int MdtEffectiveDpi = 0;
         private static readonly IntPtr IdiApplication = new(32512);
 
+        private const uint MfString = 0x00000000;
+        private const uint MfSeparator = 0x00000800;
+        private const uint MfGrayed = 0x00000001;
+        private const uint TpmLeftAlign = 0x0000;
+        private const uint TpmBottomAlign = 0x0020;
+        private const uint TpmRightButton = 0x0002;
+        private const uint TpmReturnCmd = 0x0100;
+        private const uint CmdOpen = 1001;
+        private const uint CmdCleanRam = 1002;
+        private const uint CmdExit = 1003;
+
         private readonly ILocalizationService _localizationService;
-        private readonly IWindowsThemeService? _themeService;
         private readonly object _syncLock = new();
 
         private HwndSource? _hwndSource;
@@ -72,12 +79,6 @@ namespace Bitshift.Services
         private bool _isVisible;
         private int _disposedFlag;
 
-        private ContextMenu? _contextMenu;
-        private MenuItem? _openItem;
-        private MenuItem? _cleanRamItem;
-        private MenuItem? _exitItem;
-        private Separator? _separatorItem;
-
         private Action? _onOpenRequested;
         private Func<Task>? _onCleanRamRequested;
         private Action? _onExitRequested;
@@ -89,13 +90,9 @@ namespace Bitshift.Services
             ILocalizationService localizationService,
             IWindowsThemeService? themeService = null)
         {
+            _ = themeService;
             _localizationService = localizationService;
-            _themeService = themeService;
             _localizationService.LanguageChanged += OnLanguageChanged;
-            if (_themeService != null)
-            {
-                _themeService.ThemeChanged += OnThemeChanged;
-            }
         }
 
         public void Initialize(Action onOpenRequested, Func<Task> onCleanRamRequested, Action onExitRequested)
@@ -123,10 +120,8 @@ namespace Bitshift.Services
 
             _taskbarCreatedMessage = RegisterWindowMessageW("TaskbarCreated");
 
-            BuildContextMenu();
             ReloadIconForDpi(GetWindowDpi(_hwnd));
             RefreshLocalizedLabels();
-            ApplyThemeToContextMenu();
         }
 
         public void SetVisible(bool visible)
@@ -166,59 +161,14 @@ namespace Bitshift.Services
             }
         }
 
-        private void BuildContextMenu()
-        {
-            var menu = new ContextMenu
-            {
-                StaysOpen = false,
-                Placement = PlacementMode.AbsolutePoint,
-                HasDropShadow = false
-            };
-            menu.Opened += (_, _) =>
-            {
-                if (menu.Parent is Popup popup)
-                {
-                    popup.PopupAnimation = PopupAnimation.None;
-                    popup.AllowsTransparency = false;
-                }
-            };
-            menu.Closed += (_, _) => menu.PlacementTarget = null;
-            _contextMenu = menu;
-
-            _openItem = new MenuItem { FontWeight = FontWeights.SemiBold };
-            _openItem.Click += (_, _) => DispatchToUi(() => _onOpenRequested?.Invoke());
-
-            _cleanRamItem = new MenuItem();
-            _cleanRamItem.Click += async (_, _) => await HandleCleanRamClickAsync();
-
-            _separatorItem = new Separator();
-
-            _exitItem = new MenuItem();
-            _exitItem.Click += (_, _) => DispatchToUi(() => _onExitRequested?.Invoke());
-
-            _contextMenu.Items.Add(_openItem);
-            _contextMenu.Items.Add(_cleanRamItem);
-            _contextMenu.Items.Add(_separatorItem);
-            _contextMenu.Items.Add(_exitItem);
-        }
-
         private void OnLanguageChanged()
         {
             DispatchToUi(RefreshLocalizedLabels);
         }
 
-        private void OnThemeChanged()
-        {
-            DispatchToUi(ApplyThemeToContextMenu);
-        }
-
         private void RefreshLocalizedLabels()
         {
             if (Volatile.Read(ref _disposedFlag) != 0) return;
-
-            if (_openItem != null) _openItem.Header = _localizationService.Get("trayOpen");
-            if (_cleanRamItem != null) _cleanRamItem.Header = _localizationService.Get("trayCleanRam");
-            if (_exitItem != null) _exitItem.Header = _localizationService.Get("trayExit");
 
             lock (_syncLock)
             {
@@ -230,42 +180,6 @@ namespace Bitshift.Services
                     Shell_NotifyIconW(NimModify, ref nid);
                 }
             }
-        }
-
-        private void ApplyThemeToContextMenu()
-        {
-            if (_contextMenu == null || Volatile.Read(ref _disposedFlag) != 0) return;
-
-            bool isDark = _themeService?.IsDarkMode ?? true;
-
-            Brush bg = ResolveThemeBrush("SurfaceElevatedBrush", isDark ? Color.FromRgb(0x0F, 0x0F, 0x15) : Color.FromRgb(0xF8, 0xFA, 0xFC));
-            Brush border = ResolveThemeBrush("CardBorderBrush", isDark ? Color.FromRgb(0x5F, 0x5F, 0x6B) : Color.FromRgb(0x82, 0x82, 0x8D));
-            Brush fgPrimary = ResolveThemeBrush("ForegroundBrush", isDark ? Color.FromRgb(0xFA, 0xFA, 0xFA) : Color.FromRgb(0x09, 0x09, 0x0B));
-            Brush fgSecondary = ResolveThemeBrush("TextSecondaryBrush", isDark ? Color.FromRgb(0xD4, 0xD4, 0xD8) : Color.FromRgb(0x27, 0x27, 0x2A));
-            Brush fgDanger = ResolveThemeBrush("StatusDangerBrush", isDark ? Color.FromRgb(0xFB, 0x71, 0x85) : Color.FromRgb(0xBE, 0x12, 0x3C));
-            Brush sepBrush = ResolveThemeBrush("DividerBrush", isDark ? Color.FromRgb(0x3E, 0x3E, 0x4A) : Color.FromRgb(0xA1, 0xA1, 0xAA));
-
-            _contextMenu.Background = bg;
-            _contextMenu.BorderBrush = border;
-            _contextMenu.BorderThickness = new Thickness(1);
-            _contextMenu.Padding = new Thickness(4);
-
-            if (_openItem != null) _openItem.Foreground = fgPrimary;
-            if (_cleanRamItem != null) _cleanRamItem.Foreground = fgSecondary;
-            if (_exitItem != null) _exitItem.Foreground = fgDanger;
-            if (_separatorItem != null) _separatorItem.Background = sepBrush;
-        }
-
-        private static Brush ResolveThemeBrush(string key, Color fallbackColor)
-        {
-            if (Application.Current?.TryFindResource(key) is Brush resourceBrush)
-            {
-                return resourceBrush;
-            }
-
-            var fallback = new SolidColorBrush(fallbackColor);
-            fallback.Freeze();
-            return fallback;
         }
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -296,18 +210,8 @@ namespace Bitshift.Services
                 return IntPtr.Zero;
             }
 
-            if (msg == WmSettingChange)
+            if (msg == WmSettingChange || msg == WmActivate)
             {
-                ApplyThemeToContextMenu();
-                return IntPtr.Zero;
-            }
-
-            if (msg == WmActivate && (wParam.ToInt64() & 0xFFFF) == WaInactive)
-            {
-                if (_contextMenu != null && _contextMenu.IsOpen)
-                {
-                    _contextMenu.IsOpen = false;
-                }
                 return IntPtr.Zero;
             }
 
@@ -320,10 +224,6 @@ namespace Bitshift.Services
                     case WmLButtonDblClk:
                     case NinSelect:
                     case NinKeySelect:
-                        if (_contextMenu != null && _contextMenu.IsOpen)
-                        {
-                            _contextMenu.IsOpen = false;
-                        }
                         DispatchToUi(() => _onOpenRequested?.Invoke());
                         handled = true;
                         break;
@@ -348,7 +248,7 @@ namespace Bitshift.Services
 
         private void ShowContextMenuAtCursor(IntPtr wParamAnchor)
         {
-            if (_contextMenu == null || _hwnd == IntPtr.Zero || Volatile.Read(ref _disposedFlag) != 0) return;
+            if (_hwnd == IntPtr.Zero || Volatile.Read(ref _disposedFlag) != 0) return;
 
             int px;
             int py;
@@ -368,26 +268,50 @@ namespace Bitshift.Services
                 return;
             }
 
-            // Move the zero-size sink window onto the target monitor so WPF popup DPI matches that monitor.
-            SetWindowPos(_hwnd, IntPtr.Zero, px, py, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+            IntPtr hMenu = CreatePopupMenu();
+            if (hMenu == IntPtr.Zero) return;
 
-            uint monitorDpi = GetDpiForPoint(px, py);
-            double scale = monitorDpi / 96.0;
-            double dipX = px / scale;
-            double dipY = py / scale;
+            uint selectedCmd = 0;
+            try
+            {
+                AppendMenuW(hMenu, MfString, new UIntPtr(CmdOpen), _localizationService.Get("trayOpen"));
+                AppendMenuW(
+                    hMenu,
+                    _isCleaningRam ? MfString | MfGrayed : MfString,
+                    new UIntPtr(CmdCleanRam),
+                    _localizationService.Get("trayCleanRam"));
+                AppendMenuW(hMenu, MfSeparator, UIntPtr.Zero, null);
+                AppendMenuW(hMenu, MfString, new UIntPtr(CmdExit), _localizationService.Get("trayExit"));
+                SetMenuDefaultItem(hMenu, 0, true);
 
-            ApplyThemeToContextMenu();
-            RefreshLocalizedLabels();
+                // Win32 requirement: foreground window + WM_NULL so menu dismisses cleanly on outside click
+                SetForegroundWindow(_hwnd);
+                selectedCmd = TrackPopupMenuEx(
+                    hMenu,
+                    TpmLeftAlign | TpmBottomAlign | TpmRightButton | TpmReturnCmd,
+                    px,
+                    py,
+                    _hwnd,
+                    IntPtr.Zero);
+                PostMessageW(_hwnd, WmNull, IntPtr.Zero, IntPtr.Zero);
+            }
+            finally
+            {
+                DestroyMenu(hMenu);
+            }
 
-            // Win32 tray menu requirement: bring sink window to foreground before opening,
-            // and post WM_NULL so the menu dismisses reliably when clicking outside.
-            SetForegroundWindow(_hwnd);
-
-            _contextMenu.HorizontalOffset = dipX;
-            _contextMenu.VerticalOffset = dipY;
-            _contextMenu.IsOpen = true;
-
-            PostMessageW(_hwnd, WmNull, IntPtr.Zero, IntPtr.Zero);
+            switch (selectedCmd)
+            {
+                case CmdOpen:
+                    DispatchToUi(() => _onOpenRequested?.Invoke());
+                    break;
+                case CmdCleanRam:
+                    DispatchToUi(async () => await HandleCleanRamClickAsync());
+                    break;
+                case CmdExit:
+                    DispatchToUi(() => _onExitRequested?.Invoke());
+                    break;
+            }
         }
 
         private void EnsureTrayIconAddedLocked()
@@ -649,10 +573,6 @@ namespace Bitshift.Services
             if (Interlocked.Exchange(ref _disposedFlag, 1) != 0) return;
 
             _localizationService.LanguageChanged -= OnLanguageChanged;
-            if (_themeService != null)
-            {
-                _themeService.ThemeChanged -= OnThemeChanged;
-            }
 
             HwndSource? sourceToDispose;
             lock (_syncLock)
@@ -670,26 +590,6 @@ namespace Bitshift.Services
                 sourceToDispose = _hwndSource;
                 _hwndSource = null;
                 _hwnd = IntPtr.Zero;
-            }
-
-            if (_contextMenu != null)
-            {
-                var menu = _contextMenu;
-                _contextMenu = null;
-                _openItem = null;
-                _cleanRamItem = null;
-                _exitItem = null;
-                _separatorItem = null;
-
-                var dispatcher = menu.Dispatcher;
-                if (dispatcher.CheckAccess())
-                {
-                    menu.IsOpen = false;
-                }
-                else if (!dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
-                {
-                    dispatcher.BeginInvoke(() => menu.IsOpen = false);
-                }
             }
 
             if (sourceToDispose != null)
@@ -800,5 +700,23 @@ namespace Bitshift.Services
 
         [DllImport("shcore.dll")]
         private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr CreatePopupMenu();
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool AppendMenuW(IntPtr hMenu, uint uFlags, UIntPtr uIDNewItem, string? lpNewItem);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetMenuDefaultItem(IntPtr hMenu, uint uItem, [MarshalAs(UnmanagedType.Bool)] bool fByPos);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint TrackPopupMenuEx(IntPtr hMenu, uint uFlags, int x, int y, IntPtr hwnd, IntPtr lptpm);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool DestroyMenu(IntPtr hMenu);
     }
 }

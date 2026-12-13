@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -15,6 +16,7 @@ namespace Bitshift.ViewModels
     {
         private readonly ILocalizationService _localizationService;
         private readonly IServiceProvider _serviceProvider;
+        private readonly HashSet<IDisposable> _activeViewModels = new();
         private readonly IWindowsThemeService _themeService;
         private readonly IBatchExecutionService _batchService;
         private readonly ISettingsService _settingsService;
@@ -27,7 +29,7 @@ namespace Bitshift.ViewModels
         private bool _disposed;
 
         [ObservableProperty]
-        private string title = "BITSHIFT";
+        private string title = "BitShift";
 
         [ObservableProperty]
         private ObservableObject currentViewModel;
@@ -75,7 +77,7 @@ namespace Bitshift.ViewModels
         private string expandSidebarTooltip = "Expand sidebar";
 
         [ObservableProperty]
-        private string latestReleaseUrl = "https://github.com/Alyson256/Bitshift/releases";
+        private string latestReleaseUrl = AppLinks.ReleasesUrl;
 
         [ObservableProperty]
         private string activeView = "dashboard";
@@ -258,7 +260,7 @@ namespace Bitshift.ViewModels
             }
             catch (Exception ex)
             {
-                _dialogService.Show("BITSHIFT", ex.Message, DialogMessageType.Error);
+                _dialogService.Show("BitShift", ex.Message, DialogMessageType.Error);
             }
         }
 
@@ -267,11 +269,11 @@ namespace Bitshift.ViewModels
         {
             try
             {
-                _launcher.OpenUrl("https://ko-fi.com/alyson256");
+                _launcher.OpenUrl(AppLinks.KofiUrl);
             }
             catch (Exception ex)
             {
-                _dialogService.Show("BITSHIFT", ex.Message, DialogMessageType.Error);
+                _dialogService.Show("BitShift", ex.Message, DialogMessageType.Error);
             }
         }
 
@@ -338,6 +340,10 @@ namespace Bitshift.ViewModels
             {
                 dashboard.SetWindowActive(isActive);
             }
+            else if (CurrentViewModel is PcBoostViewModel pcBoost)
+            {
+                pcBoost.SetWindowActive(isActive);
+            }
         }
 
         [RelayCommand]
@@ -355,14 +361,27 @@ namespace Bitshift.ViewModels
 
             if (nextViewModel == null) return;
 
-            if (!ReferenceEquals(CurrentViewModel, nextViewModel) && CurrentViewModel is IDisposable oldViewModel)
+            if (CurrentViewModel is DashboardViewModel oldDashboard)
             {
-                oldViewModel.Dispose();
+                oldDashboard.SetWindowActive(false);
+            }
+            else if (CurrentViewModel is PcBoostViewModel oldPcBoost)
+            {
+                oldPcBoost.SetWindowActive(false);
+            }
+
+            if (nextViewModel is IDisposable disposableVm)
+            {
+                _activeViewModels.Add(disposableVm);
             }
 
             if (nextViewModel is DashboardViewModel nextDashboard)
             {
                 nextDashboard.SetWindowActive(_isWindowActive);
+            }
+            else if (nextViewModel is PcBoostViewModel nextPcBoost)
+            {
+                nextPcBoost.SetWindowActive(_isWindowActive);
             }
 
             ActiveView = viewName;
@@ -373,6 +392,11 @@ namespace Bitshift.ViewModels
         {
             if (_disposed) return;
             _disposed = true;
+            foreach (var vm in _activeViewModels)
+            {
+                vm.Dispose();
+            }
+            _activeViewModels.Clear();
             _lifecycleCts.Cancel();
             _lifecycleCts.Dispose();
             _localizationService.LanguageChanged -= OnLanguageChanged;

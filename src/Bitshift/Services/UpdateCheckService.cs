@@ -13,15 +13,15 @@ namespace Bitshift.Services
 {
     public sealed class UpdateCheckService : IUpdateCheckService, IDisposable
     {
-        private const string Owner = "Alyson256";
-        private const string Repo = "Bitshift";
+        private const string Owner = AppLinks.RepositoryOwner;
+        private const string Repo = AppLinks.RepositoryName;
         private static string AppVersion => AppVersionProvider.Version;
 
         private readonly HttpClient _httpClient;
 
         public string CurrentVersion => AppVersion;
-        public string RepositoryUrl => $"https://github.com/{Owner}/{Repo}";
-        private string ReleasesUrl => $"{RepositoryUrl}/releases";
+        public string RepositoryUrl => AppLinks.RepositoryUrl;
+        private string ReleasesUrl => AppLinks.ReleasesUrl;
 
         public UpdateCheckService()
         {

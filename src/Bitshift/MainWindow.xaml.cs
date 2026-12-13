@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Services;
@@ -15,6 +16,9 @@ namespace Bitshift
         private readonly ITrayIconService _trayIconService;
         private readonly IOptimizationService _optimizationService;
         private readonly ILocalizationService _localizationService;
+
+        [DllImport("psapi.dll", SetLastError = true)]
+        private static extern int EmptyWorkingSet(IntPtr hwProc);
 
         public MainWindow(
             MainViewModel viewModel,
@@ -59,13 +63,9 @@ namespace Bitshift
                 ShowInTaskbar = false;
                 Hide();
                 _trayIconService.SetVisible(true);
-
-                if (_settingsService.Current.ShowTrayNotificationOnMinimize)
-                {
-                    _trayIconService.ShowNotification(
-                        "BITSHIFT",
-                        _localizationService.Get("trayMinimizedMsg"));
-                }
+                NotifyTelemetryVisibility();
+                TrimWorkingSetForTray();
+                return;
             }
 
             NotifyTelemetryVisibility();
@@ -97,7 +97,7 @@ namespace Bitshift
             base.OnClosed(e);
         }
 
-        private void RestoreFromTray()
+        public void RestoreFromTray()
         {
             ShowInTaskbar = true;
             Show();
@@ -118,7 +118,22 @@ namespace Bitshift
                 : res.Success
                     ? _localizationService.Get("trayRamCleanedMsg")
                     : _localizationService.Get("trayRamErrorMsg");
-            _trayIconService.ShowNotification("BITSHIFT", message, isError: !res.Success);
+            _trayIconService.ShowNotification("BitShift", message, isError: !res.Success);
+        }
+
+        private static void TrimWorkingSetForTray()
+        {
+            try
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                using Process current = Process.GetCurrentProcess();
+                _ = EmptyWorkingSet(current.Handle);
+            }
+            catch
+            {
+                // Best-effort working set trim when hiding to tray
+            }
         }
 
         private void ExitFromTray()

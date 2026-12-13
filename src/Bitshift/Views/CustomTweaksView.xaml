@@ -46,7 +46,7 @@
             <RowDefinition Height="Auto"/> <!-- Header + Primary Actions -->
             <RowDefinition Height="Auto"/> <!-- Category Tabs + Selected Count -->
             <RowDefinition Height="*"/>    <!-- Tweaks List -->
-            <RowDefinition Height="165"/>  <!-- Console Drawer -->
+            <RowDefinition Height="Auto"/> <!-- Collapsible Console Drawer -->
         </Grid.RowDefinitions>
 
         <!-- Header (standardized with Overview / Settings / PC Boost) -->
@@ -67,6 +67,8 @@
                 <Button Content="{Binding ClearAllLabel}" Command="{Binding ClearAllCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,8,0" Padding="11,7"/>
                 <Button Content="{Binding UndoAllLabel}" Command="{Binding UndoAllCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,8,0" Padding="11,7"/>
                 <Button Content="{Binding ApplySelectedLabel}" Command="{Binding ApplySelectedCommand}" Style="{StaticResource PrimaryButton}" Padding="14,7"/>
+                <Button Content="{Binding CancelLabel}" Command="{Binding CancelExecutionCommand}" Style="{StaticResource OutlineButton}" Margin="8,0,0,0" Padding="11,7"
+                        Visibility="{Binding IsExecuting, Converter={StaticResource BoolToVis}}"/>
             </StackPanel>
         </Grid>
 
@@ -181,11 +183,21 @@
                 </StackPanel>
             </Border>
 
-            <TextBlock Grid.Column="1" Text="{Binding SelectedCountText}" Style="{StaticResource MonoLabelStyle}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <TextBlock Text="{Binding SelectedCountText}" Style="{StaticResource MonoLabelStyle}" VerticalAlignment="Center"/>
+                <Button Command="{Binding ToggleConsoleCommand}" Background="Transparent" BorderThickness="0"
+                        Foreground="{DynamicResource AccentTextBrush}" Cursor="Hand" FontSize="11" FontWeight="SemiBold"
+                        Margin="12,0,0,0" Padding="4,2" ToolTip="{Binding ConsoleTitleLabel}" ToolTipService.Placement="Bottom">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE756;" Style="{StaticResource FluentIconSm}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ConsoleToggleLabel}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
         </Grid>
 
         <!-- Tweaks List (with right inner margin before scrollbar, zero boxed tags) -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,12">
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,8">
             <ItemsControl ItemsSource="{Binding FilteredTweaks}" Margin="0,0,16,4">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -220,15 +232,16 @@
                                     <TextBlock Text="{Binding LocalizedDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
 
-                                <!-- Script file name & status (clean monospace text, zero badge boxes) -->
+                                <!-- Status & subtle script tooltip icon (keeps list uncluttered) -->
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                                    <TextBlock Text="{Binding ScriptFile}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextMutedBrush}"/>
                                     <TextBlock Text="{Binding DataContext.AppliedBadgeLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                               Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11" FontWeight="SemiBold" Margin="10,0,0,0"
+                                               Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,10,0"
                                                Visibility="{Binding IsApplied, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding DataContext.ExecutingBadgeLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                               Foreground="{DynamicResource StatusWarningBrush}" FontSize="11" FontWeight="SemiBold" Margin="10,0,0,0"
+                                               Foreground="{DynamicResource StatusWarningBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,0,10,0"
                                                Visibility="{Binding IsExecuting, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="&#xE943;" Style="{StaticResource FluentIconSm}" Foreground="{DynamicResource TextMutedBrush}"
+                                               ToolTip="{Binding ScriptFile}" ToolTipService.Placement="Left" Cursor="Help" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -237,14 +250,15 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <!-- Console Drawer for Real-time Batch Output -->
-        <Border Grid.Row="3" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14,12">
+        <!-- Collapsible Console Drawer (hidden completely until expanded or Apply/Revert is clicked) -->
+        <Border Grid.Row="3" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,4,0,0"
+                Visibility="{Binding IsConsoleExpanded, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="0,0,0,8">
+                <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
@@ -254,10 +268,14 @@
                         <TextBlock Text=" • " Foreground="{DynamicResource TextMutedBrush}" FontSize="11.5"/>
                         <TextBlock Text="{Binding ExecutionStatus}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="{Binding ClearLogsLabel}" Command="{Binding ClearLogsCommand}"
-                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMutedBrush}" Cursor="Hand" FontSize="11"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="{Binding ClearLogsLabel}" Command="{Binding ClearLogsCommand}"
+                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMutedBrush}" Cursor="Hand" FontSize="11" Margin="0,0,12,0"/>
+                        <Button Content="{Binding ConsoleToggleLabel}" Command="{Binding ToggleConsoleCommand}"
+                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentTextBrush}" Cursor="Hand" FontSize="11" FontWeight="SemiBold"/>
+                    </StackPanel>
                 </Grid>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Grid.Row="1" Height="145" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{Binding ConsoleLogs}" Margin="0,0,10,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

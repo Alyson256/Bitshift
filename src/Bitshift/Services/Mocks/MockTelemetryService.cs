@@ -23,9 +23,9 @@ namespace Bitshift.Services.Mocks
             return MockHardwareData.CreateTelemetry(_options.IsEmpty);
         }
 
-        public void StartMonitoring(Action<TelemetrySnapshot> onSnapshotUpdated, CancellationToken token)
+        public Task StartMonitoring(Action<TelemetrySnapshot> onSnapshotUpdated, CancellationToken token)
         {
-            _ = MonitorAsync(onSnapshotUpdated, token);
+            return MonitorAsync(onSnapshotUpdated, token);
         }
 
         private async Task MonitorAsync(Action<TelemetrySnapshot> onSnapshotUpdated, CancellationToken token)

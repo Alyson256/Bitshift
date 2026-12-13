@@ -113,7 +113,7 @@
                             <TextBlock Text="B" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource OnAccentBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <TextBlock Text="Bitshift" Foreground="{DynamicResource ForegroundBrush}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                        <TextBlock Text="BitShift" Foreground="{DynamicResource ForegroundBrush}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
                     </StackPanel>
                 </ui:TitleBar.Header>
 
@@ -181,6 +181,7 @@
 
                         <!-- Theme Toggle -->
                         <Button Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeStatusLabel}"
+                                ToolTipService.Placement="Bottom"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True"
                                 Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
                                 Foreground="{DynamicResource ForegroundBrush}" Padding="7,4" Margin="0,0,8,0" Cursor="Hand">
@@ -206,8 +207,9 @@
                             </TextBlock>
                         </Button>
 
-                        <!-- Mode Chip (Admin Active / Standard Mode) -->
+                        <!-- Mode Chip (Admin Active / Standard User) -->
                         <Button Command="{Binding ToggleAdministratorModeCommand}" ToolTip="{Binding SidebarAdminHintLabel}"
+                                ToolTipService.Placement="Bottom"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand">
                             <Button.Style>
                                 <Style TargetType="Button">

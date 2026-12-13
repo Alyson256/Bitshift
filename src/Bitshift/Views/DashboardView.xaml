@@ -214,9 +214,9 @@
                                         <TextBlock Text=" / " Style="{StaticResource MonoLabelStyle}"/>
                                         <TextBlock Text="{Binding GpuVramTotalGB, StringFormat={}{0:F1} GB VRAM}" Style="{StaticResource MonoLabelStyle}"/>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding GpuUsage, StringFormat={}{0:F0}%}" Style="{StaticResource MonoValueStyle}" FontSize="13"/>
+                                    <TextBlock Text="{Binding GpuVramUsagePercentage, StringFormat={}{0:F0}%}" Style="{StaticResource MonoValueStyle}" FontSize="13"/>
                                 </Grid>
-                                <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding GpuUsage}" Foreground="{DynamicResource StatusWarningBrush}"/>
+                                <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding GpuVramUsagePercentage}" Foreground="{DynamicResource StatusWarningBrush}"/>
                             </StackPanel>
                         </Border>
 

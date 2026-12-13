@@ -16,7 +16,9 @@ namespace Bitshift.ViewModels
         private readonly ITelemetryService _telemetryService;
         private readonly ILocalizationService _localizationService;
         private readonly CancellationTokenSource _cts = new();
+        private CancellationTokenSource? _telemetryCts;
         private Dictionary<string, double>? _lastScannedSizes;
+        private bool _isWindowActive = true;
         private bool _disposed;
 
         [ObservableProperty] private string pageTitle = "PC Boost";
@@ -116,8 +118,14 @@ namespace Bitshift.ViewModels
             _localizationService.LanguageChanged += OnLanguageChanged;
             UpdateLocalizedTexts();
 
-            _telemetryService.StartMonitoring(OnTelemetryUpdated, _cts.Token);
             _ = InitializeStateAsync();
+        }
+
+        public void SetWindowActive(bool isActive)
+        {
+            if (_disposed || _isWindowActive == isActive) return;
+            _isWindowActive = isActive;
+            UpdateTelemetryPollingState();
         }
 
         [RelayCommand]
@@ -126,6 +134,53 @@ namespace Bitshift.ViewModels
             if (tabKey is "power" or "cleaner" or "ram")
             {
                 ActiveSubTab = tabKey;
+                UpdateTelemetryPollingState();
+            }
+        }
+
+        private void UpdateTelemetryPollingState()
+        {
+            if (_disposed || !_isWindowActive || ActiveSubTab != "ram")
+            {
+                StopTelemetryLoop();
+                return;
+            }
+
+            RestartTelemetryLoop();
+        }
+
+        private void RestartTelemetryLoop()
+        {
+            StopTelemetryLoop();
+            if (_disposed) return;
+
+            _telemetryCts = new CancellationTokenSource();
+            CancellationToken token = _telemetryCts.Token;
+            _ = RefreshTelemetrySnapshotOnceAsync(token);
+            _ = _telemetryService.StartMonitoring(OnTelemetryUpdated, token);
+        }
+
+        private void StopTelemetryLoop()
+        {
+            if (_telemetryCts == null) return;
+            _telemetryCts.Cancel();
+            _telemetryCts.Dispose();
+            _telemetryCts = null;
+        }
+
+        private async Task RefreshTelemetrySnapshotOnceAsync(CancellationToken token)
+        {
+            try
+            {
+                var snap = await _telemetryService.GetSnapshotAsync();
+                if (!token.IsCancellationRequested && !_disposed)
+                {
+                    OnTelemetryUpdated(snap);
+                }
+            }
+            catch
+            {
+                // Ignore transient snapshot read errors
             }
         }
 
@@ -403,6 +458,7 @@ namespace Bitshift.ViewModels
             if (_disposed) return;
             _disposed = true;
             _localizationService.LanguageChanged -= OnLanguageChanged;
+            StopTelemetryLoop();
             _cts.Cancel();
             _cts.Dispose();
             GC.SuppressFinalize(this);

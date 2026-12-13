@@ -96,6 +96,7 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private double gpuUsage;
         [ObservableProperty] private double gpuVramUsedGB;
         [ObservableProperty] private double gpuVramTotalGB;
+        [ObservableProperty] private double gpuVramUsagePercentage;
         [ObservableProperty] private string gpuModel = "—";
         [ObservableProperty] private string gpuVram = "—";
         [ObservableProperty] private string gpuDirectX = "—";
@@ -339,6 +340,7 @@ namespace Bitshift.ViewModels
             OnPropertyChanged(nameof(RamUsagePercentage));
             OnPropertyChanged(nameof(GpuVramUsedGB));
             OnPropertyChanged(nameof(GpuVramTotalGB));
+            OnPropertyChanged(nameof(GpuVramUsagePercentage));
             OnPropertyChanged(nameof(GpuUsage));
             OnPropertyChanged(nameof(DiskActiveTime));
         }
@@ -508,6 +510,9 @@ namespace Bitshift.ViewModels
             if (!string.IsNullOrWhiteSpace(snapshot.GpuModel)) GpuModel = snapshot.GpuModel;
             GpuVramUsedGB = snapshot.GpuVramUsedGB;
             GpuVramTotalGB = snapshot.GpuVramTotalGB;
+            GpuVramUsagePercentage = snapshot.GpuVramTotalGB > 0
+                ? Math.Clamp(Math.Round((snapshot.GpuVramUsedGB / snapshot.GpuVramTotalGB) * 100.0, 0), 0, 100)
+                : 0;
 
             DiskActiveTime = snapshot.DiskActiveTime;
         }
@@ -516,7 +521,7 @@ namespace Bitshift.ViewModels
         {
             var culture = _localizationService.CurrentCulture;
             var sb = new StringBuilder();
-            sb.AppendLine($"BITSHIFT — {TitleLabel}");
+            sb.AppendLine($"BitShift — {TitleLabel}");
             sb.AppendLine(DateTime.Now.ToString("G", culture));
             sb.AppendLine(new string('=', 48));
             sb.AppendLine();

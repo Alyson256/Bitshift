@@ -27,9 +27,9 @@ Because BITSHIFT is not digitally signed yet and **System Tweaks** invokes nativ
 
 ### System RAM & Standby Cache Cleanup
 
-**Risk: 🟢 None**
+**Risk: 🟢 Low**
 
-In Release builds, requests `SeProfileSingleProcessPrivilege` to purge only clean Windows Standby Lists (`MemoryPurgeStandbyList` / `MemoryPurgeLowPriorityStandbyList`) via `NtSetSystemInformation` (`ntdll.dll`), followed by `GC.Collect()` and `EmptyWorkingSet` strictly on BITSHIFT's own process. Third-party processes, games, Modified Page Lists, and the active file cache are untouched — avoiding disk write spikes and hard page-fault storms. Without Administrator privileges, only BITSHIFT's own working set is trimmed. Disabled in Mock/Debug builds.
+In Release builds, requests `SeProfileSingleProcessPrivilege` and `SeIncreaseQuotaPrivilege` to purge Windows Standby and Modified page lists via `NtSetSystemInformation` (`ntdll.dll`), trims the system file cache via `SetSystemFileCacheSize`, runs `GC.Collect()`, and calls `EmptyWorkingSet` (`psapi.dll`) on accessible user processes (protected, system, and anti-cheat processes are skipped safely on access denial). Without Administrator privileges, only accessible user working sets are trimmed. Disabled in Mock/Debug builds. Causes brief page-in disk reads as active apps reload needed pages.
 
 ### Dated Files & Safe System Cleanup
 

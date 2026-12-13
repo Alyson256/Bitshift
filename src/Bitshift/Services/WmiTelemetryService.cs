@@ -336,7 +336,7 @@ namespace Bitshift.Services
             }
         }
 
-        public async void StartMonitoring(Action<TelemetrySnapshot> onSnapshotUpdated, CancellationToken token)
+        public async Task StartMonitoring(Action<TelemetrySnapshot> onSnapshotUpdated, CancellationToken token)
         {
             try
             {

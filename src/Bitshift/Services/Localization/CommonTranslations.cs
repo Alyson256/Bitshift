@@ -30,18 +30,18 @@ namespace Bitshift.Services.Localization
             target["updateError"] = new() { ["pt"] = "Indisponível", ["en"] = "Unavailable" };
             target["openRelease"] = new() { ["pt"] = "Baixar no GitHub", ["en"] = "Download on GitHub" };
             target["modeChipAdmin"] = new() { ["pt"] = "Admin Ativo", ["en"] = "Admin Active" };
-            target["modeChipStandard"] = new() { ["pt"] = "Modo padrão", ["en"] = "Standard mode" };
-            target["adminHintActive"] = new() { ["pt"] = "Acesso elevado ativo para otimizações.", ["en"] = "Elevated access active for system tweaks." };
-            target["adminHintRequired"] = new() { ["pt"] = "Requer Admin para aplicar alterações.", ["en"] = "Admin privileges required to apply tweaks." };
+            target["modeChipStandard"] = new() { ["pt"] = "Sem Admin", ["en"] = "Standard User" };
+            target["adminHintActive"] = new() { ["pt"] = "Privilégios de Administrador ativos para ajustes do sistema e limpeza global de RAM.", ["en"] = "Administrator privileges active for system tweaks and global RAM cleanup." };
+            target["adminHintRequired"] = new() { ["pt"] = "Executando sem privilégios de Administrador. Clique para reiniciar elevado (UAC) e liberar ajustes do sistema e limpeza global de RAM.", ["en"] = "Running without Administrator privileges. Click to restart elevated (UAC) for system tweaks and global RAM cleanup." };
             target["uacDialogTitle"] = new() { ["pt"] = "Privilégios UAC", ["en"] = "UAC Privileges" };
-            target["uacAlreadyAdmin"] = new() { ["pt"] = "O BITSHIFT já está sendo executado com privilégios de Administrador.", ["en"] = "BITSHIFT is already running with Administrator privileges." };
+            target["uacAlreadyAdmin"] = new() { ["pt"] = "O BitShift já está sendo executado com privilégios de Administrador.", ["en"] = "BitShift is already running with Administrator privileges." };
             target["uacDeniedOrCancelled"] = new() { ["pt"] = "A solicitação de elevação foi negada ou cancelada.", ["en"] = "The elevation request was denied or cancelled." };
 
             // App-level Errors & Services
-            target["startupErrorTitle"] = new() { ["pt"] = "BITSHIFT — Erro de Inicialização", ["en"] = "BITSHIFT — Startup Error" };
-            target["startupErrorFormat"] = new() { ["pt"] = "Falha ao inicializar o BITSHIFT:\n\n{0}", ["en"] = "Failed to initialize BITSHIFT:\n\n{0}" };
-            target["runtimeErrorTitle"] = new() { ["pt"] = "BITSHIFT — Erro de Execução", ["en"] = "BITSHIFT — Runtime Error" };
-            target["runtimeErrorFormat"] = new() { ["pt"] = "Erro inesperado na interface do BITSHIFT:\n\n{0}", ["en"] = "Unexpected UI error in BITSHIFT:\n\n{0}" };
+            target["startupErrorTitle"] = new() { ["pt"] = "BitShift — Erro de Inicialização", ["en"] = "BitShift — Startup Error" };
+            target["startupErrorFormat"] = new() { ["pt"] = "Falha ao inicializar o BitShift:\n\n{0}", ["en"] = "Failed to initialize BitShift:\n\n{0}" };
+            target["runtimeErrorTitle"] = new() { ["pt"] = "BitShift — Erro de Execução", ["en"] = "BitShift — Runtime Error" };
+            target["runtimeErrorFormat"] = new() { ["pt"] = "Erro inesperado na interface do BitShift:\n\n{0}", ["en"] = "Unexpected UI error in BitShift:\n\n{0}" };
 
             // Execution / Mock service messages
             target["batchScriptNotFoundFormat"] = new() { ["pt"] = "[ERRO] Script não encontrado: {0}", ["en"] = "[ERROR] Script not found: {0}" };

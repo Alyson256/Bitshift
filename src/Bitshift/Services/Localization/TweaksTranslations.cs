@@ -25,6 +25,8 @@ namespace Bitshift.Services.Localization
             target["tweakAppliedBadge"] = new() { ["pt"] = "Aplicado", ["en"] = "Applied" };
             target["tweakExecutingBadge"] = new() { ["pt"] = "Executando...", ["en"] = "Executing..." };
             target["consoleTitle"] = new() { ["pt"] = "Console de Execução (.BAT)", ["en"] = "Execution Console (.BAT)" };
+            target["consoleShow"] = new() { ["pt"] = "Console", ["en"] = "Console" };
+            target["consoleHide"] = new() { ["pt"] = "Ocultar Console", ["en"] = "Hide Console" };
             target["clearLogs"] = new() { ["pt"] = "Limpar Logs", ["en"] = "Clear Logs" };
             target["statusReady"] = new() { ["pt"] = "Pronto para aplicar", ["en"] = "Ready to apply" };
             target["selectedCountFormat"] = new() { ["pt"] = "{0} selecionado(s)", ["en"] = "{0} selected" };
@@ -32,6 +34,7 @@ namespace Bitshift.Services.Localization
             target["clearAllConfirmMsg"] = new() { ["pt"] = "Deseja desmarcar todos os ajustes selecionados em todas as categorias?", ["en"] = "Uncheck all selected tweaks across every category?" };
             target["confirmApplyTitle"] = new() { ["pt"] = "Confirmar Otimizações", ["en"] = "Confirm Optimizations" };
             target["confirmApplyMsgFormat"] = new() { ["pt"] = "Deseja realmente aplicar os {0} scripts de otimização selecionados no Windows?", ["en"] = "Apply the {0} selected optimization script(s) to Windows?" };
+            target["confirmApplyNoRestoreMsgFormat"] = new() { ["pt"] = "Deseja aplicar os {0} script(s) selecionado(s)?\n\nRecomendação: \"Criar Ponto de Restauração\" (01_restore_point.bat) não está marcado. Recomenda-se criá-lo antes de aplicar alterações no sistema.", ["en"] = "Apply the {0} selected script(s)?\n\nRecommendation: \"Create System Restore Point\" (01_restore_point.bat) is not checked. Creating a restore point first is strongly recommended." };
             target["execStarting"] = new() { ["pt"] = "Executando otimizações selecionadas...", ["en"] = "Running selected optimizations..." };
             target["execItemFormat"] = new() { ["pt"] = "Executando: {0}...", ["en"] = "Running: {0}..." };
             target["execItemFailedFormat"] = new() { ["pt"] = "Falha ao executar: {0}.", ["en"] = "Failed to run: {0}." };
