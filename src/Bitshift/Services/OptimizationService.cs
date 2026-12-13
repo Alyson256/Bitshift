@@ -142,11 +142,14 @@ namespace Bitshift.Services
                     double freedMb = Math.Round(Math.Max(systemFreedMb, processFreedMb), 1);
                     string timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture);
 
+                    string processUnit = _localizationService?.Get(trimmed == 1 ? "boostProcessSingular" : "boostProcessPlural")
+                        ?? (trimmed == 1 ? "process" : "processes");
+
                     string statusMsg = systemCacheCleared
-                        ? (_localizationService?.Format("boostRamResultFormat", timestamp, freedMb, trimmed)
-                            ?? $"System RAM cache cleared ({timestamp}): {freedMb:F1} MB freed ({trimmed} processes).")
-                        : (_localizationService?.Format("boostRamPartialResultFormat", timestamp, freedMb, trimmed)
-                            ?? $"User working sets trimmed ({timestamp}): {freedMb:F1} MB freed ({trimmed} processes). Run as Admin to clear global Standby cache.");
+                        ? (_localizationService?.Format("boostRamResultFormat", timestamp, freedMb, trimmed, processUnit)
+                            ?? $"System RAM cache cleared ({timestamp}): {freedMb:F1} MB freed ({trimmed} {processUnit}).")
+                        : (_localizationService?.Format("boostRamPartialResultFormat", timestamp, freedMb, trimmed, processUnit)
+                            ?? $"User working sets trimmed ({timestamp}): {freedMb:F1} MB freed ({trimmed} {processUnit}). Run as Admin to clear global Standby cache.");
 
                     return new RamOptimizationResult
                     {

@@ -108,11 +108,14 @@
             <ui:TitleBar x:Name="RootTitleBar" Height="43" ShowMinimize="True" ShowMaximize="True" Padding="0">
                 <ui:TitleBar.Header>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0" IsHitTestVisible="False">
-                        <Border Width="24" Height="24" CornerRadius="6" Background="{DynamicResource AccentBrush}"
-                                BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" Margin="0,0,8,0">
-                            <TextBlock Text="B" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource OnAccentBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                        <Viewbox Width="18" Height="18" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center">
+                            <Canvas Width="32" Height="32">
+                                <Rectangle Canvas.Left="4" Canvas.Top="2" Width="6" Height="28" RadiusX="2" RadiusY="2"
+                                           Fill="{DynamicResource ForegroundBrush}" />
+                                <Path Data="M12,2 H20 L28,8 L20,14 H12 L20,8 Z" Fill="{DynamicResource AccentBrush}" Opacity="0.88" />
+                                <Path Data="M12,18 H20 L28,24 L20,30 H12 L20,24 Z" Fill="{DynamicResource AccentBrush}" />
+                            </Canvas>
+                        </Viewbox>
                         <TextBlock Text="BitShift" Foreground="{DynamicResource ForegroundBrush}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
                     </StackPanel>
                 </ui:TitleBar.Header>
