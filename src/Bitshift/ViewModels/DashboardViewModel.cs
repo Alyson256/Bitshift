@@ -37,12 +37,13 @@ namespace Bitshift.ViewModels
         // ── Header & Action Labels ──
         [ObservableProperty] private string titleLabel = string.Empty;
         [ObservableProperty] private string descriptionLabel = string.Empty;
-        [ObservableProperty] private string generalSpecsBtnLabel = string.Empty;
         [ObservableProperty] private string copySpecsBtnLabel = string.Empty;
         [ObservableProperty] private string exportSpecsBtnLabel = string.Empty;
         [ObservableProperty] private string retryBtnLabel = string.Empty;
         [ObservableProperty] private string loadingMessage = string.Empty;
         [ObservableProperty] private string generalSpecsSectionLabel = string.Empty;
+        [ObservableProperty] private string generalSpecsSummaryLabel = string.Empty;
+        [ObservableProperty] private string generalSpecsToggleLabel = string.Empty;
         [ObservableProperty] private string actionFeedback = string.Empty;
 
         // ── States ──
@@ -165,6 +166,16 @@ namespace Bitshift.ViewModels
         private void ToggleGeneralSpecs()
         {
             ShowGeneralSpecs = !ShowGeneralSpecs;
+        }
+
+        partial void OnShowGeneralSpecsChanged(bool value)
+        {
+            UpdateGeneralSpecsToggleLabel();
+        }
+
+        private void UpdateGeneralSpecsToggleLabel()
+        {
+            GeneralSpecsToggleLabel = _localizationService.Get(ShowGeneralSpecs ? "generalSpecsCollapse" : "generalSpecsExpand");
         }
 
         [RelayCommand]
@@ -349,12 +360,13 @@ namespace Bitshift.ViewModels
         {
             TitleLabel = _localizationService.Get("dashboard");
             DescriptionLabel = _localizationService.Get("dashDesc");
-            GeneralSpecsBtnLabel = _localizationService.Get("generalSpecsBtn");
             CopySpecsBtnLabel = _localizationService.Get("copySpecsBtn");
             ExportSpecsBtnLabel = _localizationService.Get("exportSpecsBtn");
             RetryBtnLabel = _localizationService.Get("retryBtn");
             LoadingMessage = _localizationService.Get("loadingOverview");
             GeneralSpecsSectionLabel = _localizationService.Get("generalSpecsSection");
+            GeneralSpecsSummaryLabel = _localizationService.Get("generalSpecsSummary");
+            UpdateGeneralSpecsToggleLabel();
 
             CpuCardTitle = _localizationService.Get("cpuCardTitle");
             GpuCardTitle = _localizationService.Get("gpuCardTitle");

@@ -15,6 +15,7 @@ namespace Bitshift.ViewModels
         private readonly IOptimizationService _optimizationService;
         private readonly ITelemetryService _telemetryService;
         private readonly ILocalizationService _localizationService;
+        private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private readonly CancellationTokenSource _cts = new();
         private CancellationTokenSource? _telemetryCts;
         private Dictionary<string, double>? _lastScannedSizes;
@@ -109,11 +110,13 @@ namespace Bitshift.ViewModels
         public PcBoostViewModel(
             IOptimizationService optimizationService,
             ITelemetryService telemetryService,
-            ILocalizationService localizationService)
+            ILocalizationService localizationService,
+            IFeedbackCoordinator? feedbackCoordinator = null)
         {
             _optimizationService = optimizationService;
             _telemetryService = telemetryService;
             _localizationService = localizationService;
+            _feedbackCoordinator = feedbackCoordinator;
 
             _localizationService.LanguageChanged += OnLanguageChanged;
             UpdateLocalizedTexts();
@@ -316,6 +319,7 @@ namespace Bitshift.ViewModels
                         "boostPowerActivatedFormat",
                         GetProfileDisplayName(result.Profile),
                         result.ActiveGuid);
+                    _feedbackCoordinator?.NotifyOptimizationApplied();
                 }
                 else
                 {
@@ -385,6 +389,10 @@ namespace Bitshift.ViewModels
                 _lastScannedSizes = res.ScannedSizesMb;
                 ApplyScannedSizes(res.ScannedSizesMb);
                 CleanerStatus = _localizationService.Format("boostCleanResultFormat", res.FreedMb, res.DeletedFilesCount);
+                if (res.Success)
+                {
+                    _feedbackCoordinator?.NotifyOptimizationApplied();
+                }
             }
             catch (Exception ex)
             {
@@ -411,9 +419,16 @@ namespace Bitshift.ViewModels
                 }
                 else
                 {
+                    string processUnit = _localizationService.Get(
+                        res.TrimmedProcesses == 1 ? "boostProcessSingular" : "boostProcessPlural");
                     RamStatus = res.Success
-                        ? _localizationService.Format("boostRamResultFormat", res.Timestamp, res.FreedMb, res.TrimmedProcesses)
+                        ? _localizationService.Format("boostRamResultFormat", res.Timestamp, res.FreedMb, res.TrimmedProcesses, processUnit)
                         : _localizationService.Get("trayRamErrorMsg");
+                }
+
+                if (res.Success)
+                {
+                    _feedbackCoordinator?.NotifyOptimizationApplied(allowDonationNudge: true);
                 }
             }
             catch (Exception ex)

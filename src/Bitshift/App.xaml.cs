@@ -11,7 +11,9 @@ using System.Windows.Threading;
 using Bitshift.ViewModels;
 using Bitshift.Services;
 using Bitshift.Services.Abstractions;
+#if DEBUG
 using Bitshift.Services.Mocks;
+#endif
 
 namespace Bitshift
 {
@@ -40,16 +42,16 @@ namespace Bitshift
         {
             var services = new ServiceCollection();
 
-            bool useMockServices = ResolveUseMockServices();
-
             services.AddSingleton<ILocalizationService, LocalizationService>();
             services.AddSingleton<IWindowsThemeService, WindowsThemeService>();
             services.AddSingleton<ISettingsService, SettingsService>();
             services.AddSingleton<ITrayIconService, TrayIconService>();
             services.AddSingleton<IDialogService, WpfDialogService>();
             services.AddSingleton<IFileSaveService, WpfFileSaveService>();
+            services.AddSingleton<IFeedbackCoordinator, FeedbackCoordinator>();
 
-            if (useMockServices)
+#if DEBUG
+            if (ResolveUseMockServices())
             {
                 services.AddSingleton<MockServiceOptions>(sp =>
                     MockServiceOptions.FromEnvironment(sp.GetService<ILocalizationService>()));
@@ -59,10 +61,12 @@ namespace Bitshift
                 services.AddSingleton<ISystemSpecService, MockSystemSpecService>();
                 services.AddSingleton<ITweakService, MockTweakService>();
                 services.AddSingleton<IUpdateCheckService, MockUpdateCheckService>();
+                services.AddSingleton<IFeedbackService, MockFeedbackService>();
                 services.AddSingleton<ILauncher, MockLauncher>();
                 services.AddSingleton<IClipboardService, MockClipboardService>();
             }
             else
+#endif
             {
                 services.AddSingleton<IBatchExecutionService, BatchExecutionService>();
                 services.AddSingleton<ITelemetryService, WmiTelemetryService>();
@@ -70,12 +74,14 @@ namespace Bitshift
                 services.AddSingleton<ISystemSpecService, SystemSpecService>();
                 services.AddSingleton<ITweakService, TweakService>();
                 services.AddSingleton<IUpdateCheckService, UpdateCheckService>();
+                services.AddSingleton<IFeedbackService, SupabaseFeedbackService>();
                 services.AddSingleton<ILauncher, ShellLauncher>();
                 services.AddSingleton<IClipboardService, ClipboardService>();
             }
 
             // ViewModels (Singletons preserve console logs, status, and running tasks across tab switches)
             services.AddTransient<MainViewModel>();
+            services.AddTransient<FeedbackViewModel>();
             services.AddSingleton<DashboardViewModel>();
             services.AddSingleton<PcBoostViewModel>();
             services.AddSingleton<CustomTweaksViewModel>();
@@ -88,6 +94,7 @@ namespace Bitshift
             return services.BuildServiceProvider();
         }
 
+#if DEBUG
         private static bool ResolveUseMockServices()
         {
             string? configuredValue = Environment.GetEnvironmentVariable("BITSHIFT_USE_MOCK_SERVICES");
@@ -102,12 +109,9 @@ namespace Bitshift
                 return configured;
             }
 
-#if DEBUG
             return true;
-#else
-            return false;
-#endif
         }
+#endif
 
         protected override void OnStartup(StartupEventArgs e)
         {

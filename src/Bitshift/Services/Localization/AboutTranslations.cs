@@ -30,6 +30,42 @@ namespace Bitshift.Services.Localization
             target["aboutKofiOpenBtn"] = new() { ["pt"] = "Abrir Ko-fi", ["en"] = "Open Ko-fi" };
             target["aboutKofiCopyBtn"] = new() { ["pt"] = "Copiar Link", ["en"] = "Copy Link" };
             target["aboutKofiCopied"] = new() { ["pt"] = "Link do Ko-fi copiado!", ["en"] = "Ko-fi link copied!" };
+
+            // Voluntary Feedback Prompt & About Action
+            target["aboutFeedbackBtn"] = new() { ["pt"] = "Avaliar BitShift", ["en"] = "Rate BitShift" };
+            target["aboutFeedbackTooltip"] = new() { ["pt"] = "Envio opcional: conte se o BitShift ajudou seu PC e ajude a manter o projeto com novas atualizações.", ["en"] = "Optional feedback: let us know if BitShift helped your PC and help keep updates coming." };
+
+            target["feedbackTitle"] = new() { ["pt"] = "Sua opinião ajuda o BitShift", ["en"] = "Help Improve BitShift" };
+            target["feedbackSubtitle"] = new() { ["pt"] = "Como foi a otimização e eficiência do seu computador com o BitShift?", ["en"] = "How was your PC optimization and efficiency with BitShift?" };
+            target["feedbackPrivacyNote"] = new() { ["pt"] = "Envio 100% opcional e anônimo — nenhum dado pessoal ou de hardware do seu PC é coletado.", ["en"] = "100% optional and anonymous — no personal data or PC hardware identifiers are collected." };
+            target["feedbackLevel1"] = new() { ["pt"] = "Muito Ruim", ["en"] = "Very Poor" };
+            target["feedbackLevel2"] = new() { ["pt"] = "Ruim", ["en"] = "Poor" };
+            target["feedbackLevel3"] = new() { ["pt"] = "Aceitável", ["en"] = "Acceptable" };
+            target["feedbackLevel4"] = new() { ["pt"] = "Bom", ["en"] = "Good" };
+            target["feedbackLevel5"] = new() { ["pt"] = "Muito Bom", ["en"] = "Very Good" };
+            target["feedbackSelectRating"] = new() { ["pt"] = "Selecione um nível de 1 a 5 antes de enviar.", ["en"] = "Please select a rating level before sending." };
+            target["feedbackCommentLabel"] = new() { ["pt"] = "Comentário ou sugestão (opcional)", ["en"] = "Comment or suggestion (optional)" };
+            target["feedbackCommentTooltip"] = new() { ["pt"] = "Ajude a manter o software com atualizações e funções úteis. Sem HTML ou caracteres especiais inválidos.", ["en"] = "Help keep the software updated with useful features. Plain text only (no HTML or invalid special syntax)." };
+            target["feedbackCharCountFormat"] = new() { ["pt"] = "{0} / 280", ["en"] = "{0} / 280" };
+            target["feedbackDontAsk"] = new() { ["pt"] = "Não mostrar novamente", ["en"] = "Don't show again" };
+            target["feedbackSupportKofi"] = new() { ["pt"] = "Apoiar no Ko-fi", ["en"] = "Support on Ko-fi" };
+            target["feedbackSubmit"] = new() { ["pt"] = "Enviar", ["en"] = "Send" };
+            target["feedbackSending"] = new() { ["pt"] = "Enviando...", ["en"] = "Sending..." };
+            target["feedbackSuccess"] = new() { ["pt"] = "Obrigado pelo feedback! Isso ajuda muito a evoluir o BitShift.", ["en"] = "Thank you for the feedback! It really helps improve BitShift." };
+            target["feedbackNotConfigured"] = new() { ["pt"] = "Endpoint do Supabase ainda não configurado neste build (defina SupabaseUrl e SupabaseAnonKey em AppLinks.cs).", ["en"] = "Supabase endpoint is not configured in this build yet (set SupabaseUrl and SupabaseAnonKey in AppLinks.cs)." };
+            target["feedbackCooldownActive"] = new() { ["pt"] = "Aguarde alguns segundos antes de enviar outro feedback.", ["en"] = "Please wait a few seconds before sending another feedback." };
+            target["feedbackLimitReached"] = new() { ["pt"] = "Você já enviou sua avaliação recente (limite de 1 envio a cada 15 dias / 2x por mês).", ["en"] = "You have already submitted recent feedback (limited to once every 15 days / 2x per month)." };
+            target["feedbackCommentTooLong"] = new() { ["pt"] = "O comentário excede o limite de 280 caracteres.", ["en"] = "Comment exceeds the 280-character limit." };
+            target["feedbackCommentInvalidChars"] = new() { ["pt"] = "Remova símbolos ou marcações inválidas (<, >, scripts ou sintaxe SQL) do comentário.", ["en"] = "Please remove invalid markup (<, >, script tags, or SQL-like syntax) from your comment." };
+            target["feedbackCommentSpam"] = new() { ["pt"] = "O comentário contém repetição excessiva de caracteres.", ["en"] = "Comment contains excessive repeated characters." };
+            target["feedbackHttpErrorFormat"] = new() { ["pt"] = "Erro ao enviar feedback (HTTP {0}).", ["en"] = "Failed to send feedback (HTTP {0})." };
+            target["feedbackSendErrorFormat"] = new() { ["pt"] = "Não foi possível enviar no momento: {0}", ["en"] = "Could not send right now: {0}" };
+
+            // 6-day Ko-fi sidebar donation callout
+            target["kofiNudgeTitle"] = new() { ["pt"] = "Gostou do BitShift?", ["en"] = "Enjoying BitShift?" };
+            target["kofiNudgeBody"] = new() { ["pt"] = "Atendeu suas expectativas? Ajude a manter o desenvolvimento e novas atualizações.", ["en"] = "Did it meet your expectations? Help support ongoing development and future updates." };
+            target["kofiNudgeAction"] = new() { ["pt"] = "Apoiar no Ko-fi", ["en"] = "Support on Ko-fi" };
+            target["kofiNudgeDismiss"] = new() { ["pt"] = "Agora não", ["en"] = "Not now" };
         }
     }
 }

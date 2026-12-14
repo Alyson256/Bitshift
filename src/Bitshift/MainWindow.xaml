@@ -417,13 +417,28 @@
                             <TextBlock Text="{Binding OpenReleaseLabel}" HorizontalAlignment="Center"/>
                         </Button>
 
-                        <!-- Ko-fi -->
-                        <Button Command="{Binding OpenKofiCommand}"
-                                Style="{StaticResource SidebarButton}" ToolTip="Ko-fi" Margin="0,4,0,0">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="&#xEB51;" Style="{StaticResource RailIconStyle}" Foreground="{DynamicResource BrandKofiBrush}"/>
-                                <TextBlock Text="Ko-fi" Style="{StaticResource RailLabelStyle}"/>
-                            </StackPanel>
+                        <!-- Ko-fi (subtle static accent border + indicator dot during 6-day nudge) -->
+                        <Button Command="{Binding OpenKofiCommand}" ToolTip="Ko-fi" Margin="0,4,0,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ShowKofiNudge}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource StatusDangerBgBrush}" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource BrandKofiBrush}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xEB51;" Style="{StaticResource RailIconStyle}" Foreground="{DynamicResource BrandKofiBrush}"/>
+                                    <TextBlock Text="Ko-fi" Style="{StaticResource RailLabelStyle}"/>
+                                </StackPanel>
+                                <Ellipse Width="6" Height="6" Fill="{DynamicResource BrandKofiBrush}"
+                                         HorizontalAlignment="Right" VerticalAlignment="Center"
+                                         Visibility="{Binding ShowKofiNudge, Converter={StaticResource BoolToVis}}"/>
+                            </Grid>
                         </Button>
 
                         <!-- About & Support -->
@@ -448,8 +463,68 @@
                 </Grid>
             </Border>
 
-            <!-- Main Content Area -->
-            <ContentControl Grid.Column="1" Margin="28,20,28,24" Content="{Binding CurrentViewModel}" />
+            <!-- Main Content Area + Non-blocking Sidebar Ko-fi Callout -->
+            <Grid Grid.Column="1">
+                <ContentControl Margin="28,20,28,24" Content="{Binding CurrentViewModel}" />
+
+                <!-- Lightweight 6-day Donation Callout anchored beside the sidebar Ko-fi item -->
+                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,46" MaxWidth="310"
+                        Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BrandKofiBrush}"
+                        BorderThickness="1" CornerRadius="10" Padding="14,12"
+                        Visibility="{Binding ShowKofiNudge, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="&#xEB51;" Style="{StaticResource FluentIconSm}" Foreground="{DynamicResource BrandKofiBrush}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding KofiNudgeTitleLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Command="{Binding DismissKofiNudgeCommand}" Background="Transparent" BorderThickness="0"
+                                    Padding="4,2" Margin="8,0,0,0" Cursor="Hand" Foreground="{DynamicResource TextMutedBrush}">
+                                <TextBlock Text="&#xE711;" Style="{StaticResource FluentIconSm}" FontSize="10"/>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Text="{Binding KofiNudgeBodyLabel}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="11.5" LineHeight="16" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button Command="{Binding OpenKofiCommand}" Foreground="{DynamicResource OnAccentBrush}" BorderThickness="0"
+                                    Padding="11,6" Cursor="Hand" FontSize="11" FontWeight="SemiBold" Margin="0,0,8,0">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="{DynamicResource BrandKofiBrush}"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrandKofiHoverBrush}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding KofiNudgeActionLabel}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="&#xE8A7;" Style="{StaticResource FluentIconSm}" FontSize="10" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button Content="{Binding KofiNudgeDismissLabel}" Command="{Binding DismissKofiNudgeCommand}"
+                                    Style="{StaticResource OutlineButton}" Padding="10,6" FontSize="11"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </ui:FluentWindow>

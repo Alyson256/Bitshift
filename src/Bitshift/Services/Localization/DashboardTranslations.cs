@@ -10,7 +10,6 @@ namespace Bitshift.Services.Localization
             target["dashDesc"] = new() { ["pt"] = "Painel de telemetria e especificações de hardware do sistema.", ["en"] = "System hardware telemetry and specifications panel." };
 
             // Top action buttons & feedback
-            target["generalSpecsBtn"] = new() { ["pt"] = "Especificações Gerais", ["en"] = "General Specs" };
             target["copySpecsBtn"] = new() { ["pt"] = "Copiar especificações", ["en"] = "Copy specs" };
             target["exportSpecsBtn"] = new() { ["pt"] = "Exportar", ["en"] = "Export" };
             target["specsCopiedMsg"] = new() { ["pt"] = "Especificações copiadas para a área de transferência.", ["en"] = "Specifications copied to clipboard." };
@@ -54,6 +53,9 @@ namespace Bitshift.Services.Localization
 
             target["diskActivity"] = new() { ["pt"] = "Atividade do disco", ["en"] = "Disk activity" };
             target["generalSpecsSection"] = new() { ["pt"] = "ESPECIFICAÇÕES GERAIS DO SISTEMA", ["en"] = "GENERAL SYSTEM SPECIFICATIONS" };
+            target["generalSpecsSummary"] = new() { ["pt"] = "Placa-mãe • Sistema Operacional • Tecnologias & Segurança • Rede", ["en"] = "Motherboard • Operating System • Technologies & Security • Network" };
+            target["generalSpecsExpand"] = new() { ["pt"] = "Expandir", ["en"] = "Expand" };
+            target["generalSpecsCollapse"] = new() { ["pt"] = "Recolher", ["en"] = "Collapse" };
             target["ramClean"] = new() { ["pt"] = "Limpeza Rápida de RAM", ["en"] = "Quick RAM Clean" };
             target["optimize"] = new() { ["pt"] = "Otimizar", ["en"] = "Optimize" };
         }

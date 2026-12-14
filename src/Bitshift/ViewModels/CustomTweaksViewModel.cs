@@ -18,6 +18,7 @@ namespace Bitshift.ViewModels
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService _localizationService;
         private readonly IDialogService _dialogService;
+        private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private CancellationTokenSource? _executionCts;
         private bool _disposed;
 
@@ -76,12 +77,14 @@ namespace Bitshift.ViewModels
             ITweakService tweakService,
             IBatchExecutionService batchService,
             ILocalizationService localizationService,
-            IDialogService dialogService)
+            IDialogService dialogService,
+            IFeedbackCoordinator? feedbackCoordinator = null)
         {
             _tweakService = tweakService;
             _batchService = batchService;
             _localizationService = localizationService;
             _dialogService = dialogService;
+            _feedbackCoordinator = feedbackCoordinator;
 
             _batchService.OutputReceived += OnBatchOutputReceived;
             _localizationService.LanguageChanged += UpdateLocalizedTexts;
@@ -306,6 +309,11 @@ namespace Bitshift.ViewModels
                 if (!hadFailures)
                 {
                     ExecutionStatus = _localizationService.Get("execAllSuccess");
+                }
+
+                if (selected.Any(t => t.IsApplied))
+                {
+                    _feedbackCoordinator?.NotifyOptimizationApplied(allowDonationNudge: true);
                 }
             }
             catch (OperationCanceledException)

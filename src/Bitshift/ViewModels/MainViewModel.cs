@@ -23,6 +23,7 @@ namespace Bitshift.ViewModels
         private readonly IUpdateCheckService _updateCheckService;
         private readonly ILauncher _launcher;
         private readonly IDialogService _dialogService;
+        private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private readonly CancellationTokenSource _lifecycleCts = new();
         private UpdateCheckStatus _lastUpdateStatus = UpdateCheckStatus.Idle;
         private string _lastLatestVersion = AppVersionProvider.Version;
@@ -106,6 +107,21 @@ namespace Bitshift.ViewModels
         [ObservableProperty]
         private string themeStatusLabel = string.Empty;
 
+        [ObservableProperty]
+        private bool showKofiNudge;
+
+        [ObservableProperty]
+        private string kofiNudgeTitleLabel = string.Empty;
+
+        [ObservableProperty]
+        private string kofiNudgeBodyLabel = string.Empty;
+
+        [ObservableProperty]
+        private string kofiNudgeActionLabel = string.Empty;
+
+        [ObservableProperty]
+        private string kofiNudgeDismissLabel = string.Empty;
+
         public MainViewModel(
             DashboardViewModel dashboardViewModel,
             ILocalizationService localizationService,
@@ -115,7 +131,8 @@ namespace Bitshift.ViewModels
             ISettingsService settingsService,
             IUpdateCheckService updateCheckService,
             ILauncher launcher,
-            IDialogService dialogService)
+            IDialogService dialogService,
+            IFeedbackCoordinator? feedbackCoordinator = null)
         {
             _localizationService = localizationService;
             _serviceProvider = serviceProvider;
@@ -125,11 +142,16 @@ namespace Bitshift.ViewModels
             _updateCheckService = updateCheckService;
             _launcher = launcher;
             _dialogService = dialogService;
+            _feedbackCoordinator = feedbackCoordinator;
             IsAdministratorMode = _batchService.IsAdministrator();
             LatestReleaseUrl = $"{_updateCheckService.RepositoryUrl}/releases";
 
             _localizationService.LanguageChanged += OnLanguageChanged;
             _themeService.ThemeChanged += OnThemeChanged;
+            if (_feedbackCoordinator != null)
+            {
+                _feedbackCoordinator.KofiNudgeRequested += OnKofiNudgeRequested;
+            }
             SyncThemeAndLanguageState();
             UpdateLocalizedTexts();
             CurrentViewModel = dashboardViewModel;
@@ -189,6 +211,10 @@ namespace Bitshift.ViewModels
                 : _localizationService.Get("modeChipStandard");
             SidebarAdminHintLabel = _localizationService.Get(
                 IsAdministratorMode ? "adminHintActive" : "adminHintRequired");
+            KofiNudgeTitleLabel = _localizationService.Get("kofiNudgeTitle");
+            KofiNudgeBodyLabel = _localizationService.Get("kofiNudgeBody");
+            KofiNudgeActionLabel = _localizationService.Get("kofiNudgeAction");
+            KofiNudgeDismissLabel = _localizationService.Get("kofiNudgeDismiss");
             RefreshUpdateLabels();
         }
 
@@ -264,9 +290,24 @@ namespace Bitshift.ViewModels
             }
         }
 
+        private void OnKofiNudgeRequested()
+        {
+            if (!_disposed)
+            {
+                ShowKofiNudge = true;
+            }
+        }
+
+        [RelayCommand]
+        private void DismissKofiNudge()
+        {
+            ShowKofiNudge = false;
+        }
+
         [RelayCommand]
         private void OpenKofi()
         {
+            ShowKofiNudge = false;
             try
             {
                 _launcher.OpenUrl(AppLinks.KofiUrl);
@@ -401,6 +442,10 @@ namespace Bitshift.ViewModels
             _lifecycleCts.Dispose();
             _localizationService.LanguageChanged -= OnLanguageChanged;
             _themeService.ThemeChanged -= OnThemeChanged;
+            if (_feedbackCoordinator != null)
+            {
+                _feedbackCoordinator.KofiNudgeRequested -= OnKofiNudgeRequested;
+            }
             GC.SuppressFinalize(this);
         }
     }

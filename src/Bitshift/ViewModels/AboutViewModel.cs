@@ -30,12 +30,17 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string kofiDesc = string.Empty;
         [ObservableProperty] private string kofiOpenBtnLabel = string.Empty;
         [ObservableProperty] private string kofiCopyBtnLabel = string.Empty;
+        [ObservableProperty] private string feedbackBtnLabel = string.Empty;
+        [ObservableProperty] private string feedbackTooltipLabel = string.Empty;
+        [ObservableProperty] private bool canSubmitFeedback;
 
         private readonly ILauncher _launcher;
         private readonly IClipboardService _clipboardService;
         private readonly IDialogService _dialogService;
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService _localizationService;
+        private readonly ISettingsService? _settingsService;
+        private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private bool _disposed;
 
         public AboutViewModel(
@@ -43,16 +48,31 @@ namespace Bitshift.ViewModels
             IClipboardService clipboardService,
             IDialogService dialogService,
             IBatchExecutionService batchService,
-            ILocalizationService localizationService)
+            ILocalizationService localizationService,
+            ISettingsService? settingsService = null,
+            IFeedbackCoordinator? feedbackCoordinator = null)
         {
             _launcher = launcher;
             _clipboardService = clipboardService;
             _dialogService = dialogService;
             _batchService = batchService;
             _localizationService = localizationService;
+            _settingsService = settingsService;
+            _feedbackCoordinator = feedbackCoordinator;
+
+            canSubmitFeedback = FeedbackPromptPolicy.CanSubmitFeedback(_settingsService?.Current ?? new Models.AppSettings(), DateTime.UtcNow);
+            if (_settingsService != null)
+            {
+                _settingsService.SettingsChanged += OnSettingsChanged;
+            }
 
             _localizationService.LanguageChanged += UpdateLocalizedTexts;
             UpdateLocalizedTexts();
+        }
+
+        private void OnSettingsChanged(Models.AppSettings settings)
+        {
+            CanSubmitFeedback = FeedbackPromptPolicy.CanSubmitFeedback(settings, DateTime.UtcNow);
         }
 
         private void UpdateLocalizedTexts()
@@ -76,11 +96,20 @@ namespace Bitshift.ViewModels
             KofiDesc = _localizationService.Get("aboutKofiDesc");
             KofiOpenBtnLabel = _localizationService.Get("aboutKofiOpenBtn");
             KofiCopyBtnLabel = _localizationService.Get("aboutKofiCopyBtn");
+            FeedbackBtnLabel = _localizationService.Get("aboutFeedbackBtn");
+            FeedbackTooltipLabel = _localizationService.Get("aboutFeedbackTooltip");
 
             if (!string.IsNullOrEmpty(KofiStatusMessage) && KofiStatusMessage != KofiUrl)
             {
                 KofiStatusMessage = _localizationService.Get("aboutKofiCopied");
             }
+        }
+
+        [RelayCommand]
+        private void OpenFeedback()
+        {
+            if (!CanSubmitFeedback) return;
+            _feedbackCoordinator?.OpenFeedbackDialog();
         }
 
         [RelayCommand]
@@ -119,6 +148,10 @@ namespace Bitshift.ViewModels
         {
             if (_disposed) return;
             _disposed = true;
+            if (_settingsService != null)
+            {
+                _settingsService.SettingsChanged -= OnSettingsChanged;
+            }
             _localizationService.LanguageChanged -= UpdateLocalizedTexts;
             GC.SuppressFinalize(this);
         }
