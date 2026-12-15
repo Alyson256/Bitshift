@@ -1,4 +1,6 @@
-# BITSHIFT
+<p align="center">
+  <img src="./assets/banner.svg" alt="BitShift — Modern Windows Telemetry & Optimization" width="100%" />
+</p>
 
 > Aplicativo desktop nativo para Windows (v4.5), desenvolvido em C# e WPF, com telemetria de hardware, ferramentas de otimização e interface bilíngue em português brasileiro e inglês.
 
