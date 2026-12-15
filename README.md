@@ -15,14 +15,18 @@
 
 ---
 
-> ** MAJOR UPDATE IN PROGRESS **  
->  * i will keep studying ways to connect the front end and back end and solve some memory leaks, until all is fixed i will test and send a beta branch to test...
-> * **Next Steps:** finish the interface, connect data to the backend and finalizing the documentation to reflect the new API integrations and workflow automation. The legacy scripts remain functional during this transition phase.
-> * what can you expect from this major update?
-> * - new interface, new features and revamp code
->   - new project stack: xaml + c#
->   - less memory usage
-> * * - soon...
+> [!IMPORTANT]
+> **BitShift v4.5 (Major Overhaul) — Release Packaging in Progress**
+>
+> The complete rewrite from legacy scripts to a native desktop application is now feature-complete and in final preparation before merging into `main`. The legacy `.bat` scripts on this branch remain functional during this transition.
+>
+> **Current Final Steps:** Executable packaging, code signing setup, and final MVP validation.
+>
+> **What's coming in v4.5:**
+> - **Modern Native Stack:** Rebuilt from the ground up with **.NET 10, C#, WPF-UI, and native Win32/WMI APIs**
+> - **User-Mode (Ring-3) Safe:** Zero kernel drivers, low memory footprint, and visibility-aware telemetry polling
+> - **Revamped Fluent UI:** Dark/Light themes, Windows accent color sync, bilingual support (**EN / PT-BR**), and native Win32 system tray
+> - **New Core Modules:** Live hardware telemetry (*Overview*), 1-click **PC Boost** (power profiles, cache & Standby List RAM cleanup), and modular reversible **System Tweaks**
 
 ---
 ##  What it does
