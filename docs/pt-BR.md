@@ -15,6 +15,21 @@
 
 ---
 
+> [!IMPORTANT]
+> **BitShift v4.5 (Grande Atualização) — Empacotamento Final em Andamento**
+>
+> A reescrita completa dos scripts legados para um aplicativo desktop nativo já está concluída em funcionalidades e passa pelos ajustes finais antes do merge na `main`. Os scripts `.bat` legados nesta branch continuam funcionais durante a transição.
+>
+> **Últimos passos:** Empacotamento do executável, configuração de assinatura de código e validação final do MVP.
+>
+> **O que chega na v4.5:**
+> - **Stack Nativa Moderna:** Reescrito do zero com **.NET 10, C#, WPF-UI e APIs nativas Win32/WMI**
+> - **Segurança em User-Mode (Ring-3):** Zero drivers de kernel, baixo consumo de memória e telemetria pausada fora de foco
+> - **Interface Fluent Renovada:** Temas claro/escuro, sincronização com a cor de destaque do Windows, suporte bilíngue (**PT-BR / EN**) e bandeja nativa em Win32
+> - **Novos Módulos:** Telemetria de hardware em tempo real (*Visão Geral*), **PC Boost** em 1 clique (perfis de energia, limpeza de cache e Standby List RAM) e **Ajustes de Sistema** modulares e reversíveis
+
+---
+
 ## ✨ O que é isso?
 
 Uma coleção de scripts `.bat` (com PowerShell inline para operações de sistema) para deixar uma instalação limpa do Windows 11 mais rápida, silenciosa e privativa — **sem tocar em nada que quebre o sistema**.
