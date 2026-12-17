@@ -60,8 +60,11 @@ namespace Bitshift.ViewModels
             _launcher = launcher;
 
             _localizationService.LanguageChanged += UpdateLocalizedTexts;
+            _settingsService.SettingsChanged += OnSettingsChanged;
             UpdateLocalizedTexts();
         }
+
+        private void OnSettingsChanged(AppSettings _) => UpdateSupportActionLabel();
 
         private void UpdateLocalizedTexts()
         {
@@ -76,9 +79,22 @@ namespace Bitshift.ViewModels
             CommentLabel = _localizationService.Get("feedbackCommentLabel");
             CommentTooltipLabel = _localizationService.Get("feedbackCommentTooltip");
             DontAskLabel = _localizationService.Get("feedbackDontAsk");
-            SupportKofiLabel = _localizationService.Get("feedbackSupportKofi");
+            UpdateSupportActionLabel();
             UpdateSubmitButtonLabel();
             UpdateCharCount(CommentText);
+        }
+
+        private void UpdateSupportActionLabel()
+        {
+            string? savedName = AppLinks.GetSupportPlatformDisplayName(_settingsService.Current.PreferredSupportPlatform);
+            if (!string.IsNullOrEmpty(savedName))
+            {
+                SupportKofiLabel = _localizationService.Format("supportActionSavedFormat", savedName);
+                return;
+            }
+
+            bool isPt = string.Equals(_localizationService.CurrentLanguage, "pt", StringComparison.OrdinalIgnoreCase);
+            SupportKofiLabel = _localizationService.Format("supportActionSavedFormat", isPt ? "LivePix" : "Ko-fi");
         }
 
         partial void OnIsSubmittingChanged(bool value) => UpdateSubmitButtonLabel();
@@ -194,7 +210,15 @@ namespace Bitshift.ViewModels
         {
             try
             {
-                _launcher.OpenUrl(AppLinks.KofiUrl);
+                string? preferredUrl = AppLinks.GetSupportPlatformUrl(_settingsService.Current.PreferredSupportPlatform);
+                if (!string.IsNullOrWhiteSpace(preferredUrl))
+                {
+                    _launcher.OpenUrl(preferredUrl);
+                    return;
+                }
+
+                bool isPt = string.Equals(_localizationService.CurrentLanguage, "pt", StringComparison.OrdinalIgnoreCase);
+                _launcher.OpenUrl(isPt ? AppLinks.LivePixUrl : AppLinks.KofiUrl);
             }
             catch
             {
@@ -207,6 +231,7 @@ namespace Bitshift.ViewModels
             if (_disposed) return;
             _disposed = true;
             _localizationService.LanguageChanged -= UpdateLocalizedTexts;
+            _settingsService.SettingsChanged -= OnSettingsChanged;
             _cts.Cancel();
             _cts.Dispose();
             GC.SuppressFinalize(this);

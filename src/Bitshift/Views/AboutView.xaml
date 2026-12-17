@@ -5,6 +5,40 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              d:DesignHeight="780" d:DesignWidth="980">
+
+    <UserControl.Resources>
+        <!-- Minimalist donation tile: subtle accent highlight when recommended for active language -->
+        <Style x:Key="DonationOptionButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="9"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,18,24">
             <!-- Header (standardized with Settings / Overview / PC Boost) -->
@@ -13,7 +47,7 @@
                 <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource TextSm}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
             </StackPanel>
 
-            <!-- 2-Column Content: Architecture & Specifications | Support via Ko-fi -->
+            <!-- 2-Column Content: Architecture & Specifications | Voluntary Project Support -->
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -47,7 +81,7 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Application Version (directly below Platform, zero tags) -->
+                            <!-- Application Version -->
                             <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -80,7 +114,7 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding RepoLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
                                     <Button Grid.Column="1" Command="{Binding OpenRepositoryCommand}" HorizontalAlignment="Right" Cursor="Hand"
-                                            Background="Transparent" BorderThickness="0" Padding="0" ToolTip="{Binding RepositoryUrl}">
+                                            Background="Transparent" BorderThickness="0" Padding="0" ToolTip="{Binding RepositoryUrl}" ToolTipService.Placement="Bottom">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
                                                 <ContentPresenter/>
@@ -95,60 +129,120 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Right Card: Support via Ko-fi -->
+                <!-- Right Card: Voluntary Support (3 Minimalist Options + MIT Open-Source Guarantee) -->
                 <Border Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,10">
-                            <TextBlock Text="&#xEB51;" Style="{StaticResource FluentIcon}" FontSize="14" Foreground="{DynamicResource BrandKofiBrush}" Margin="0,0,8,0"/>
-                            <TextBlock Text="{Binding KofiTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+                            <TextBlock Text="&#xEB51;" Style="{StaticResource FluentIcon}" FontSize="14" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,8,0"/>
+                            <TextBlock Text="{Binding SupportTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
 
-                        <TextBlock Text="{Binding KofiDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,0,14" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding SupportDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,0,14" TextWrapping="Wrap"/>
 
-                        <!-- Inset URL & Action Box -->
-                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                        <!-- 3 Minimalist Standard Donation Tiles (User's Choice; subtle accent highlight synced by language) -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- 1. Ko-fi (Highlighted in EN) -->
+                            <Button Grid.Column="0" Command="{Binding OpenKofiCommand}" ToolTip="{Binding KofiUrl}" ToolTipService.Placement="Bottom">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DonationOptionButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsKofiRecommended}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M4,6 H16 V13 A5,5 0 0 1 11,18 H9 A5,5 0 0 1 4,13 Z M16,8 H18.5 A2.5,2.5 0 0 1 18.5,13 H16"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Ko-fi" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- 2. Airtm (Highlighted in EN) -->
+                            <Button Grid.Column="2" Command="{Binding OpenAirtmCommand}" ToolTip="{Binding AirtmUrl}" ToolTipService.Placement="Bottom">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DonationOptionButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAirtmRecommended}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Ellipse Canvas.Left="3" Canvas.Top="3" Width="18" Height="18"
+                                                     Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2"/>
+                                            <Path Data="M3,12 H21 M12,3 C14.8,6 14.8,18 12,21 C9.2,18 9.2,6 12,3 Z"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="1.7" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Airtm" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- 3. LivePix (Highlighted in PT-BR) -->
+                            <Button Grid.Column="4" Command="{Binding OpenLivePixCommand}" ToolTip="{Binding LivePixUrl}" ToolTipService.Placement="Bottom">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource DonationOptionButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsLivePixRecommended}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M12,2.5 L21.5,12 L12,21.5 L2.5,12 Z M8.5,8.5 L12,12 L15.5,8.5 M8.5,15.5 L12,12 L15.5,15.5"
+                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                  StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="LivePix" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <!-- Open-Source / MIT License Non-Commercial Donation Guarantee -->
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,14,0,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding KofiUrl}" FontFamily="{StaticResource MonoFont}" FontSize="11"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Command="{Binding OpenKofiCommand}" Foreground="{DynamicResource OnAccentBrush}" BorderThickness="0"
-                                            Padding="12,7" Cursor="Hand" FontWeight="SemiBold" FontSize="11" Margin="0,0,8,0">
-                                        <Button.Style>
-                                            <Style TargetType="Button">
-                                                <Setter Property="Background" Value="{DynamicResource BrandKofiBrush}"/>
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="Button">
-                                                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                            </Border>
-                                                            <ControlTemplate.Triggers>
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrandKofiHoverBrush}"/>
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </Style>
-                                        </Button.Style>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding KofiOpenBtnLabel}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                            <TextBlock Text="&#xE8A7;" Style="{StaticResource FluentIconSm}" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Content="{Binding KofiCopyBtnLabel}" Command="{Binding CopyKofiUrlCommand}" Style="{StaticResource OutlineButton}" Padding="12,7" FontSize="11"/>
-                                </StackPanel>
+                                <TextBlock Grid.Column="0" Text="&#xE946;" Style="{StaticResource FluentIconSm}"
+                                           Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,9,0" VerticalAlignment="Top"/>
+                                <TextBlock Grid.Column="1" Text="{Binding OpenSourceNotice}" FontSize="11" LineHeight="16"
+                                           Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                             </Grid>
                         </Border>
 
-                        <TextBlock Text="{Binding KofiStatusMessage}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11" Margin="0,10,0,0"
-                                   Visibility="{Binding KofiStatusMessage, Converter={StaticResource BoolToVis}}"/>
-
+                        <!-- Voluntary Feedback Row (hidden once submitted within 15-day window) -->
                         <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0"
                                 Visibility="{Binding CanSubmitFeedback, Converter={StaticResource BoolToVis}}">
                             <Grid>

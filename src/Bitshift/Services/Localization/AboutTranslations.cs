@@ -25,11 +25,17 @@ namespace Bitshift.Services.Localization
             target["aboutRepoLabel"] = new() { ["pt"] = "Repositório Oficial", ["en"] = "Official Repository" };
             target["aboutRepoShort"] = new() { ["pt"] = "Alyson256/Bitshift", ["en"] = "Alyson256/Bitshift" };
 
-            target["aboutKofiTitle"] = new() { ["pt"] = "Apoiar via Ko-fi", ["en"] = "Support via Ko-fi" };
-            target["aboutKofiDesc"] = new() { ["pt"] = "Projeto de código aberto e distribuição livre. Contribua com segurança pelo Ko-fi, sem exposição de dados pessoais ou bancários:", ["en"] = "Open-source and free software project. Support safely via Ko-fi without sharing personal or banking data:" };
-            target["aboutKofiOpenBtn"] = new() { ["pt"] = "Abrir Ko-fi", ["en"] = "Open Ko-fi" };
-            target["aboutKofiCopyBtn"] = new() { ["pt"] = "Copiar Link", ["en"] = "Copy Link" };
-            target["aboutKofiCopied"] = new() { ["pt"] = "Link do Ko-fi copiado!", ["en"] = "Ko-fi link copied!" };
+            target["aboutSupportTitle"] = new() { ["pt"] = "Apoiar o Projeto", ["en"] = "Support the Project" };
+            target["aboutSupportDesc"] = new()
+            {
+                ["pt"] = "Escolha uma plataforma para contribuir com o desenvolvimento (destaque sugerido por região; sua escolha fica salva no atalho lateral):",
+                ["en"] = "Choose a platform to support ongoing development (regional suggestions highlighted; your choice is saved to the sidebar shortcut):"
+            };
+            target["aboutOpenSourceNotice"] = new()
+            {
+                ["pt"] = "O BitShift é 100% gratuito e open-source (Licença MIT), sem funções bloqueadas ou qualquer obrigatoriedade de pagamento. Qualquer contribuição é apenas uma doação voluntária para ajudar na manutenção do software.",
+                ["en"] = "BitShift is 100% free and open-source (MIT License), with no locked features or obligation to pay. Any contribution is strictly a voluntary donation to support ongoing software maintenance."
+            };
 
             // Voluntary Feedback Prompt & About Action
             target["aboutFeedbackBtn"] = new() { ["pt"] = "Avaliar BitShift", ["en"] = "Rate BitShift" };
@@ -48,7 +54,6 @@ namespace Bitshift.Services.Localization
             target["feedbackCommentTooltip"] = new() { ["pt"] = "Ajude a manter o software com atualizações e funções úteis. Sem HTML ou caracteres especiais inválidos.", ["en"] = "Help keep the software updated with useful features. Plain text only (no HTML or invalid special syntax)." };
             target["feedbackCharCountFormat"] = new() { ["pt"] = "{0} / 280", ["en"] = "{0} / 280" };
             target["feedbackDontAsk"] = new() { ["pt"] = "Não mostrar novamente", ["en"] = "Don't show again" };
-            target["feedbackSupportKofi"] = new() { ["pt"] = "Apoiar no Ko-fi", ["en"] = "Support on Ko-fi" };
             target["feedbackSubmit"] = new() { ["pt"] = "Enviar", ["en"] = "Send" };
             target["feedbackSending"] = new() { ["pt"] = "Enviando...", ["en"] = "Sending..." };
             target["feedbackSuccess"] = new() { ["pt"] = "Obrigado pelo feedback! Isso ajuda muito a evoluir o BitShift.", ["en"] = "Thank you for the feedback! It really helps improve BitShift." };
@@ -61,10 +66,23 @@ namespace Bitshift.Services.Localization
             target["feedbackHttpErrorFormat"] = new() { ["pt"] = "Erro ao enviar feedback (HTTP {0}).", ["en"] = "Failed to send feedback (HTTP {0})." };
             target["feedbackSendErrorFormat"] = new() { ["pt"] = "Não foi possível enviar no momento: {0}", ["en"] = "Could not send right now: {0}" };
 
-            // 6-day Ko-fi sidebar donation callout
+            // Sidebar support shortcut & 6-day donation callout
+            target["sidebarSupportDefault"] = new() { ["pt"] = "Apoiar", ["en"] = "Support" };
+            target["sidebarSupportTooltipDefault"] = new()
+            {
+                ["pt"] = "Escolher plataforma de apoio em Sobre & Suporte",
+                ["en"] = "Choose a support platform in About & Support"
+            };
+            target["sidebarSupportTooltipSavedFormat"] = new()
+            {
+                ["pt"] = "Abrir {0} (preferência salva)",
+                ["en"] = "Open {0} (saved preference)"
+            };
+            target["supportActionDefault"] = new() { ["pt"] = "Apoiar o Projeto", ["en"] = "Support Project" };
+            target["supportActionSavedFormat"] = new() { ["pt"] = "Apoiar via {0}", ["en"] = "Support via {0}" };
+
             target["kofiNudgeTitle"] = new() { ["pt"] = "Gostou do BitShift?", ["en"] = "Enjoying BitShift?" };
             target["kofiNudgeBody"] = new() { ["pt"] = "Atendeu suas expectativas? Ajude a manter o desenvolvimento e novas atualizações.", ["en"] = "Did it meet your expectations? Help support ongoing development and future updates." };
-            target["kofiNudgeAction"] = new() { ["pt"] = "Apoiar no Ko-fi", ["en"] = "Support on Ko-fi" };
             target["kofiNudgeDismiss"] = new() { ["pt"] = "Agora não", ["en"] = "Not now" };
         }
     }

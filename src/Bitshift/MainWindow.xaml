@@ -417,28 +417,12 @@
                             <TextBlock Text="{Binding OpenReleaseLabel}" HorizontalAlignment="Center"/>
                         </Button>
 
-                        <!-- Ko-fi (subtle static accent border + indicator dot during 6-day nudge) -->
-                        <Button Command="{Binding OpenKofiCommand}" ToolTip="Ko-fi" Margin="0,4,0,0">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource SidebarButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ShowKofiNudge}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource StatusDangerBgBrush}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource BrandKofiBrush}" />
-                                            <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                            <Grid>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="&#xEB51;" Style="{StaticResource RailIconStyle}" Foreground="{DynamicResource BrandKofiBrush}"/>
-                                    <TextBlock Text="Ko-fi" Style="{StaticResource RailLabelStyle}"/>
-                                </StackPanel>
-                                <Ellipse Width="6" Height="6" Fill="{DynamicResource BrandKofiBrush}"
-                                         HorizontalAlignment="Right" VerticalAlignment="Center"
-                                         Visibility="{Binding ShowKofiNudge, Converter={StaticResource BoolToVis}}"/>
-                            </Grid>
+                        <!-- Preferred Support Shortcut (navigates to About & Support until user picks Ko-fi / Airtm / LivePix) -->
+                        <Button Command="{Binding OpenKofiCommand}" Style="{StaticResource SidebarButton}" ToolTip="{Binding SidebarSupportTooltip}" Margin="0,4,0,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="&#xEB51;" Style="{StaticResource RailIconStyle}" Foreground="{DynamicResource BrandKofiBrush}"/>
+                                <TextBlock Text="{Binding SidebarSupportLabel}" Style="{StaticResource RailLabelStyle}"/>
+                            </StackPanel>
                         </Button>
 
                         <!-- About & Support -->

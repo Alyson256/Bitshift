@@ -12,7 +12,8 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string pageSubtitle = string.Empty;
         [ObservableProperty] private string repositoryUrl = AppLinks.RepositoryUrl;
         [ObservableProperty] private string kofiUrl = AppLinks.KofiUrl;
-        [ObservableProperty] private string kofiStatusMessage = string.Empty;
+        [ObservableProperty] private string airtmUrl = AppLinks.AirtmUrl;
+        [ObservableProperty] private string livePixUrl = AppLinks.LivePixUrl;
 
         [ObservableProperty] private string archTitle = string.Empty;
         [ObservableProperty] private string platformLabel = string.Empty;
@@ -26,16 +27,18 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string repoLabel = string.Empty;
         [ObservableProperty] private string repoShortLabel = string.Empty;
 
-        [ObservableProperty] private string kofiTitle = string.Empty;
-        [ObservableProperty] private string kofiDesc = string.Empty;
-        [ObservableProperty] private string kofiOpenBtnLabel = string.Empty;
-        [ObservableProperty] private string kofiCopyBtnLabel = string.Empty;
+        [ObservableProperty] private string supportTitle = string.Empty;
+        [ObservableProperty] private string supportDesc = string.Empty;
+        [ObservableProperty] private string openSourceNotice = string.Empty;
+        [ObservableProperty] private bool isLivePixRecommended;
+        [ObservableProperty] private bool isKofiRecommended;
+        [ObservableProperty] private bool isAirtmRecommended;
+
         [ObservableProperty] private string feedbackBtnLabel = string.Empty;
         [ObservableProperty] private string feedbackTooltipLabel = string.Empty;
         [ObservableProperty] private bool canSubmitFeedback;
 
         private readonly ILauncher _launcher;
-        private readonly IClipboardService _clipboardService;
         private readonly IDialogService _dialogService;
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService _localizationService;
@@ -52,15 +55,17 @@ namespace Bitshift.ViewModels
             ISettingsService? settingsService = null,
             IFeedbackCoordinator? feedbackCoordinator = null)
         {
+            _ = clipboardService;
             _launcher = launcher;
-            _clipboardService = clipboardService;
             _dialogService = dialogService;
             _batchService = batchService;
             _localizationService = localizationService;
             _settingsService = settingsService;
             _feedbackCoordinator = feedbackCoordinator;
 
-            canSubmitFeedback = FeedbackPromptPolicy.CanSubmitFeedback(_settingsService?.Current ?? new Models.AppSettings(), DateTime.UtcNow);
+            canSubmitFeedback = FeedbackPromptPolicy.CanSubmitFeedback(
+                _settingsService?.Current ?? new Models.AppSettings(),
+                DateTime.UtcNow);
             if (_settingsService != null)
             {
                 _settingsService.SettingsChanged += OnSettingsChanged;
@@ -73,6 +78,7 @@ namespace Bitshift.ViewModels
         private void OnSettingsChanged(Models.AppSettings settings)
         {
             CanSubmitFeedback = FeedbackPromptPolicy.CanSubmitFeedback(settings, DateTime.UtcNow);
+            UpdateRecommendationHighlights();
         }
 
         private void UpdateLocalizedTexts()
@@ -92,17 +98,32 @@ namespace Bitshift.ViewModels
             RepoLabel = _localizationService.Get("aboutRepoLabel");
             RepoShortLabel = _localizationService.Get("aboutRepoShort");
 
-            KofiTitle = _localizationService.Get("aboutKofiTitle");
-            KofiDesc = _localizationService.Get("aboutKofiDesc");
-            KofiOpenBtnLabel = _localizationService.Get("aboutKofiOpenBtn");
-            KofiCopyBtnLabel = _localizationService.Get("aboutKofiCopyBtn");
+            SupportTitle = _localizationService.Get("aboutSupportTitle");
+            SupportDesc = _localizationService.Get("aboutSupportDesc");
+            OpenSourceNotice = _localizationService.Get("aboutOpenSourceNotice");
             FeedbackBtnLabel = _localizationService.Get("aboutFeedbackBtn");
             FeedbackTooltipLabel = _localizationService.Get("aboutFeedbackTooltip");
 
-            if (!string.IsNullOrEmpty(KofiStatusMessage) && KofiStatusMessage != KofiUrl)
+            UpdateRecommendationHighlights();
+        }
+
+        private void UpdateRecommendationHighlights()
+        {
+            string? saved = _settingsService?.Current.PreferredSupportPlatform?.Trim().ToLowerInvariant();
+            if (AppLinks.GetSupportPlatformDisplayName(saved) != null)
             {
-                KofiStatusMessage = _localizationService.Get("aboutKofiCopied");
+                IsLivePixRecommended = saved == AppLinks.PlatformLivePix;
+                IsKofiRecommended = saved == AppLinks.PlatformKofi;
+                IsAirtmRecommended = saved == AppLinks.PlatformAirtm;
+                return;
             }
+
+            // Default regional suggestion when no explicit preference is saved yet:
+            // PT-BR highlights LivePix; English highlights Ko-fi & Airtm
+            bool isPt = string.Equals(_localizationService.CurrentLanguage, "pt", StringComparison.OrdinalIgnoreCase);
+            IsLivePixRecommended = isPt;
+            IsKofiRecommended = !isPt;
+            IsAirtmRecommended = !isPt;
         }
 
         [RelayCommand]
@@ -113,23 +134,21 @@ namespace Bitshift.ViewModels
         }
 
         [RelayCommand]
-        private void OpenRepository()
-        {
-            OpenUrl(RepositoryUrl);
-        }
+        private void OpenRepository() => OpenUrl(RepositoryUrl);
 
         [RelayCommand]
-        private void OpenKofi()
-        {
-            OpenUrl(KofiUrl);
-        }
+        private void OpenLivePix() => SelectAndOpenSupportPlatform(AppLinks.PlatformLivePix, LivePixUrl);
 
         [RelayCommand]
-        private void CopyKofiUrl()
+        private void OpenKofi() => SelectAndOpenSupportPlatform(AppLinks.PlatformKofi, KofiUrl);
+
+        [RelayCommand]
+        private void OpenAirtm() => SelectAndOpenSupportPlatform(AppLinks.PlatformAirtm, AirtmUrl);
+
+        private void SelectAndOpenSupportPlatform(string platformId, string url)
         {
-            KofiStatusMessage = _clipboardService.TryCopy(KofiUrl)
-                ? _localizationService.Get("aboutKofiCopied")
-                : KofiUrl;
+            _settingsService?.Update(s => s.PreferredSupportPlatform = platformId);
+            OpenUrl(url);
         }
 
         private void OpenUrl(string url)

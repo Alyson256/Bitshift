@@ -28,12 +28,12 @@ namespace Bitshift.Services
         public void NotifyOptimizationApplied(bool allowDonationNudge = false)
         {
             DateTime utcNow = DateTime.UtcNow;
-            bool shouldPromptFeedback = FeedbackPromptPolicy.ShouldAutoPrompt(_settingsService.Current, utcNow);
             bool shouldShowKofiNudge = allowDonationNudge &&
-                                      !shouldPromptFeedback &&
-                                      FeedbackPromptPolicy.ShouldShowKofiNudge(_settingsService.Current, utcNow);
+                                       FeedbackPromptPolicy.ShouldShowKofiNudge(_settingsService.Current, utcNow);
+            bool shouldPromptFeedback = !shouldShowKofiNudge &&
+                                        FeedbackPromptPolicy.ShouldAutoPrompt(_settingsService.Current, utcNow);
 
-            if (!shouldPromptFeedback && !shouldShowKofiNudge)
+            if (!shouldShowKofiNudge && !shouldPromptFeedback)
             {
                 return;
             }
@@ -44,25 +44,24 @@ namespace Bitshift.Services
             _ = dispatcher.BeginInvoke(() =>
             {
                 Window? owner = Application.Current?.MainWindow;
-                if (owner == null || !owner.IsVisible || owner.WindowState == WindowState.Minimized)
+                if (owner == null || !owner.IsVisible || owner.WindowState == WindowState.Minimized || _isDialogOpen)
                 {
                     return;
                 }
 
                 DateTime now = DateTime.UtcNow;
-                if (!_isDialogOpen && FeedbackPromptPolicy.ShouldAutoPrompt(_settingsService.Current, now))
-                {
-                    FeedbackPromptPolicy.RecordPromptShown(_settingsService, now);
-                    ShowFeedbackWindow(owner);
-                    return;
-                }
-
                 if (allowDonationNudge &&
-                    !_isDialogOpen &&
                     FeedbackPromptPolicy.ShouldShowKofiNudge(_settingsService.Current, now))
                 {
                     FeedbackPromptPolicy.RecordKofiNudgeShown(_settingsService, now);
                     KofiNudgeRequested?.Invoke();
+                    return;
+                }
+
+                if (FeedbackPromptPolicy.ShouldAutoPrompt(_settingsService.Current, now))
+                {
+                    FeedbackPromptPolicy.RecordPromptShown(_settingsService, now);
+                    ShowFeedbackWindow(owner);
                 }
             });
         }

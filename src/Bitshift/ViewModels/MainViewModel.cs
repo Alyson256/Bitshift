@@ -122,6 +122,12 @@ namespace Bitshift.ViewModels
         [ObservableProperty]
         private string kofiNudgeDismissLabel = string.Empty;
 
+        [ObservableProperty]
+        private string sidebarSupportLabel = "Support";
+
+        [ObservableProperty]
+        private string sidebarSupportTooltip = string.Empty;
+
         public MainViewModel(
             DashboardViewModel dashboardViewModel,
             ILocalizationService localizationService,
@@ -148,6 +154,7 @@ namespace Bitshift.ViewModels
 
             _localizationService.LanguageChanged += OnLanguageChanged;
             _themeService.ThemeChanged += OnThemeChanged;
+            _settingsService.SettingsChanged += OnSettingsChanged;
             if (_feedbackCoordinator != null)
             {
                 _feedbackCoordinator.KofiNudgeRequested += OnKofiNudgeRequested;
@@ -187,6 +194,11 @@ namespace Bitshift.ViewModels
             UpdateLocalizedTexts();
         }
 
+        private void OnSettingsChanged(AppSettings _)
+        {
+            UpdateSupportPreferenceLabels();
+        }
+
         private void SyncThemeAndLanguageState()
         {
             IsPortuguese = _localizationService.CurrentLanguage == "pt";
@@ -213,9 +225,26 @@ namespace Bitshift.ViewModels
                 IsAdministratorMode ? "adminHintActive" : "adminHintRequired");
             KofiNudgeTitleLabel = _localizationService.Get("kofiNudgeTitle");
             KofiNudgeBodyLabel = _localizationService.Get("kofiNudgeBody");
-            KofiNudgeActionLabel = _localizationService.Get("kofiNudgeAction");
             KofiNudgeDismissLabel = _localizationService.Get("kofiNudgeDismiss");
+            UpdateSupportPreferenceLabels();
             RefreshUpdateLabels();
+        }
+
+        private void UpdateSupportPreferenceLabels()
+        {
+            string? savedName = AppLinks.GetSupportPlatformDisplayName(_settingsService.Current.PreferredSupportPlatform);
+            if (!string.IsNullOrEmpty(savedName))
+            {
+                SidebarSupportLabel = savedName;
+                SidebarSupportTooltip = _localizationService.Format("sidebarSupportTooltipSavedFormat", savedName);
+                KofiNudgeActionLabel = _localizationService.Format("supportActionSavedFormat", savedName);
+            }
+            else
+            {
+                SidebarSupportLabel = _localizationService.Get("sidebarSupportDefault");
+                SidebarSupportTooltip = _localizationService.Get("sidebarSupportTooltipDefault");
+                KofiNudgeActionLabel = _localizationService.Get("supportActionDefault");
+            }
         }
 
         private void RefreshUpdateLabels()
@@ -308,9 +337,16 @@ namespace Bitshift.ViewModels
         private void OpenKofi()
         {
             ShowKofiNudge = false;
+            string? preferredUrl = AppLinks.GetSupportPlatformUrl(_settingsService.Current.PreferredSupportPlatform);
+            if (string.IsNullOrWhiteSpace(preferredUrl))
+            {
+                Navigate("about");
+                return;
+            }
+
             try
             {
-                _launcher.OpenUrl(AppLinks.KofiUrl);
+                _launcher.OpenUrl(preferredUrl);
             }
             catch (Exception ex)
             {
@@ -442,6 +478,7 @@ namespace Bitshift.ViewModels
             _lifecycleCts.Dispose();
             _localizationService.LanguageChanged -= OnLanguageChanged;
             _themeService.ThemeChanged -= OnThemeChanged;
+            _settingsService.SettingsChanged -= OnSettingsChanged;
             if (_feedbackCoordinator != null)
             {
                 _feedbackCoordinator.KofiNudgeRequested -= OnKofiNudgeRequested;

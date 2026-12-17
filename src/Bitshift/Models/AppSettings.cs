@@ -10,6 +10,7 @@ namespace Bitshift.Models
         public int TelemetryRefreshIntervalSeconds { get; set; } = 1;
         public bool UseWindowsAccentColor { get; set; } = true;
         public string CustomAccentColorHex { get; set; } = "#0078D4";
+        public string PreferredSupportPlatform { get; set; } = string.Empty;
 
         // Voluntary feedback prompt & per-user submission frequency capping
         // (max 2x/month with 15-day interval; auto-prompt max 3x lifetime)
