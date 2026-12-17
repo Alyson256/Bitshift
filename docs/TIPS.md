@@ -1,53 +1,63 @@
-# Installation & Setup Tips
+<p align="left">
+  <a href="../README.md"><img src="https://img.shields.io/badge/%E2%86%90_Back_to-README-0B111E?style=flat-square&logoColor=38BDF8" alt="Back to README" /></a>
+  <a href="./TIPS.md"><img src="https://img.shields.io/badge/Lang-English-0078D4?style=flat-square" alt="English" /></a>
+  <a href="./TIPS_pt-BR.md"><img src="https://img.shields.io/badge/Idioma-Portugu%C3%AAs_(BR)-111A2E?style=flat-square" alt="Português (BR)" /></a>
+</p>
 
-> Best practices for a clean Windows 10/11 installation before applying tweaks in BITSHIFT v4.5.
+# Clean Windows Setup Tips
 
-[🇺🇸 English](./TIPS.md) · [🇧🇷 Português (Brasil)](./TIPS_pt-BR.md)
-
----
-
-## Install Windows Offline (Recommended)
-
-When Windows 11 setup asks to connect to Wi-Fi or Ethernet, keep the machine offline if possible:
-
-- Prevents forced Microsoft account login on Home editions
-- Avoids automatic download of promotional/sponsored Microsoft Store bloatware
-- Keeps activity syncing and advertising ID disabled from first boot
-
-**Bypass options during Windows 11 OOBE:**
-
-```text
-On the "Let's connect you to a network" screen:
-  1. Press Shift + F10 to open Command Prompt
-  2. Windows 11 22H2/23H2:  OOBE\BYPASSNRO
-  3. Windows 11 24H2+:       start ms-cxh:localonly
-```
-
-Use a short local username without spaces or accents (it becomes `C:\Users\<name>`).
+> [!NOTE]
+> Best practices for a clean Windows 10/11 installation before applying tweaks and optimizations in **BitShift v4.5**.
 
 ---
 
-## First-Boot Sequence
+## 1. Install Windows Offline (Recommended)
 
-1. Pause Windows Update temporarily (**Settings → Windows Update → Pause updates**) before connecting to the internet.
-2. Connect and install **hardware drivers first** directly from vendors instead of full telemetry-heavy suites:
-   - **Chipset** (AMD or Intel)
-   - **GPU** (NVIDIA / AMD / Intel bare driver via *Custom → Clean install* when available)
-   - **Audio / Network** (only if needed beyond inbox drivers)
-3. Open **BITSHIFT** as Administrator (**Mode chip** in the top bar → `Admin Active`):
-   - Create a **System Restore Point** first in **System Tweaks** (`01_restore_point.bat`)
-   - Review risks in [RISKS.md](./RISKS.md) and apply only the tweaks you need
-   - Use **PC Boost** to select your preferred power plan and clean temporary caches
-4. Resume Windows Update.
+When the Windows 11 installer prompts for Wi-Fi or Ethernet, complete the initial setup offline whenever possible:
+
+* Avoids mandatory Microsoft Account sign-in on **Home** editions.
+* Prevents automatic background downloads of sponsored Microsoft Store apps and bloatware.
+* Keeps activity syncing and Advertising ID disabled on first boot.
+
+**How to bypass the network screen (OOBE) on Windows 11:**
+
+On the *"Let's connect you to a network"* screen, press `Shift + F10` to open Command Prompt and run the command matching your build:
+
+| Windows 11 Version | Command Prompt (`Shift + F10`) |
+| :--- | :--- |
+| **22H2 / 23H2** | `OOBE\BYPASSNRO` |
+| **24H2+** | `start ms-cxh:localonly` |
+
+> [!TIP]
+> Pick a short local username **without spaces or accented characters** — it permanently sets your profile folder path (`C:\Users\<name>`), avoiding path issues with scripts, compilers, and CLI tools later.
 
 ---
 
-## Windows Defender, Third-Party AV & Essential Tools
+## 2. Recommended First-Boot Sequence
 
-- Keep **Windows Defender** active — none of BITSHIFT's privacy or telemetry tweaks weaken or disable Defender.
-- If you run **24/7 behavioral antivirus or registry-monitoring suites** (such as Kaspersky, Bitdefender, or similar endpoint monitors), verify `SHA256SUMS.txt` first and inspect BITSHIFT's script console output in case registry/service writes were blocked or overwritten. Avoid stacking multiple system tweakers at the same time (see [RISKS.md](./RISKS.md)).
-- Optional: disable *"Automatic sample submission"* in Windows Security if you prefer zero cloud sample uploads.
-- Clean software installation via `winget`:
+1. **Pause Windows Update temporarily** under **Settings → Windows Update → Pause updates** before connecting to the internet.
+2. **Connect and install hardware drivers first**, preferring clean vendor packages:
+   * **Chipset:** AMD or Intel.
+   * **Graphics (GPU):** NVIDIA / AMD / Intel driver via *Custom / Clean installation* to avoid heavy background suites.
+   * **Audio & Network:** only if needed beyond standard inbox drivers.
+3. **Launch BitShift as Administrator** (click the **Standard mode** chip in the top bar → `Admin Active`):
+   * Create a **System Restore Point** first under **System Tweaks** (`01_restore_point.bat`).
+   * Review script-by-script impacts in [`RISKS.md`](./RISKS.md) and apply only the tweaks you want.
+   * Use **PC Boost** to select your power profile and clean temporary caches.
+4. **Resume Windows Update** so security patches install normally.
+
+---
+
+## 3. Windows Defender, 24/7 Antivirus & Essential Tools
+
+> [!IMPORTANT]
+> **Keep Windows Defender enabled:** no privacy or telemetry tweak in BitShift disables, pauses, or weakens native Defender protection.
+
+> [!WARNING]
+> **Antivirus suites with 24/7 behavioral shields or registry guards** (such as Kaspersky, Bitdefender, or similar): verify `SHA256SUMS.txt` first, watch the live BitShift console for blocked writes, and never run competing optimizers simultaneously (see [`RISKS.md`](./RISKS.md) for details).
+
+* **Optional:** turn off *"Automatic sample submission"* in **Windows Security** if you prefer to avoid automatic uploads.
+* **Fast, clean install of essential utilities via `winget`:**
 
 ```powershell
 winget install 7zip.7zip VideoLAN.VLC Mozilla.Firefox --accept-source-agreements --accept-package-agreements
