@@ -1,19 +1,15 @@
+<a id="top"></a>
+
 <p align="center">
   <img src="./assets/banner.pt-BR.svg" alt="BitShift – Telemetria e Otimização Moderna para Windows" width="100%" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/Alyson256/Bitshift/releases/latest">
-    <img src="https://img.shields.io/badge/Download-v4.5_Beta-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Baixar última versão" />
-  </a>
+  <a href="https://github.com/Alyson256/Bitshift/releases/latest"><img src="https://img.shields.io/badge/Download-v4.5_Beta-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Baixar última versão" /></a>
   <img src="https://img.shields.io/badge/.NET-10-0B111E?style=flat-square&logo=dotnet&logoColor=38BDF8" alt=".NET 10" />
   <img src="https://img.shields.io/badge/Arquitetura-User--Mode_(Ring--3)-0B111E?style=flat-square&logo=shield&logoColor=10B981" alt="User-Mode Ring-3" />
-  <a href="./LICENSE.md">
-    <img src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0B111E?style=flat-square&logoColor=38BDF8" alt="Licença MIT" />
-  </a>
-  <a href="https://ko-fi.com/alyson256">
-    <img src="https://img.shields.io/badge/Apoiar-Ko--fi-111A2E?style=flat-square&logo=kofi&logoColor=38BDF8" alt="Apoiar via Ko-fi" />
-  </a>
+  <a href="./LICENSE.md"><img src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0B111E?style=flat-square&logoColor=38BDF8" alt="Licença MIT" /></a>
+  <a href="./docs/DONATE_pt-BR.md"><img src="https://img.shields.io/badge/Apoiar-Projeto-111A2E?style=flat-square&logo=githubsponsors&logoColor=38BDF8" alt="Apoiar o BitShift" /></a>
 </p>
 
 <p align="center">
@@ -21,13 +17,19 @@
   <a href="./README.pt-BR.md"><img src="https://img.shields.io/badge/Idioma-Portugu%C3%AAs_(BR)-0078D4?style=flat-square" alt="Português (Brasil)" /></a>
 </p>
 
+<p align="center">
+  <a href="#documentacao">Documentação</a> ·
+  <a href="https://github.com/Alyson256/Bitshift/releases/latest">Releases</a> ·
+  <a href="https://github.com/Alyson256/Bitshift/issues">Issues</a> ·
+  <a href="./LICENSE.md">Licença</a>
+</p>
+
 > [!NOTE]
 > **BitShift (v4.5)** é um utilitário nativo e leve para Windows 10/11 desenvolvido em **C#, .NET 10, WPF-UI e APIs Win32/WMI** — reunindo telemetria de hardware em tempo real, PC Boost em 1 clique e ajustes modulares reversíveis em uma interface bilíngue (PT-BR / EN).
 
-**Desenvolvimento:** [Alyson Araújo](https://github.com/Alyson256) · [Repositório](https://github.com/Alyson256/Bitshift) · [Apoiar via Ko-fi](https://ko-fi.com/alyson256)
-
 ---
 
+<a id="documentacao"></a>
 ## Documentação
 
 > [!IMPORTANT]
@@ -50,22 +52,14 @@
 ---
 
 <p align="center">
-  <img src="./assets/footer.pt-BR.svg" alt="BitShift – Transparente, Reversível e Seguro em User-Mode" width="100%" />
+  <a href="#top"><img src="./assets/footer.pt-BR.svg" alt="BitShift – Transparente, Reversível e Seguro em User-Mode" width="100%" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Alyson256/Bitshift/releases/latest">
-    <img src="https://img.shields.io/badge/%C3%9Altima_Vers%C3%A3o-v4.5_Beta-0078D4?style=flat-square" alt="Última Versão" />
-  </a>
-  <a href="https://github.com/Alyson256/Bitshift/issues/new">
-    <img src="https://img.shields.io/badge/Reportar-Bug_%2F_Ideia-111A2E?style=flat-square&logoColor=38BDF8" alt="Reportar Bug ou Ideia" />
-  </a>
-  <a href="https://ko-fi.com/alyson256">
-    <img src="https://img.shields.io/badge/Apoiar-Ko--fi-111A2E?style=flat-square&logo=kofi&logoColor=38BDF8" alt="Apoiar via Ko-fi" />
-  </a>
-  <a href="#top">
-    <img src="https://img.shields.io/badge/%E2%86%91_Voltar_ao-Topo-0B111E?style=flat-square" alt="Voltar ao Topo" />
-  </a>
+  <a href="https://github.com/Alyson256/Bitshift/releases/latest"><img src="https://img.shields.io/badge/%C3%9Altima_Vers%C3%A3o-v4.5_Beta-0078D4?style=flat-square" alt="Última Versão" /></a>
+  <a href="https://github.com/Alyson256/Bitshift/issues/new"><img src="https://img.shields.io/badge/Reportar-Bug_%2F_Ideia-111A2E?style=flat-square&logoColor=38BDF8" alt="Reportar Bug ou Ideia" /></a>
+  <a href="https://ko-fi.com/alyson256"><img src="https://img.shields.io/badge/Apoiar-Ko--fi-111A2E?style=flat-square&logo=kofi&logoColor=38BDF8" alt="Apoiar via Ko-fi" /></a>
+  <a href="#top"><img src="https://img.shields.io/badge/%E2%86%91_Voltar_ao-Topo-0B111E?style=flat-square" alt="Voltar ao Topo" /></a>
 </p>
 
 <p align="center">

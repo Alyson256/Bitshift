@@ -5,17 +5,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Alyson256/Bitshift/releases/latest">
-    <img src="https://img.shields.io/badge/Download-v4.5_Beta-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Download Latest Release" />
-  </a>
+  <a href="https://github.com/Alyson256/Bitshift/releases/latest"><img src="https://img.shields.io/badge/Download-v4.5_Beta-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Download Latest Release" /></a>
   <img src="https://img.shields.io/badge/.NET-10-0B111E?style=flat-square&logo=dotnet&logoColor=38BDF8" alt=".NET 10" />
   <img src="https://img.shields.io/badge/Architecture-User--Mode_(Ring--3)-0B111E?style=flat-square&logo=shield&logoColor=10B981" alt="User-Mode Ring-3" />
-  <a href="./LICENSE.md">
-    <img src="https://img.shields.io/badge/License-MIT-0B111E?style=flat-square&logoColor=38BDF8" alt="MIT License" />
-  </a>
-  <a href="https://ko-fi.com/alyson256">
-    <img src="https://img.shields.io/badge/Support-Ko--fi-111A2E?style=flat-square&logo=kofi&logoColor=38BDF8" alt="Support via Ko-fi" />
-  </a>
+  <a href="./LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-0B111E?style=flat-square&logoColor=38BDF8" alt="MIT License" /></a>
+  <a href="./docs/DONATE.md"><img src="https://img.shields.io/badge/Support-Project-111A2E?style=flat-square&logo=githubsponsors&logoColor=38BDF8" alt="Support BitShift" /></a>
 </p>
 
 <p align="center">
@@ -24,11 +18,10 @@
 </p>
 
 <p align="center">
-  <a href="#about">About</a> ·
-  <a href="#current-features">Features</a> ·
   <a href="#documentation">Documentation</a> ·
   <a href="https://github.com/Alyson256/Bitshift/releases/latest">Releases</a> ·
-  <a href="https://github.com/Alyson256/Bitshift/issues">Issues</a>
+  <a href="https://github.com/Alyson256/Bitshift/issues">Issues</a> ·
+  <a href="./LICENSE.md">License</a>
 </p>
 
 > [!NOTE]
@@ -44,6 +37,9 @@
 > [!WARNING]
 > **Before running tweaks or cleanups in Release mode:** review [`docs/RISKS.md`](./docs/RISKS.md) for script-by-script impact (including potential conflicts with 24/7 antivirus/registry monitors) and create a Windows Restore Point (`01_restore_point.bat`).
 
+> [!TIP]
+> Want to test the UI without touching your system? Run `mock.bat` (or launch in **Debug** mode) to simulate normal, slow, empty, error, and UAC-denied states safely.
+
 | Guide | Focus | English | Português (BR) |
 | :--- | :--- | :---: | :---: |
 | **Services & Contracts** | DI container, service interfaces, Win32/WMI & Mock-First layer | [`SERVICES.md`](./docs/SERVICES.md) | [`SERVICES_pt-BR.md`](./docs/SERVICES_pt-BR.md) |
@@ -56,24 +52,14 @@
 
 
 <p align="center">
-  <a href="#top">
-    <img src="./assets/footer.svg" alt="BitShift – Transparent, Reversible, and User-Mode Safe" width="100%" />
-  </a>
+  <a href="#top"><img src="./assets/footer.svg" alt="BitShift – Transparent, Reversible, and User-Mode Safe" width="100%" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Alyson256/Bitshift/releases/latest">
-    <img src="https://img.shields.io/badge/Latest_Release-v4.5_Beta-0078D4?style=flat-square" alt="Latest Release" />
-  </a>
-  <a href="https://github.com/Alyson256/Bitshift/issues/new">
-    <img src="https://img.shields.io/badge/Report-Bug_%2F_Idea-111A2E?style=flat-square&logoColor=38BDF8" alt="Report Bug or Idea" />
-  </a>
-  <a href="https://ko-fi.com/alyson256">
-    <img src="https://img.shields.io/badge/Support-Ko--fi-111A2E?style=flat-square&logo=kofi&logoColor=38BDF8" alt="Support via Ko-fi" />
-  </a>
-  <a href="#top">
-    <img src="https://img.shields.io/badge/%E2%86%91_Back_to-Top-0B111E?style=flat-square" alt="Back to Top" />
-  </a>
+  <a href="https://github.com/Alyson256/Bitshift/releases/latest"><img src="https://img.shields.io/badge/Latest_Release-v4.5_Beta-0078D4?style=flat-square" alt="Latest Release" /></a>
+  <a href="https://github.com/Alyson256/Bitshift/issues/new"><img src="https://img.shields.io/badge/Report-Bug_%2F_Idea-111A2E?style=flat-square&logoColor=38BDF8" alt="Report Bug or Idea" /></a>
+  <a href="https://ko-fi.com/alyson256"><img src="https://img.shields.io/badge/Support-Ko--fi-111A2E?style=flat-square&logo=kofi&logoColor=38BDF8" alt="Support via Ko-fi" /></a>
+  <a href="#top"><img src="https://img.shields.io/badge/%E2%86%91_Back_to-Top-0B111E?style=flat-square" alt="Back to Top" /></a>
 </p>
 
 <p align="center">
