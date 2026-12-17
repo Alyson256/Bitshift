@@ -58,7 +58,7 @@
 <p align="center">
   <a href="https://github.com/Alyson256/Bitshift/releases/latest"><img src="https://img.shields.io/badge/%C3%9Altima_Vers%C3%A3o-v4.5_Beta-0078D4?style=flat-square" alt="Última Versão" /></a>
   <a href="https://github.com/Alyson256/Bitshift/issues/new"><img src="https://img.shields.io/badge/Reportar-Bug_%2F_Ideia-111A2E?style=flat-square&logoColor=38BDF8" alt="Reportar Bug ou Ideia" /></a>
-  <a href="https://ko-fi.com/alyson256"><img src="https://img.shields.io/badge/Apoiar-Ko--fi-111A2E?style=flat-square&logo=kofi&logoColor=38BDF8" alt="Apoiar via Ko-fi" /></a>
+  <a href="./docs/DONATE_pt-BR.md"><img src="https://img.shields.io/badge/Apoiar-Projeto-111A2E?style=flat-square&logo=githubsponsors&logoColor=38BDF8" alt="Apoiar o BitShift" /></a>
   <a href="#top"><img src="https://img.shields.io/badge/%E2%86%91_Voltar_ao-Topo-0B111E?style=flat-square" alt="Voltar ao Topo" /></a>
 </p>
 
