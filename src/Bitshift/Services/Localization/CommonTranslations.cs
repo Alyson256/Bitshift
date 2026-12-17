@@ -56,6 +56,21 @@ namespace Bitshift.Services.Localization
             target["batchCancelledLog"] = new() { ["pt"] = "[AVISO] Operação cancelada pelo usuário.", ["en"] = "[WARNING] Operation cancelled by user." };
             target["batchCancelledErr"] = new() { ["pt"] = "Operação cancelada.", ["en"] = "Operation cancelled." };
             target["batchExceptionFormat"] = new() { ["pt"] = "[ERRO] Exceção na execução: {0}", ["en"] = "[ERROR] Execution exception: {0}" };
+            target["batchIntegrityMismatchFormat"] = new()
+            {
+                ["pt"] = "[SEGURANÇA] Execução bloqueada: hash SHA-256 divergente em '{0}' (script modificado ou adulterado).",
+                ["en"] = "[SECURITY] Execution blocked: SHA-256 hash mismatch in '{0}' (modified or tampered script)."
+            };
+            target["batchIntegrityUntrustedFormat"] = new()
+            {
+                ["pt"] = "[SEGURANÇA] Execução bloqueada: '{0}' não consta no manifesto SHA-256 oficial do BitShift.",
+                ["en"] = "[SECURITY] Execution blocked: '{0}' is not in the official BitShift SHA-256 manifest."
+            };
+            target["batchIntegrityMissingFormat"] = new()
+            {
+                ["pt"] = "[SEGURANÇA] Execução bloqueada: dependência obrigatória '{0}' ausente ou ilegível.",
+                ["en"] = "[SECURITY] Execution blocked: required dependency '{0}' is missing or unreadable."
+            };
             target["mockSimulatingFormat"] = new() { ["pt"] = "[MOCK] Simulando {0}.", ["en"] = "[MOCK] Simulating {0}." };
             target["mockCancelledLog"] = new() { ["pt"] = "[AVISO] Operação mock cancelada.", ["en"] = "[WARNING] Mock operation cancelled." };
             target["mockUacDeniedLog"] = new() { ["pt"] = "[ERRO] UAC negado (simulado); nenhum comando foi executado.", ["en"] = "[ERROR] UAC denied (simulated); no command was executed." };

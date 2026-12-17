@@ -9,6 +9,9 @@ packages/
 *.snupkg
 Bitshift-*.zip
 SHA256SUMS.txt
+tools/generate-sha256.ps1
+*.pfx
+*.p12
 
 # Test and coverage results
 TestResults/

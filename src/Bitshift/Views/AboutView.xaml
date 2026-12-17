@@ -70,6 +70,8 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
                             <!-- Platform -->
@@ -108,8 +110,51 @@
                                 </Grid>
                             </Border>
 
+                            <!-- Bundled .BAT Script Integrity (SHA-256 Manifest Verification) -->
+                            <Border Grid.Row="4" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding ScriptIntegrityLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding ScriptIntegrityValue}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource MonoDataStyle}">
+                                                <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsScriptIntegrityValid}" Value="False">
+                                                        <Setter Property="Foreground" Value="{DynamicResource StatusDangerBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                            </Border>
+
+                            <!-- Running Binary SHA-256 Fingerprint (Click to Copy Full Hash) -->
+                            <Border Grid.Row="5" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding BinaryShaLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>
+                                    <Button Grid.Column="1" Command="{Binding CopyBinaryShaCommand}" HorizontalAlignment="Right" Cursor="Hand"
+                                            Background="Transparent" BorderThickness="0" Padding="0"
+                                            ToolTip="{Binding BinaryShaTooltip}" ToolTipService.Placement="Bottom">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <ContentPresenter/>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding BinaryShaDisplay}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="&#xE8C8;" Style="{StaticResource FluentIconSm}" FontSize="10.5"
+                                                       Foreground="{DynamicResource TextMutedBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
                             <!-- Official Repository Link -->
-                            <Border Grid.Row="4" Padding="0,8,0,0">
+                            <Border Grid.Row="6" Padding="0,8,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding RepoLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,12,0"/>

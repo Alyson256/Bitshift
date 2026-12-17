@@ -24,6 +24,13 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string execModeValue = string.Empty;
         [ObservableProperty] private string licenseLabel = string.Empty;
         [ObservableProperty] private string licenseValue = string.Empty;
+        [ObservableProperty] private string scriptIntegrityLabel = string.Empty;
+        [ObservableProperty] private string scriptIntegrityValue = string.Empty;
+        [ObservableProperty] private bool isScriptIntegrityValid = true;
+        [ObservableProperty] private string binaryShaLabel = string.Empty;
+        [ObservableProperty] private string binaryShaDisplay = string.Empty;
+        [ObservableProperty] private string binaryShaFull = string.Empty;
+        [ObservableProperty] private string binaryShaTooltip = string.Empty;
         [ObservableProperty] private string repoLabel = string.Empty;
         [ObservableProperty] private string repoShortLabel = string.Empty;
 
@@ -39,11 +46,13 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private bool canSubmitFeedback;
 
         private readonly ILauncher _launcher;
+        private readonly IClipboardService _clipboardService;
         private readonly IDialogService _dialogService;
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService _localizationService;
         private readonly ISettingsService? _settingsService;
         private readonly IFeedbackCoordinator? _feedbackCoordinator;
+        private bool _binaryHashCopied;
         private bool _disposed;
 
         public AboutViewModel(
@@ -55,8 +64,8 @@ namespace Bitshift.ViewModels
             ISettingsService? settingsService = null,
             IFeedbackCoordinator? feedbackCoordinator = null)
         {
-            _ = clipboardService;
             _launcher = launcher;
+            _clipboardService = clipboardService;
             _dialogService = dialogService;
             _batchService = batchService;
             _localizationService = localizationService;
@@ -95,8 +104,12 @@ namespace Bitshift.ViewModels
             ExecModeValue = _localizationService.Get(_batchService.IsAdministrator() ? "aboutExecAdmin" : "aboutExecStandard");
             LicenseLabel = _localizationService.Get("aboutLicenseLabel");
             LicenseValue = _localizationService.Get("aboutLicenseValue");
+            ScriptIntegrityLabel = _localizationService.Get("aboutScriptIntegrityLabel");
+            BinaryShaLabel = _localizationService.Get("aboutBinaryShaLabel");
             RepoLabel = _localizationService.Get("aboutRepoLabel");
             RepoShortLabel = _localizationService.Get("aboutRepoShort");
+
+            RefreshIntegrityStatus();
 
             SupportTitle = _localizationService.Get("aboutSupportTitle");
             SupportDesc = _localizationService.Get("aboutSupportDesc");
@@ -135,6 +148,49 @@ namespace Bitshift.ViewModels
 
         [RelayCommand]
         private void OpenRepository() => OpenUrl(RepositoryUrl);
+
+        [RelayCommand]
+        private void CopyBinarySha()
+        {
+            if (string.IsNullOrWhiteSpace(BinaryShaFull)) return;
+            if (_clipboardService.TryCopy(BinaryShaFull))
+            {
+                _binaryHashCopied = true;
+                UpdateBinaryShaDisplay();
+            }
+        }
+
+        public void RefreshIntegrityStatus()
+        {
+            string scriptsDir = ScriptIntegrityGuard.ResolveScriptsDirectory(_batchService.GetScriptsDirectory());
+            ScriptIntegrityReport report = ScriptIntegrityGuard.VerifyAllScripts(scriptsDir);
+            IsScriptIntegrityValid = report.IsValid;
+            ScriptIntegrityValue = report.IsValid
+                ? _localizationService.Format("aboutScriptIntegrityOkFormat", report.VerifiedCount, report.TotalCount)
+                : _localizationService.Format("aboutScriptIntegrityFailFormat", report.FailedScript ?? "Scripts");
+
+            BinaryFingerprint fp = ScriptIntegrityGuard.GetCurrentBinaryFingerprint();
+            BinaryShaFull = fp.Sha256Hex;
+            UpdateBinaryShaDisplay(fp.FileName);
+        }
+
+        private void UpdateBinaryShaDisplay(string? binaryFileName = null)
+        {
+            if (string.IsNullOrWhiteSpace(BinaryShaFull) || BinaryShaFull.Length < 24)
+            {
+                BinaryShaDisplay = _localizationService.Get("aboutBinaryShaUnavailable");
+                BinaryShaTooltip = BinaryShaDisplay;
+                return;
+            }
+
+            string shortHex = $"{BinaryShaFull[..10]}...{BinaryShaFull[^10..]}";
+            BinaryShaDisplay = _binaryHashCopied
+                ? _localizationService.Format("aboutBinaryShaCopiedFormat", shortHex)
+                : shortHex;
+
+            string fileName = binaryFileName ?? ScriptIntegrityGuard.GetCurrentBinaryFingerprint().FileName;
+            BinaryShaTooltip = _localizationService.Format("aboutBinaryShaTooltipFormat", fileName, BinaryShaFull);
+        }
 
         [RelayCommand]
         private void OpenLivePix() => SelectAndOpenSupportPlatform(AppLinks.PlatformLivePix, LivePixUrl);

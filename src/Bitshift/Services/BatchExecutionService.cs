@@ -35,30 +35,7 @@ namespace Bitshift.Services
             }
         }
 
-        public string GetScriptsDirectory()
-        {
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string scriptsDir = Path.Combine(baseDir, "Scripts");
-            if (Directory.Exists(scriptsDir)) return scriptsDir;
-
-            string currentDir = Directory.GetCurrentDirectory();
-            scriptsDir = Path.Combine(currentDir, "Scripts");
-            if (Directory.Exists(scriptsDir)) return scriptsDir;
-
-            var dir = new DirectoryInfo(baseDir);
-            for (int i = 0; i < 4 && dir != null; i++)
-            {
-                string candidate = Path.Combine(dir.FullName, "Scripts");
-                if (Directory.Exists(candidate)) return candidate;
-
-                string candidateSrc = Path.Combine(dir.FullName, "src", "Bitshift", "Scripts");
-                if (Directory.Exists(candidateSrc)) return candidateSrc;
-
-                dir = dir.Parent;
-            }
-
-            return Path.Combine(baseDir, "Scripts");
-        }
+        public string GetScriptsDirectory() => ScriptIntegrityGuard.ResolveScriptsDirectory();
 
         public async Task<ScriptExecutionResult> ExecuteScriptAsync(string scriptRelativeName, string? arguments = null, CancellationToken cancellationToken = default)
         {
@@ -71,6 +48,27 @@ namespace Bitshift.Services
                     ?? $"[ERROR] Script not found: {scriptPath}";
                 OutputReceived?.Invoke(errMsg);
                 return new ScriptExecutionResult(false, -1, string.Empty, errMsg);
+            }
+
+            ScriptIntegrityReport integrity = ScriptIntegrityGuard.VerifyScriptBeforeExecution(scriptsDir, scriptRelativeName);
+            if (!integrity.IsValid)
+            {
+                string failedTarget = integrity.FailedScript ?? scriptRelativeName;
+                string securityErr = integrity.Reason switch
+                {
+                    ScriptIntegrityFailureReason.HashMismatch =>
+                        _localizationService?.Format("batchIntegrityMismatchFormat", failedTarget)
+                        ?? $"[SECURITY] Execution blocked: SHA-256 hash mismatch in '{failedTarget}' (modified or tampered file).",
+                    ScriptIntegrityFailureReason.UnregisteredScript or ScriptIntegrityFailureReason.PathTraversalBlocked =>
+                        _localizationService?.Format("batchIntegrityUntrustedFormat", failedTarget)
+                        ?? $"[SECURITY] Execution blocked: '{failedTarget}' is not in the official BitShift SHA-256 manifest.",
+                    _ =>
+                        _localizationService?.Format("batchIntegrityMissingFormat", failedTarget)
+                        ?? $"[SECURITY] Execution blocked: required dependency '{failedTarget}' could not be verified."
+                };
+
+                OutputReceived?.Invoke(securityErr);
+                return new ScriptExecutionResult(false, -2, string.Empty, securityErr);
             }
 
             string scriptDir = Path.GetDirectoryName(scriptPath) ?? scriptsDir;

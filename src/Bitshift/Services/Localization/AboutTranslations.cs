@@ -22,6 +22,29 @@ namespace Bitshift.Services.Localization
             target["aboutExecStandard"] = new() { ["pt"] = "Usuário Padrão (User-Mode)", ["en"] = "Standard User (User-Mode)" };
             target["aboutLicenseLabel"] = new() { ["pt"] = "Licença", ["en"] = "License" };
             target["aboutLicenseValue"] = new() { ["pt"] = "MIT License (Código Aberto)", ["en"] = "MIT License (Open Source)" };
+            target["aboutScriptIntegrityLabel"] = new() { ["pt"] = "Integridade (.bat)", ["en"] = "Script Integrity" };
+            target["aboutScriptIntegrityOkFormat"] = new()
+            {
+                ["pt"] = "SHA-256 Verificado ({0}/{1})",
+                ["en"] = "SHA-256 Verified ({0}/{1})"
+            };
+            target["aboutScriptIntegrityFailFormat"] = new()
+            {
+                ["pt"] = "Falha SHA-256 ({0})",
+                ["en"] = "SHA-256 Alert ({0})"
+            };
+            target["aboutBinaryShaLabel"] = new() { ["pt"] = "SHA-256 (Binário)", ["en"] = "Binary SHA-256" };
+            target["aboutBinaryShaUnavailable"] = new() { ["pt"] = "Indisponível", ["en"] = "Unavailable" };
+            target["aboutBinaryShaTooltipFormat"] = new()
+            {
+                ["pt"] = "{0}: {1}\nClique para copiar o hash SHA-256 completo",
+                ["en"] = "{0}: {1}\nClick to copy full SHA-256 hash"
+            };
+            target["aboutBinaryShaCopiedFormat"] = new()
+            {
+                ["pt"] = "Copiado • {0}",
+                ["en"] = "Copied • {0}"
+            };
             target["aboutRepoLabel"] = new() { ["pt"] = "Repositório Oficial", ["en"] = "Official Repository" };
             target["aboutRepoShort"] = new() { ["pt"] = "Alyson256/Bitshift", ["en"] = "Alyson256/Bitshift" };
 
