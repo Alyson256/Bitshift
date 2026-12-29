@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Security.Principal;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Bitshift.Models;
@@ -12,6 +13,7 @@ namespace Bitshift.Services
 {
     public class BatchExecutionService : IBatchExecutionService
     {
+        private static readonly Regex SafeScriptArgsRegex = new(@"^[a-zA-Z0-9/\-_\s]*$", RegexOptions.Compiled);
         private readonly ILocalizationService? _localizationService;
 
         public event Action<string>? OutputReceived;
@@ -37,8 +39,18 @@ namespace Bitshift.Services
 
         public string GetScriptsDirectory() => ScriptIntegrityGuard.ResolveScriptsDirectory();
 
-        public async Task<ScriptExecutionResult> ExecuteScriptAsync(string scriptRelativeName, string? arguments = null, CancellationToken cancellationToken = default)
+        public async Task<ScriptExecutionResult> ExecuteScriptAsync(
+            string scriptRelativeName,
+            string? arguments = null,
+            CancellationToken cancellationToken = default)
         {
+            if (!string.IsNullOrEmpty(arguments) && !SafeScriptArgsRegex.IsMatch(arguments))
+            {
+                string invalidArgMsg = "[SECURITY] Execution blocked: invalid characters in script arguments.";
+                OutputReceived?.Invoke(invalidArgMsg);
+                return new ScriptExecutionResult(false, -2, string.Empty, invalidArgMsg);
+            }
+
             string scriptsDir = GetScriptsDirectory();
             string scriptPath = Path.Combine(scriptsDir, scriptRelativeName);
 
@@ -50,7 +62,9 @@ namespace Bitshift.Services
                 return new ScriptExecutionResult(false, -1, string.Empty, errMsg);
             }
 
-            ScriptIntegrityReport integrity = ScriptIntegrityGuard.VerifyScriptBeforeExecution(scriptsDir, scriptRelativeName);
+            // Hold shared read locks across verification and execution to eliminate TOCTOU tampering
+            using ScriptIntegrityLease integrityLease = ScriptIntegrityGuard.VerifyAndLockScriptBeforeExecution(scriptsDir, scriptRelativeName);
+            ScriptIntegrityReport integrity = integrityLease.Report;
             if (!integrity.IsValid)
             {
                 string failedTarget = integrity.FailedScript ?? scriptRelativeName;
@@ -72,82 +86,59 @@ namespace Bitshift.Services
             }
 
             string scriptDir = Path.GetDirectoryName(scriptPath) ?? scriptsDir;
-            string command = "cmd.exe";
-            string args = $"/c \"\"{scriptPath}\" {arguments ?? string.Empty}\"";
+            string safeArgs = string.IsNullOrWhiteSpace(arguments) ? string.Empty : $" {arguments.Trim()}";
+            string args = $"/c \"\"{scriptPath}\"{safeArgs}\"";
 
             OutputReceived?.Invoke(
                 _localizationService?.Format("batchRunningScriptFormat", scriptRelativeName, arguments ?? string.Empty)
                 ?? $">> Running: {scriptRelativeName} {arguments ?? ""}");
 
-            return await RunProcessInternalAsync(command, args, scriptDir, cancellationToken);
+            return await RunProcessInternalAsync("cmd.exe", args, scriptDir, cancellationToken, runAsAdmin: false, broadcastOutput: true);
         }
 
-        public async Task<ScriptExecutionResult> ExecuteBatchContentAsync(
-            string batchContent,
+        public async Task<ScriptExecutionResult> ExecuteCommandAsync(
+            string command,
+            string? arguments = null,
             bool runAsAdmin = false,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            bool broadcastOutput = true)
         {
-            if (string.IsNullOrWhiteSpace(batchContent))
+            if (broadcastOutput)
             {
-                string emptyErr = _localizationService?.Get("batchEmptyScript") ?? "[!] .BAT script content is empty.";
-                OutputReceived?.Invoke(emptyErr);
-                return new ScriptExecutionResult(false, -1, string.Empty, emptyErr);
-            }
-
-            string tempFolder = Path.Combine(Path.GetTempPath(), "Bitshift");
-            Directory.CreateDirectory(tempFolder);
-            string tempScriptPath = Path.Combine(tempFolder, $"bitshift_exec_{Guid.NewGuid():N}.bat");
-
-            try
-            {
-                string normalized = batchContent.Replace("\r\n", "\n", StringComparison.Ordinal)
-                                                .Replace("\n", "\r\n", StringComparison.Ordinal);
-                await File.WriteAllTextAsync(tempScriptPath, normalized, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), cancellationToken);
-
                 OutputReceived?.Invoke(
-                    _localizationService?.Format("batchRunningTempFormat", Path.GetFileName(tempScriptPath))
-                    ?? $">> Running dynamic script ({Path.GetFileName(tempScriptPath)})...");
-                if (runAsAdmin && !IsAdministrator())
-                {
-                    OutputReceived?.Invoke(
-                        _localizationService?.Get("batchRequestingUac")
-                        ?? "[INFO] Requesting UAC elevation (Administrator)...");
-                }
-
-                string args = $"/c \"\"{tempScriptPath}\"\"";
-                return await RunProcessInternalAsync("cmd.exe", args, tempFolder, cancellationToken, runAsAdmin);
+                    _localizationService?.Format("batchRunningScriptFormat", command, arguments ?? string.Empty)
+                    ?? $">> Running: {command} {arguments ?? ""}");
             }
-            finally
+
+            return await RunProcessInternalAsync(
+                command,
+                arguments ?? string.Empty,
+                AppContext.BaseDirectory,
+                cancellationToken,
+                runAsAdmin,
+                broadcastOutput);
+        }
+
+        public async Task<ScriptExecutionResult> ExecutePowerShellAsync(
+            string powerShellScript,
+            bool runAsAdmin = false,
+            CancellationToken cancellationToken = default,
+            bool broadcastOutput = true)
+        {
+            if (broadcastOutput)
             {
-                try
-                {
-                    if (File.Exists(tempScriptPath))
-                    {
-                        File.Delete(tempScriptPath);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[BatchExecutionService] Temp script cleanup skipped: {ex.Message}");
-                }
+                OutputReceived?.Invoke(_localizationService?.Get("batchRunningPs") ?? ">> Running PowerShell script...");
             }
-        }
 
-        public async Task<ScriptExecutionResult> ExecuteCommandAsync(string command, string? arguments = null, bool runAsAdmin = false, CancellationToken cancellationToken = default)
-        {
-            OutputReceived?.Invoke(
-                _localizationService?.Format("batchRunningScriptFormat", command, arguments ?? string.Empty)
-                ?? $">> Running: {command} {arguments ?? ""}");
-            return await RunProcessInternalAsync(command, arguments ?? string.Empty, Directory.GetCurrentDirectory(), cancellationToken, runAsAdmin);
-        }
-
-        public async Task<ScriptExecutionResult> ExecutePowerShellAsync(string powerShellScript, bool runAsAdmin = false, CancellationToken cancellationToken = default)
-        {
-            OutputReceived?.Invoke(_localizationService?.Get("batchRunningPs") ?? ">> Running PowerShell script...");
-            string command = "powershell.exe";
             string encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(powerShellScript));
             string args = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encodedScript}";
-            return await RunProcessInternalAsync(command, args, Directory.GetCurrentDirectory(), cancellationToken, runAsAdmin);
+            return await RunProcessInternalAsync(
+                "powershell.exe",
+                args,
+                AppContext.BaseDirectory,
+                cancellationToken,
+                runAsAdmin,
+                broadcastOutput);
         }
 
         private async Task<ScriptExecutionResult> RunProcessInternalAsync(
@@ -155,17 +146,23 @@ namespace Bitshift.Services
             string arguments,
             string workingDirectory,
             CancellationToken cancellationToken,
-            bool runAsAdmin = false)
+            bool runAsAdmin = false,
+            bool broadcastOutput = true)
         {
+            var outputLock = new object();
             var outputBuilder = new StringBuilder();
             var errorBuilder = new StringBuilder();
             bool shouldElevate = runAsAdmin && !IsAdministrator();
+
+            string safeWorkingDir = Directory.Exists(workingDirectory)
+                ? workingDirectory
+                : Environment.SystemDirectory;
 
             var startInfo = new ProcessStartInfo
             {
                 FileName = fileName,
                 Arguments = arguments,
-                WorkingDirectory = workingDirectory,
+                WorkingDirectory = safeWorkingDir,
             };
 
             if (shouldElevate)
@@ -195,21 +192,37 @@ namespace Bitshift.Services
 
                 if (!startInfo.UseShellExecute)
                 {
-                    process.OutputDataReceived += (s, e) =>
+                    process.OutputDataReceived += (_, e) =>
                     {
-                        if (e.Data != null)
+                        if (e.Data == null) return;
+                        string clean = SanitizeStreamLine(e.Data);
+                        if (clean.Length == 0 && e.Data.Contains('\0')) return;
+
+                        lock (outputLock)
                         {
-                            outputBuilder.AppendLine(e.Data);
-                            OutputReceived?.Invoke(e.Data);
+                            outputBuilder.AppendLine(clean);
+                        }
+
+                        if (broadcastOutput)
+                        {
+                            OutputReceived?.Invoke(clean);
                         }
                     };
 
-                    process.ErrorDataReceived += (s, e) =>
+                    process.ErrorDataReceived += (_, e) =>
                     {
-                        if (e.Data != null)
+                        if (e.Data == null) return;
+                        string clean = SanitizeStreamLine(e.Data);
+                        if (clean.Length == 0 && e.Data.Contains('\0')) return;
+
+                        lock (outputLock)
                         {
-                            errorBuilder.AppendLine(e.Data);
-                            OutputReceived?.Invoke($"[ERR] {e.Data}");
+                            errorBuilder.AppendLine(clean);
+                        }
+
+                        if (broadcastOutput)
+                        {
+                            OutputReceived?.Invoke($"[ERR] {clean}");
                         }
                     };
                 }
@@ -232,30 +245,75 @@ namespace Bitshift.Services
                 await process.WaitForExitAsync(cancellationToken);
 
                 bool success = process.ExitCode == 0;
-                string finalOutput = outputBuilder.ToString();
-                string finalError = errorBuilder.ToString();
+                string finalOutput;
+                string finalError;
+                lock (outputLock)
+                {
+                    finalOutput = outputBuilder.ToString();
+                    finalError = errorBuilder.ToString();
+                }
 
-                OutputReceived?.Invoke(success
-                    ? (_localizationService?.Format("batchExitSuccessFormat", process.ExitCode) ?? $"[OK] Completed successfully (Exit code {process.ExitCode})")
-                    : (_localizationService?.Format("batchExitWarnFormat", process.ExitCode) ?? $"[WARNING] Completed with warning/exit code {process.ExitCode}"));
+                if (broadcastOutput)
+                {
+                    OutputReceived?.Invoke(success
+                        ? (_localizationService?.Format("batchExitSuccessFormat", process.ExitCode) ?? $"[OK] Completed successfully (Exit code {process.ExitCode})")
+                        : (_localizationService?.Format("batchExitWarnFormat", process.ExitCode) ?? $"[WARNING] Completed with warning/exit code {process.ExitCode}"));
+                }
 
                 return new ScriptExecutionResult(success, process.ExitCode, finalOutput, finalError);
             }
             catch (OperationCanceledException)
             {
                 TryKillProcessTree(activeProcess);
-                OutputReceived?.Invoke(_localizationService?.Get("batchCancelledLog") ?? "[WARNING] Operation cancelled by user.");
+                if (activeProcess != null)
+                {
+                    try
+                    {
+                        await Task.WhenAny(activeProcess.WaitForExitAsync(CancellationToken.None), Task.Delay(500));
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                if (broadcastOutput)
+                {
+                    OutputReceived?.Invoke(_localizationService?.Get("batchCancelledLog") ?? "[WARNING] Operation cancelled by user.");
+                }
+
+                string partialOutput;
+                lock (outputLock)
+                {
+                    partialOutput = outputBuilder.ToString();
+                }
+
                 return new ScriptExecutionResult(
                     false,
                     -1,
-                    outputBuilder.ToString(),
+                    partialOutput,
                     _localizationService?.Get("batchCancelledErr") ?? "Operation cancelled.");
             }
             catch (Exception ex)
             {
-                OutputReceived?.Invoke(_localizationService?.Format("batchExceptionFormat", ex.Message) ?? $"[ERROR] Execution exception: {ex.Message}");
-                return new ScriptExecutionResult(false, -1, outputBuilder.ToString(), ex.Message);
+                if (broadcastOutput)
+                {
+                    OutputReceived?.Invoke(_localizationService?.Format("batchExceptionFormat", ex.Message) ?? $"[ERROR] Execution exception: {ex.Message}");
+                }
+
+                string partialOutput;
+                lock (outputLock)
+                {
+                    partialOutput = outputBuilder.ToString();
+                }
+
+                return new ScriptExecutionResult(false, -1, partialOutput, ex.Message);
             }
+        }
+
+        private static string SanitizeStreamLine(string raw)
+        {
+            // Tools like sfc.exe emit UTF-16LE bytes over redirected stdout pipes, inserting '\0' characters
+            return raw.Contains('\0') ? raw.Replace("\0", string.Empty, StringComparison.Ordinal) : raw;
         }
 
         private static void TryKillProcessTree(Process? process)

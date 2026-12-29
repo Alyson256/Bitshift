@@ -6,10 +6,11 @@ setlocal EnableExtensions
 ::
 :: Reduces unnecessary animations, shadows, and transparency.
 :: Keeps ClearType font smoothing enabled (readability).
-:: Sets VisualFXSetting to Custom and disables specific effects.
+:: Broadcasts WM_SETTINGCHANGE instead of force-killing Explorer,
+:: preserving active file transfers and clean desktop env vars.
 ::
-:: Requires: Administrator
-:: Undo: 10_undo_all.bat restores "Let Windows choose" (default)
+:: Requires: Windows 10/11, Administrator
+:: Undo: 10_undo_all.bat restores Windows visual defaults
 :: ============================================================
 
 call "%~dp0_lib\colors.bat"
@@ -20,63 +21,61 @@ echo  %CYAN%[06] Visual Performance Tweaks%RESET%
 echo  %DIM%  Disabling animations, shadows, and transparency effects...%RESET%
 echo.
 
-:: ── VisualFX — Set to Custom (2) ─────────────────────────────
-:: 0 = Let Windows decide | 1 = Best appearance | 2 = Custom | 3 = Best performance
+set "ERR=0"
+
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects" ^
-    /v "VisualFXSetting" /t REG_DWORD /d 2 /f >nul
-echo  %GREEN%  [+]%RESET% VisualFXSetting = Custom (2)
+    /v "VisualFXSetting" /t REG_DWORD /d 2 /f >nul 2>&1 || set "ERR=1"
+echo  %GREEN%  [+]%RESET% VisualFXSetting = Custom ^(2^)
 
-:: ── Transparency ─────────────────────────────────────────────
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" ^
-    /v "EnableTransparency" /t REG_DWORD /d 0 /f >nul
-echo  %GREEN%  [+]%RESET% Transparency effects — disabled
+    /v "EnableTransparency" /t REG_DWORD /d 0 /f >nul 2>&1 || set "ERR=1"
+echo  %GREEN%  [+]%RESET% Transparency effects - disabled
 
-:: ── Animation switches in UserPreferencesMask ────────────────
-:: Read existing value, disable specific animation bits, write back
-powershell -NonInteractive -Command ^
-    "$p = 'HKCU:\Control Panel\Desktop'; $n = 'UserPreferencesMask'; $m = (Get-ItemProperty $p -Name $n -ErrorAction SilentlyContinue).$n; if ($m) { $m[0] = $m[0] -band 0x5F; Set-ItemProperty $p -Name $n -Value $m -Type Binary }"
-echo  %GREEN%  [+]%RESET% UserPreferencesMask updated (minimal animations)
+powershell -NoProfile -NonInteractive -Command ^
+    "$p = 'HKCU:\Control Panel\Desktop'; $n = 'UserPreferencesMask'; $m = (Get-ItemProperty $p -Name $n -ErrorAction SilentlyContinue).$n; if ($m -and $m.Length -gt 0) { $m[0] = [byte]($m[0] -band 0x5F); Set-ItemProperty $p -Name $n -Value $m -Type Binary }" >nul 2>&1
+echo  %GREEN%  [+]%RESET% UserPreferencesMask updated ^(minimal animations^)
 
-:: ── Individual animation settings ────────────────────────────
 reg add "HKCU\Control Panel\Desktop" ^
-    /v "MenuShowDelay" /t REG_SZ /d "0" /f >nul
+    /v "MenuShowDelay" /t REG_SZ /d "0" /f >nul 2>&1 || set "ERR=1"
 echo  %GREEN%  [+]%RESET% Menu show delay = 0ms
 
 reg add "HKCU\Control Panel\Desktop\WindowMetrics" ^
-    /v "MinAnimate" /t REG_SZ /d "0" /f >nul
-echo  %GREEN%  [+]%RESET% Window minimize/maximize animation — disabled
+    /v "MinAnimate" /t REG_SZ /d "0" /f >nul 2>&1 || set "ERR=1"
+echo  %GREEN%  [+]%RESET% Window minimize/maximize animation - disabled
 
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" ^
-    /v "ListviewAlphaSelect"  /t REG_DWORD /d 0 /f >nul
+    /v "ListviewAlphaSelect"  /t REG_DWORD /d 0 /f >nul 2>&1 || set "ERR=1"
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" ^
-    /v "ListviewShadow"       /t REG_DWORD /d 0 /f >nul
+    /v "ListviewShadow"       /t REG_DWORD /d 0 /f >nul 2>&1 || set "ERR=1"
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" ^
-    /v "TaskbarAnimations"    /t REG_DWORD /d 0 /f >nul
+    /v "TaskbarAnimations"    /t REG_DWORD /d 0 /f >nul 2>&1 || set "ERR=1"
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" ^
-    /v "ExtendedUIHoverTime"  /t REG_DWORD /d 1 /f >nul
-echo  %GREEN%  [+]%RESET% Listview alpha, shadows, taskbar animations — disabled
+    /v "ExtendedUIHoverTime"  /t REG_DWORD /d 1 /f >nul 2>&1 || set "ERR=1"
+echo  %GREEN%  [+]%RESET% Listview alpha, shadows, taskbar animations - disabled
 
-:: ── Cursor blink rate ─────────────────────────────────────────
 reg add "HKCU\Control Panel\Desktop" ^
-    /v "CursorBlinkRate" /t REG_SZ /d "530" /f >nul
+    /v "CursorBlinkRate" /t REG_SZ /d "530" /f >nul 2>&1
 
-:: ── Keep ClearType enabled (readability) ─────────────────────
 reg add "HKCU\Control Panel\Desktop" ^
-    /v "FontSmoothing" /t REG_SZ /d "2" /f >nul
+    /v "FontSmoothing" /t REG_SZ /d "2" /f >nul 2>&1
 reg add "HKCU\Control Panel\Desktop" ^
-    /v "FontSmoothingType" /t REG_DWORD /d 2 /f >nul
-echo  %GREEN%  [+]%RESET% ClearType font smoothing — kept enabled
+    /v "FontSmoothingType" /t REG_DWORD /d 2 /f >nul 2>&1
+echo  %GREEN%  [+]%RESET% ClearType font smoothing - kept enabled
 
-:: ── Restart Explorer to apply ────────────────────────────────
-echo.
-echo  %DIM%  Restarting Windows Explorer to apply changes...%RESET%
-taskkill /f /im explorer.exe >nul 2>&1
-timeout /t 1 /nobreak >nul
-start explorer.exe
+:: Broadcast settings change safely without killing explorer.exe
+powershell -NoProfile -NonInteractive -Command ^
+    "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class WinNotify { [DllImport(\"user32.dll\", SetLastError=true, CharSet=CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult); }'; $res = [UIntPtr]::Zero; [WinNotify]::SendMessageTimeout([IntPtr]0xFFFF, 0x001A, [UIntPtr]::Zero, 'ImmersiveColorSet', 2, 1000, [ref]$res) | Out-Null" >nul 2>&1
 
 echo.
-echo  %GREEN%  ✓ Visual tweaks applied.%RESET%
-echo  %DIM%    ClearType and font rendering preserved for readability.%RESET%
+if not "%ERR%"=="0" (
+    echo  %RED%  [ERROR] Failed to apply one or more visual registry settings.%RESET%
+    if defined LOG_FILE call "%~dp0_lib\logger.bat" "Visual tweaks failed" "ERROR"
+    echo.
+    exit /b 1
+)
+
+echo  %GREEN%  [+] Visual tweaks applied safely ^(Explorer was not force-killed^).%RESET%
+echo  %DIM%      ClearType preserved. Sign out or restart Explorer for full taskbar refresh.%RESET%
 echo.
 
 if defined LOG_FILE call "%~dp0_lib\logger.bat" "Visual tweaks applied" "SUCCESS"

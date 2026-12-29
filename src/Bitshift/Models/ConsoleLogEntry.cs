@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Bitshift.Models
 {
@@ -13,6 +14,9 @@ namespace Bitshift.Models
 
     public sealed class ConsoleLogEntry
     {
+        private static readonly Regex AnsiEscapeRegex = new(@"\x1B\[[0-9;?]*[ -/]*[@-~]", RegexOptions.Compiled);
+        private static readonly Regex ZeroFailuresSummaryRegex = new(@"\bFAILED\s*[:=]\s*0\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         public string Timestamp { get; init; } = string.Empty;
         public string Message { get; init; } = string.Empty;
         public LogStatusLevel Level { get; init; } = LogStatusLevel.Info;
@@ -20,13 +24,14 @@ namespace Bitshift.Models
 
         public static ConsoleLogEntry FromRawLine(string rawLine)
         {
-            string message = (rawLine ?? string.Empty).Trim();
-            LogStatusLevel level = Classify(message);
+            string cleaned = (rawLine ?? string.Empty).Replace("\0", string.Empty, StringComparison.Ordinal);
+            cleaned = AnsiEscapeRegex.Replace(cleaned, string.Empty).Trim();
+            LogStatusLevel level = Classify(cleaned);
 
             return new ConsoleLogEntry
             {
                 Timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture),
-                Message = message,
+                Message = cleaned,
                 Level = level,
                 IconGlyph = level switch
                 {
@@ -43,13 +48,16 @@ namespace Bitshift.Models
             if (string.IsNullOrWhiteSpace(line)) return LogStatusLevel.Info;
 
             string upper = line.ToUpperInvariant();
+            bool hasZeroFailuresSummary = ZeroFailuresSummaryRegex.IsMatch(line);
 
             if (upper.Contains("[ERRO]")
                 || upper.Contains("[ERR]")
                 || upper.Contains("[ERROR]")
+                || upper.Contains("[SECURITY]")
                 || upper.Contains("[FAIL]")
                 || upper.Contains("— FAILED")
-                || upper.Contains("FAILED")
+                || upper.Contains("- FAILED")
+                || (!hasZeroFailuresSummary && upper.Contains("FAILED"))
                 || upper.Contains("FALHA")
                 || upper.Contains("EXCEÇÃO")
                 || upper.Contains("EXCEPTION")
@@ -61,6 +69,7 @@ namespace Bitshift.Models
 
             if (upper.Contains("[AVISO]")
                 || upper.Contains("[WARN]")
+                || upper.Contains("[WARNING]")
                 || upper.Contains("[SKIP]")
                 || upper.Contains("[!]")
                 || upper.Contains("SKIPPED")
@@ -69,12 +78,14 @@ namespace Bitshift.Models
                 || upper.Contains("NOT FOUND")
                 || upper.Contains("NÃO ENCONTRADO")
                 || upper.Contains("ALREADY")
-                || upper.Contains("CANCELAD"))
+                || upper.Contains("CANCELAD")
+                || upper.Contains("ABORTED"))
             {
                 return LogStatusLevel.Warning;
             }
 
             if (upper.Contains("[OK]")
+                || upper.Contains("[+]")
                 || upper.Contains("✓")
                 || upper.Contains("SUCESSO")
                 || upper.Contains("SUCCESS")

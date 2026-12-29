@@ -18,7 +18,7 @@ echo.
 
 dism /Online /Cleanup-Image /CheckHealth
 echo.
-echo  %DIM%  Running DISM /RestoreHealth (may take several minutes)...%RESET%
+echo  %DIM%  Running DISM /RestoreHealth ^(may take several minutes^)...%RESET%
 dism /Online /Cleanup-Image /RestoreHealth
 set "DISM_EXIT=%errorLevel%"
 

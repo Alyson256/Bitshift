@@ -12,7 +12,7 @@ call "%~dp0_lib\colors.bat"
 call "%~dp0_lib\require_admin.bat" || exit /b 1
 
 echo.
-echo  %CYAN%[14] System File Checker (sfc /scannow)%RESET%
+echo  %CYAN%[14] System File Checker ^(sfc /scannow^)%RESET%
 echo  %DIM%  Scanning protected Windows system files...%RESET%
 echo.
 

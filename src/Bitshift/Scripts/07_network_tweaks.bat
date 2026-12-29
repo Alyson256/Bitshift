@@ -4,14 +4,13 @@ setlocal EnableExtensions
 :: ============================================================
 :: 07_network_tweaks.bat — Network Performance Optimization
 ::
-:: - Disables Nagle's algorithm (reduces TCP latency)
-:: - Sets TCP auto-tuning to normal
+:: - Disables Nagle's algorithm on active static & DHCP adapters
+:: - Sets TCP auto-tuning to normal and enables RSS
 :: - Disables network throttling index
-:: - Configures DNS cache size
+:: - Tunes DNS client cache parameters
 ::
-:: Requires: Administrator
-:: NOTE: These are global system settings, not interface-specific.
-::       Individual NIC GUIDs are handled via PowerShell.
+:: Requires: Windows 10/11, Administrator
+:: Undo: 10_undo_all.bat restores all network defaults
 :: ============================================================
 
 call "%~dp0_lib\colors.bat"
@@ -22,58 +21,67 @@ echo  %CYAN%[07] Network Tweaks%RESET%
 echo  %DIM%  Optimizing TCP/IP stack and DNS settings...%RESET%
 echo.
 
-:: ── TCP Auto-Tuning ──────────────────────────────────────────
+set "ERR=0"
+
 netsh int tcp set global autotuninglevel=normal >nul 2>&1
 echo  %GREEN%  [+]%RESET% TCP auto-tuning = normal
 
-:: ── Disable ECN (Explicit Congestion Notification) ───────────
-:: Can cause issues with some routers/ISPs
 netsh int tcp set global ecncapability=disabled >nul 2>&1
 echo  %GREEN%  [+]%RESET% ECN capability = disabled
 
-:: ── RSS (Receive-Side Scaling) ───────────────────────────────
 netsh int tcp set global rss=enabled >nul 2>&1
 echo  %GREEN%  [+]%RESET% Receive-Side Scaling = enabled
 
-:: ── Chimney Offload (deprecated in Win11, safe to set) ───────
 netsh int tcp set global chimney=disabled >nul 2>&1
 
-:: ── Network Throttling Index ─────────────────────────────────
-:: Default = 10 (packets/ms). Set to 0xFFFFFFFF = disabled
-:: This benefits gaming and real-time audio
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile" ^
-    /v "NetworkThrottlingIndex" /t REG_DWORD /d 4294967295 /f >nul
+    /v "NetworkThrottlingIndex" /t REG_DWORD /d 4294967295 /f >nul 2>&1 || set "ERR=1"
 echo  %GREEN%  [+]%RESET% Network throttling index = disabled
 
-:: ── System responsiveness ────────────────────────────────────
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile" ^
-    /v "SystemResponsiveness" /t REG_DWORD /d 0 /f >nul
-echo  %GREEN%  [+]%RESET% System responsiveness = 0 (games/apps get more CPU)
+    /v "SystemResponsiveness" /t REG_DWORD /d 0 /f >nul 2>&1 || set "ERR=1"
+echo  %GREEN%  [+]%RESET% System responsiveness = 0
 
-:: ── Nagle's Algorithm (per-interface via PowerShell) ─────────
 echo.
-echo  %DIM%  Disabling Nagle algorithm on active adapters...%RESET%
-powershell -NonInteractive -Command ^
-    "$ifaces = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces'; foreach ($iface in $ifaces) { $ip = (Get-ItemProperty $iface.PSPath -ErrorAction SilentlyContinue).IPAddress; if ($ip) { Set-ItemProperty $iface.PSPath -Name 'TcpAckFrequency' -Value 1 -Type DWord -Force; Set-ItemProperty $iface.PSPath -Name 'TCPNoDelay' -Value 1 -Type DWord -Force; Write-Host ('  [+] Nagle disabled on: '+$iface.PSChildName) } }"
+echo  %DIM%  Disabling Nagle algorithm on active static and DHCP adapters...%RESET%
+powershell -NoProfile -NonInteractive -Command ^
+    "$ifaces = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces' -ErrorAction SilentlyContinue; " ^
+    "$count = 0; " ^
+    "foreach ($iface in $ifaces) { " ^
+    "  $p = Get-ItemProperty $iface.PSPath -ErrorAction SilentlyContinue; " ^
+    "  $staticIps = @($p.IPAddress | Where-Object { $_ -and $_ -ne '0.0.0.0' }); " ^
+    "  $dhcpIp = $p.DhcpIPAddress; " ^
+    "  if ($staticIps.Count -gt 0 -or ($dhcpIp -and $dhcpIp -ne '0.0.0.0')) { " ^
+    "    Set-ItemProperty $iface.PSPath -Name 'TcpAckFrequency' -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue; " ^
+    "    Set-ItemProperty $iface.PSPath -Name 'TCPNoDelay' -Value 1 -Type DWord -Force -ErrorAction SilentlyContinue; " ^
+    "    Write-Host ('  [+] Nagle disabled on: ' + $iface.PSChildName); " ^
+    "    $count++; " ^
+    "  } " ^
+    "} " ^
+    "if ($count -eq 0) { Write-Host '  [-] No active IPv4 adapters found.' }"
 
-:: ── DNS Client Cache ─────────────────────────────────────────
 reg add "HKLM\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters" ^
-    /v "CacheHashTableBucketSize" /t REG_DWORD /d 1 /f >nul
+    /v "CacheHashTableBucketSize" /t REG_DWORD /d 1 /f >nul 2>&1 || set "ERR=1"
 reg add "HKLM\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters" ^
-    /v "CacheHashTableSize" /t REG_DWORD /d 384 /f >nul
+    /v "CacheHashTableSize" /t REG_DWORD /d 384 /f >nul 2>&1 || set "ERR=1"
 reg add "HKLM\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters" ^
-    /v "MaxCacheEntryTtlLimit" /t REG_DWORD /d 64000 /f >nul
+    /v "MaxCacheEntryTtlLimit" /t REG_DWORD /d 64000 /f >nul 2>&1 || set "ERR=1"
 reg add "HKLM\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters" ^
-    /v "MaxSOACacheEntryTtlLimit" /t REG_DWORD /d 301 /f >nul
+    /v "MaxSOACacheEntryTtlLimit" /t REG_DWORD /d 301 /f >nul 2>&1 || set "ERR=1"
 echo  %GREEN%  [+]%RESET% DNS cache parameters optimized
 
-:: ── Keep LargeSystemCache disabled (workstation default) ─────
 reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" ^
-    /v "LargeSystemCache" /t REG_DWORD /d 0 /f >nul
+    /v "LargeSystemCache" /t REG_DWORD /d 0 /f >nul 2>&1
 
 echo.
-echo  %GREEN%  ✓ Network stack optimized.%RESET%
-echo  %DIM%    Nagle disabled per active adapter. DNS cache enlarged.%RESET%
+if not "%ERR%"=="0" (
+    echo  %RED%  [ERROR] Failed to write one or more network registry settings.%RESET%
+    if defined LOG_FILE call "%~dp0_lib\logger.bat" "Network tweaks failed" "ERROR"
+    echo.
+    exit /b 1
+)
+
+echo  %GREEN%  [+] Network stack optimized.%RESET%
 echo.
 
 if defined LOG_FILE call "%~dp0_lib\logger.bat" "Network tweaks applied" "SUCCESS"
