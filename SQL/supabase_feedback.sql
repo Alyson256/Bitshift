@@ -3,6 +3,8 @@
 -- Safe to run on fresh or existing projects (idempotent).
 -- ============================================================
 
+create extension if not exists pgcrypto;
+
 create table if not exists public.feedback_entries (
     id bigint generated always as identity primary key,
     created_at timestamptz not null default timezone('utc', now()),
@@ -13,12 +15,16 @@ create table if not exists public.feedback_entries (
     app_version text not null
         constraint feedback_version_fmt check (app_version ~ '^[0-9]+\.[0-9]+(\.[0-9]+)?$'),
     language text not null
-        constraint feedback_lang_chk check (language in ('pt', 'en'))
+        constraint feedback_lang_chk check (language in ('pt', 'en')),
+    client_ip_hash text
 );
 
--- Migration guard for tables created before the 1..5 rating column existed
+-- Migration guards for existing deployments
 alter table public.feedback_entries
     add column if not exists rating smallint;
+
+alter table public.feedback_entries
+    add column if not exists client_ip_hash text;
 
 do $$
 begin
@@ -39,9 +45,13 @@ update public.feedback_entries
 set rating = case when helpful then 5 else 2 end
 where rating is null;
 
--- Fast time-range index for rate-limiting checks and dashboard sorting
+-- Fast time-range & per-IP-hash indexes for rate-limiting checks
 create index if not exists idx_feedback_entries_created_at
     on public.feedback_entries (created_at desc);
+
+create index if not exists idx_feedback_entries_ip_hash_created_at
+    on public.feedback_entries (client_ip_hash, created_at desc)
+    where client_ip_hash is not null;
 
 -- Enable Row Level Security and grant NO public SELECT/UPDATE/DELETE access.
 -- Feedback is write-only from the desktop client through the RPC function below.
@@ -49,11 +59,11 @@ alter table public.feedback_entries enable row level security;
 
 revoke all on table public.feedback_entries from anon, authenticated;
 
--- Drop older overload cleanly so PostgREST sees a single unambiguous RPC signature
+-- Drop older overloads cleanly so PostgREST sees a single unambiguous RPC signature
 drop function if exists public.submit_bitshift_feedback(boolean, text, text, text);
 drop function if exists public.submit_bitshift_feedback(boolean, smallint, text, text, text);
 
--- Hardened, anti-flood RPC function with 1..5 satisfaction rating
+-- Hardened, per-IP and global anti-flood RPC function with 1..5 satisfaction rating
 create or replace function public.submit_bitshift_feedback(
     p_helpful boolean default true,
     p_rating smallint default null,
@@ -64,7 +74,7 @@ create or replace function public.submit_bitshift_feedback(
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 set statement_timeout = '2s'
 as $$
 declare
@@ -73,6 +83,10 @@ declare
     v_clean_comment text;
     v_clean_version text;
     v_clean_lang text;
+    v_headers jsonb;
+    v_raw_ip text;
+    v_ip_hash text;
+    v_ip_recent_day int;
     v_recent_minute int;
     v_recent_day int;
 begin
@@ -104,11 +118,42 @@ begin
         raise exception 'Comment exceeds 280 characters.' using errcode = '22001';
     end if;
 
-    if v_clean_comment ~* '(--\s|;\s*(drop|delete|insert|update|alter|create|exec|execute|truncate)\b|\b(drop|create|alter|truncate)\s+(table|database|schema|function|view|index)\b|/\*|\*/|\bunion\s+(all\s+)?select\b|\bxp_\w+|\bwaitfor\s+delay\b)' then
+    if v_clean_comment ~* '(;\s*(drop|delete|insert|update|alter|create|exec|execute|truncate)\s+(table|into|from|database|schema|function)\b|\b(drop|truncate)\s+(table|database|schema)\b|/\*|\*/|\bunion\s+(all\s+)?select\b|\bxp_\w+|\bwaitfor\s+delay\b)' then
         raise exception 'Invalid characters in comment.' using errcode = '22023';
     end if;
 
-    -- Burst protection (O(1) index scan on recent minute, max 20 submissions/min)
+    -- Extract privacy-preserving hashed client IP (never stores raw IP) for per-IP rate limiting
+    begin
+        v_headers := nullif(current_setting('request.headers', true), '')::jsonb;
+        v_raw_ip := coalesce(
+            nullif(trim(v_headers->>'cf-connecting-ip'), ''),
+            nullif(trim(split_part(coalesce(v_headers->>'x-forwarded-for', ''), ',', 1)), ''),
+            nullif(trim(v_headers->>'x-real-ip'), '')
+        );
+        if v_raw_ip is not null then
+            -- Daily rotating hash prevents long-term tracking while stopping single-origin flooding
+            v_ip_hash := encode(digest(v_raw_ip || '|' || to_char(timezone('utc', now()), 'YYYY-MM-DD'), 'sha256'), 'hex');
+        end if;
+    exception when others then
+        v_ip_hash := null;
+    end;
+
+    if v_ip_hash is not null then
+        select count(*) into v_ip_recent_day
+        from (
+            select 1
+            from public.feedback_entries
+            where client_ip_hash = v_ip_hash
+              and created_at >= timezone('utc', now()) - interval '24 hours'
+            limit 3
+        ) per_ip;
+
+        if v_ip_recent_day >= 3 then
+            raise exception 'Per-client daily feedback limit reached.' using errcode = 'P0001';
+        end if;
+    end if;
+
+    -- Global burst protection (max 20 submissions/min)
     select count(*) into v_recent_minute
     from (
         select 1
@@ -145,8 +190,8 @@ begin
         return;
     end if;
 
-    insert into public.feedback_entries (helpful, rating, comment, app_version, language)
-    values (v_clean_helpful, v_clean_rating, v_clean_comment, v_clean_version, v_clean_lang);
+    insert into public.feedback_entries (helpful, rating, comment, app_version, language, client_ip_hash)
+    values (v_clean_helpful, v_clean_rating, v_clean_comment, v_clean_version, v_clean_lang, v_ip_hash);
 end;
 $$;
 

@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | :--- |
 | **Hardware Telemetry** | Collects CPU, GPU, RAM, and Storage metrics with visibility-aware polling that pauses when minimized or on another tab | Win32 / WMI / Performance Counters | Standard (User) |
 | **PC Boost & Memory** | Power profile switching (`Eco`, `Balanced`, `High Performance`), temp/cache cleanup, and Standby List RAM purge | `powercfg`, Win32 File I/O, `ntdll.dll` (`NtSetSystemInformation`) | On-demand (UAC) |
-| **Tweaks Catalog** | Isolated execution, preview, and rollback of the 19 modular scripts with Restore Point support | Isolated process runner / WMI `SystemRestore` | Elevated (UAC) |
+| **Tweaks Catalog** | Isolated execution, SHA-256 verification, and rollback of the 18 selectable modular tweaks (plus `00_run_all.bat` and `10_undo_all.bat`) with Restore Point support | Isolated process runner / WMI `SystemRestore` | Elevated (UAC) |
 | **Native System Tray** | Tray icon, context menu, and minimize-to-tray with minimal RAM footprint and zero WinForms dependencies | P/Invoke (`Shell_NotifyIconW`) | Standard (User) |
 | **Update Checker** | Asynchronous query against the GitHub Releases API (`UpdateCheckService`) with version validation | `HttpClient` (GitHub Releases API) | Standard (User) |
 | **Localization & Theme** | Live PT-BR / EN switching and dark/light Fluent theme synced to the Windows accent color | ResourceDictionaries / WPF-UI | Standard (User) |

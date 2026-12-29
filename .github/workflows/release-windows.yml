@@ -2,10 +2,15 @@ name: Build and Release Windows Desktop App
 
 on:
   push:
+    branches:
+      - main
     tags:
       # GitHub tag filters are globs, not regular expressions. Exact SemVer is validated below.
       - 'v[0-9]*.[0-9]*.[0-9]*'
       - '!v*-*'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       version:
@@ -38,18 +43,21 @@ jobs:
           DISPATCH_VERSION: ${{ inputs.version }}
         shell: pwsh
         run: |
-          if ($env:GITHUB_EVENT_NAME -eq 'push') {
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'tag') {
             $tag = $env:GITHUB_REF_NAME
             if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
               throw "Release tags must match vMAJOR.MINOR.PATCH without a suffix: $tag"
             }
             $version = $tag.Substring(1)
             $isRelease = 'true'
-          } else {
+          } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
             $version = $env:DISPATCH_VERSION
             if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') {
               throw "The workflow version must match MAJOR.MINOR.PATCH[-prerelease]: $version"
             }
+            $isRelease = 'false'
+          } else {
+            $version = '4.5.0-ci'
             $isRelease = 'false'
           }
 
@@ -63,9 +71,13 @@ jobs:
         run: dotnet restore Bitshift.slnx
 
       - name: Build Release
-        run: dotnet build src/Bitshift/Bitshift.csproj -c Release --no-restore
+        run: dotnet build Bitshift.slnx -c Release --no-restore
 
-      - name: Publish win-x64 self-contained single-file app
+      - name: Run Automated Tests
+        run: dotnet test Bitshift.slnx -c Release --no-build --verbosity normal
+
+      - name: Publish win-x64 self-contained portable app
+        if: github.event_name != 'pull_request'
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
           APP_ASSEMBLY_VERSION: ${{ steps.version.outputs.assembly_version }}
@@ -75,8 +87,8 @@ jobs:
           -r win-x64
           --self-contained true
           -p:PublishSingleFile=true
-          -p:IncludeNativeLibrariesForSelfExtract=true
-          -p:EnableCompressionInSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=false
+          -p:EnableCompressionInSingleFile=false
           -p:DebugType=none
           -p:DebugSymbols=false
           -p:Version=$env:APP_VERSION
@@ -86,6 +98,7 @@ jobs:
           -o publish/win-x64
 
       - name: Package Portable Archive and Generate SHA-256 Checksums
+        if: github.event_name != 'pull_request'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist-release | Out-Null
@@ -98,6 +111,7 @@ jobs:
           ) | Out-File -FilePath dist-release/SHA256SUMS.txt -Encoding utf8
 
       - name: Upload Build Artifacts
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Bitshift-win-x64

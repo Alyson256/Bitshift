@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | :--- |
 | **Telemetria de Hardware** | Coleta de CPU, GPU, RAM e Armazenamento com *polling* pausado quando minimizado ou fora da aba ativa | Win32 / WMI / Performance Counters | Padrão (User) |
 | **PC Boost & Memória** | Troca de planos de energia (`Eco`, `Balanced`, `High Performance`), limpeza de temporários e purga de *Standby List* | `powercfg`, Win32 File I/O, `ntdll.dll` (`NtSetSystemInformation`) | Sob demanda (UAC) |
-| **Catálogo de Tweaks** | Execução isolada, pré-visualização e reversão dos 19 scripts modulares com suporte a Ponto de Restauração | Process runner isolado / WMI `SystemRestore` | Elevado (UAC) |
+| **Catálogo de Tweaks** | Execução isolada, verificação SHA-256 e reversão dos 18 ajustes modulares selecionáveis (mais `00_run_all.bat` e `10_undo_all.bat`) com Ponto de Restauração | Process runner isolado / WMI `SystemRestore` | Elevado (UAC) |
 | **Bandeja Nativa (System Tray)** | Ícone, menu de contexto e minimização com baixo consumo de RAM sem dependências externas de WinForms | P/Invoke (`Shell_NotifyIconW`) | Padrão (User) |
 | **Verificação de Atualizações** | Consulta assíncrona à API de Releases do GitHub (`UpdateCheckService`) com validação de versão | `HttpClient` (GitHub Releases API) | Padrão (User) |
 | **Localização & Tema** | Alternância em tempo real entre PT-BR / EN e sincronização de tema claro/escuro com a cor de destaque do Windows | ResourceDictionaries / WPF-UI | Padrão (User) |

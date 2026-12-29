@@ -13,7 +13,7 @@
     <Version>4.5.0</Version>
     <AssemblyVersion>4.5.0.0</AssemblyVersion>
     <FileVersion>4.5.0.0</FileVersion>
-    <InformationalVersion>4.5</InformationalVersion>
+    <InformationalVersion>4.5.0</InformationalVersion>
     <Product>Bitshift</Product>
     <Authors>Alyson Araújo</Authors>
     <Company>Alyson Araújo</Company>
@@ -21,8 +21,12 @@
     <Copyright>Copyright © 2026 Alyson Araújo</Copyright>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
-    <RollForward>LatestMajor</RollForward>
+    <RollForward>LatestMinor</RollForward>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bitshift.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <Resource Include="Assets\bitshift.ico" />
