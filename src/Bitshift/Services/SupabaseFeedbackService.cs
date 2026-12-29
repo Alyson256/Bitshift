@@ -18,13 +18,19 @@ namespace Bitshift.Services
     {
         private readonly HttpClient _httpClient;
         private readonly ILocalizationService _localizationService;
+        private readonly SemaphoreSlim _submitGate = new(1, 1);
         private DateTime _lastSubmitAttemptUtc = DateTime.MinValue;
         private static readonly TimeSpan MinSubmitCooldown = TimeSpan.FromSeconds(15);
 
         public SupabaseFeedbackService(ILocalizationService localizationService)
         {
             _localizationService = localizationService;
-            _httpClient = new HttpClient
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+            };
+
+            _httpClient = new HttpClient(handler, disposeHandler: true)
             {
                 Timeout = TimeSpan.FromSeconds(10)
             };
@@ -55,17 +61,17 @@ namespace Bitshift.Services
                     _localizationService.Get("feedbackNotConfigured"));
             }
 
-            DateTime utcNow = DateTime.UtcNow;
-            if (utcNow - _lastSubmitAttemptUtc < MinSubmitCooldown)
-            {
-                return new FeedbackSubmitResult(
-                    false,
-                    _localizationService.Get("feedbackCooldownActive"));
-            }
-            _lastSubmitAttemptUtc = utcNow;
-
+            await _submitGate.WaitAsync(cancellationToken);
             try
             {
+                DateTime utcNow = DateTime.UtcNow;
+                if (utcNow - _lastSubmitAttemptUtc < MinSubmitCooldown)
+                {
+                    return new FeedbackSubmitResult(
+                        false,
+                        _localizationService.Get("feedbackCooldownActive"));
+                }
+
                 string endpoint = BuildRpcEndpoint(AppLinks.SupabaseUrl);
                 var payload = new
                 {
@@ -84,13 +90,14 @@ namespace Bitshift.Services
                 request.Headers.Add("apikey", AppLinks.SupabaseAnonKey);
 
                 // New Supabase publishable keys (sb_publishable_...) must NOT be sent as Bearer JWTs.
-                // Only legacy anon JWT keys (eyJ...) belong in Authorization: Bearer.
                 if (!AppLinks.SupabaseAnonKey.StartsWith("sb_publishable_", StringComparison.OrdinalIgnoreCase))
                 {
                     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", AppLinks.SupabaseAnonKey);
                 }
 
                 using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
+                _lastSubmitAttemptUtc = DateTime.UtcNow;
+
                 if (response.IsSuccessStatusCode)
                 {
                     return new FeedbackSubmitResult(true);
@@ -110,6 +117,10 @@ namespace Bitshift.Services
                     false,
                     _localizationService.Format("feedbackSendErrorFormat", ex.Message));
             }
+            finally
+            {
+                _submitGate.Release();
+            }
         }
 
         private static string BuildRpcEndpoint(string rawBaseUrl)
@@ -126,6 +137,7 @@ namespace Bitshift.Services
         public void Dispose()
         {
             _httpClient.Dispose();
+            _submitGate.Dispose();
         }
     }
 }

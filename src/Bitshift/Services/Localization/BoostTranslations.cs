@@ -49,15 +49,17 @@ namespace Bitshift.Services.Localization
             target["boostCleanerSection"] = new() { ["pt"] = "Limpeza de Arquivos Datados e Cache", ["en"] = "Dated Files & Cache Cleanup" };
             target["boostCleanerDesc"] = new() { ["pt"] = "Remove caches temporários e arquivos antigos com segurança, mantendo seus documentos intactos.", ["en"] = "Safely cleans temporary caches and aged files while keeping personal documents untouched." };
             target["boostTotalScanned"] = new() { ["pt"] = "Total analisado:", ["en"] = "Total scanned:" };
-            target["boostWinCache"] = new() { ["pt"] = "Cache do Windows (Prefetch, D3DSCache, Miniaturas)", ["en"] = "Windows Cache (Prefetch, D3DSCache, Thumbnails)" };
+            target["boostWinCache"] = new() { ["pt"] = "Cache Gráfico e de Miniaturas (D3DSCache, Thumbnails)", ["en"] = "Graphics & Thumbnail Cache (D3DSCache, Thumbnails)" };
             target["boostTempFiles"] = new() { ["pt"] = "Arquivos Temporários (%TEMP% e Windows\\Temp)", ["en"] = "Temporary Files (%TEMP% and Windows\\Temp)" };
-            target["boostUpdateCache"] = new() { ["pt"] = "Cache do Windows Update (SoftwareDistribution)", ["en"] = "Windows Update Cache (SoftwareDistribution)" };
-            target["boostOldLogs"] = new() { ["pt"] = "Logs Antigos e Relatórios de Falha (WER / CrashDumps)", ["en"] = "Old Logs & Crash Reports (WER / CrashDumps)" };
-            target["boostUnusedFilesFormat"] = new() { ["pt"] = "Arquivos Inativos / Datados (Downloads & Temp > {0} dias)", ["en"] = "Dated / Inactive Files (Downloads & Temp > {0} days)" };
+            target["boostUpdateCache"] = new() { ["pt"] = "Cache do Windows Update (SoftwareDistribution — requer Admin)", ["en"] = "Windows Update Cache (SoftwareDistribution — requires Admin)" };
+            target["boostOldLogs"] = new() { ["pt"] = "Logs Antigos (> 7 dias) e Relatórios de Falha (WER / CrashDumps)", ["en"] = "Old Logs (> 7 days) & Crash Reports (WER / CrashDumps)" };
+            target["boostUnusedFilesFormat"] = new() { ["pt"] = "Downloads Incompletos / Temporários (> {0} dias — envia para a Lixeira)", ["en"] = "Incomplete / Temporary Downloads (> {0} days — moves to Recycle Bin)" };
+            target["boostRecycleBin"] = new() { ["pt"] = "Esvaziar Lixeira do Windows (exclusão permanente)", ["en"] = "Empty Windows Recycle Bin (permanent deletion)" };
             target["boostRescan"] = new() { ["pt"] = "Reanalisar", ["en"] = "Rescan" };
             target["boostCleanSelected"] = new() { ["pt"] = "Limpar Selecionados", ["en"] = "Clean Selected" };
             target["boostSelectAtLeastOne"] = new() { ["pt"] = "Selecione ao menos uma categoria para limpar.", ["en"] = "Select at least one category to clean." };
             target["boostCleanResultFormat"] = new() { ["pt"] = "Limpeza concluída: {0:F1} MB liberados ({1} arquivo(s)).", ["en"] = "Cleanup finished: {0:F1} MB freed ({1} file(s))." };
+            target["boostCleanAdminSkippedFormat"] = new() { ["pt"] = "Limpeza parcial ({0:F1} MB liberados, {1} arquivo(s)). Cache do Windows Update foi ignorado por exigir modo Administrador.", ["en"] = "Partial cleanup ({0:F1} MB freed, {1} file(s)). Windows Update Cache was skipped because it requires Administrator mode." };
 
             // RAM Cleanup section
             target["boostRamSection"] = new() { ["pt"] = "Otimização de Memória RAM", ["en"] = "RAM Memory Optimization" };

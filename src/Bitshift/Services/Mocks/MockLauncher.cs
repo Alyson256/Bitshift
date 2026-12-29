@@ -10,9 +10,9 @@ namespace Bitshift.Services.Mocks
             Debug.WriteLine($"[MockLauncher] Would open URL: {url}");
         }
 
-        public bool RelaunchAsAdministrator()
+        public bool RelaunchAsAdministrator(string? arguments = null)
         {
-            Debug.WriteLine("[MockLauncher] Administrator restart skipped; UAC is simulated as denied.");
+            Debug.WriteLine($"[MockLauncher] Administrator restart skipped (args='{arguments}'); UAC is simulated as denied.");
             return false;
         }
     }

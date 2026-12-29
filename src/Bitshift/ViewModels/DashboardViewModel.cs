@@ -181,6 +181,7 @@ namespace Bitshift.ViewModels
         [RelayCommand]
         private async Task RetryAsync()
         {
+            if (IsLoading || _disposed) return;
             await LoadOverviewAsync();
             if (_isWindowActive && !_disposed)
             {
@@ -265,6 +266,7 @@ namespace Bitshift.ViewModels
 
             _pollingCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
             int intervalSeconds = GetRefreshIntervalSeconds();
+            _lastRefreshIntervalSeconds = intervalSeconds;
             IsTelemetryLive = true;
             _ = RunTelemetryLoopAsync(intervalSeconds, _pollingCts.Token);
         }
@@ -322,6 +324,8 @@ namespace Bitshift.ViewModels
             }
         }
 
+        private int _lastRefreshIntervalSeconds;
+
         private int GetRefreshIntervalSeconds()
         {
             int raw = _settingsService.Current.TelemetryRefreshIntervalSeconds;
@@ -331,6 +335,10 @@ namespace Bitshift.ViewModels
         private void OnSettingsChanged(AppSettings _)
         {
             if (_disposed) return;
+            int newInterval = GetRefreshIntervalSeconds();
+            if (newInterval == _lastRefreshIntervalSeconds) return;
+            _lastRefreshIntervalSeconds = newInterval;
+
             if (_isWindowActive)
             {
                 RestartPollingLoop();

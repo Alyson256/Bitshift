@@ -15,6 +15,10 @@ namespace Bitshift.ViewModels
         private readonly IOptimizationService _optimizationService;
         private readonly ITelemetryService _telemetryService;
         private readonly ILocalizationService _localizationService;
+        private readonly IBatchExecutionService _batchService;
+        private readonly ILauncher _launcher;
+        private readonly IDialogService _dialogService;
+        private readonly ISystemOperationCoordinator _operationCoordinator;
         private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private readonly CancellationTokenSource _cts = new();
         private CancellationTokenSource? _telemetryCts;
@@ -64,6 +68,7 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string updateCacheLabel = string.Empty;
         [ObservableProperty] private string oldLogsLabel = string.Empty;
         [ObservableProperty] private string unusedFilesLabel = string.Empty;
+        [ObservableProperty] private string recycleBinLabel = string.Empty;
         [ObservableProperty] private string rescanBtnLabel = string.Empty;
         [ObservableProperty] private string cleanSelectedBtnLabel = string.Empty;
 
@@ -76,15 +81,23 @@ namespace Bitshift.ViewModels
 
         // Active boost power profile ("eco" | "balanced" | "performance")
         [ObservableProperty] private string activeBoostMode = "balanced";
-        [ObservableProperty] private bool isApplyingPowerMode;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanSelectPowerMode))]
+        [NotifyCanExecuteChangedFor(nameof(SelectPowerModeCommand))]
+        private bool isApplyingPowerMode;
+
+        public bool CanSelectPowerMode => !IsApplyingPowerMode;
+
         [ObservableProperty] private string powerModeStatus = string.Empty;
 
-        // Cleaner state
+        // Cleaner state (Downloads temp artifacts & Recycle Bin are strictly opt-in / unchecked by default)
         [ObservableProperty] private bool cleanWinCache = true;
         [ObservableProperty] private bool cleanTempFiles = true;
         [ObservableProperty] private bool cleanUpdateCache;
         [ObservableProperty] private bool cleanOldLogs = true;
-        [ObservableProperty] private bool cleanUnusedFiles = true;
+        [ObservableProperty] private bool cleanUnusedFiles;
+        [ObservableProperty] private bool cleanRecycleBin;
         [ObservableProperty] private int unusedDaysThreshold = 30;
 
         [ObservableProperty] private string winCacheSizeText = "0.0 MB";
@@ -92,11 +105,25 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string updateCacheSizeText = "0.0 MB";
         [ObservableProperty] private string oldLogsSizeText = "0.0 MB";
         [ObservableProperty] private string unusedFilesSizeText = "0.0 MB";
+        [ObservableProperty] private string recycleBinSizeText = "0.0 MB";
         [ObservableProperty] private string totalScanSizeText = "0.0 MB";
 
-        [ObservableProperty] private bool isScanningCleaner;
-        [ObservableProperty] private bool isCleaningSystem;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanInteractWithCleaner))]
+        [NotifyCanExecuteChangedFor(nameof(ScanCleanerCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CleanSystemCommand))]
+        private bool isScanningCleaner;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanInteractWithCleaner))]
+        [NotifyCanExecuteChangedFor(nameof(ScanCleanerCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CleanSystemCommand))]
+        private bool isCleaningSystem;
+
+        public bool CanInteractWithCleaner => !IsScanningCleaner && !IsCleaningSystem;
+
         [ObservableProperty] private string cleanerStatus = string.Empty;
+        [ObservableProperty] private bool isCleanerSuccess = true;
 
         // RAM optimizer state
         [ObservableProperty] private double ramUsagePercentage;
@@ -111,11 +138,19 @@ namespace Bitshift.ViewModels
             IOptimizationService optimizationService,
             ITelemetryService telemetryService,
             ILocalizationService localizationService,
+            IBatchExecutionService batchService,
+            ILauncher launcher,
+            IDialogService dialogService,
+            ISystemOperationCoordinator operationCoordinator,
             IFeedbackCoordinator? feedbackCoordinator = null)
         {
             _optimizationService = optimizationService;
             _telemetryService = telemetryService;
             _localizationService = localizationService;
+            _batchService = batchService;
+            _launcher = launcher;
+            _dialogService = dialogService;
+            _operationCoordinator = operationCoordinator;
             _feedbackCoordinator = feedbackCoordinator;
 
             _localizationService.LanguageChanged += OnLanguageChanged;
@@ -241,6 +276,7 @@ namespace Bitshift.ViewModels
             UpdateCacheLabel = _localizationService.Get("boostUpdateCache");
             OldLogsLabel = _localizationService.Get("boostOldLogs");
             UnusedFilesLabel = _localizationService.Format("boostUnusedFilesFormat", UnusedDaysThreshold);
+            RecycleBinLabel = _localizationService.Get("boostRecycleBin");
             RescanBtnLabel = _localizationService.Get("boostRescan");
             CleanSelectedBtnLabel = _localizationService.Get("boostCleanSelected");
 
@@ -297,7 +333,7 @@ namespace Bitshift.ViewModels
             });
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanSelectPowerMode))]
         private async Task SelectPowerModeAsync(string profileId)
         {
             if (IsApplyingPowerMode || string.IsNullOrWhiteSpace(profileId)) return;
@@ -305,6 +341,13 @@ namespace Bitshift.ViewModels
             if (string.Equals(ActiveBoostMode, profileId, StringComparison.OrdinalIgnoreCase))
             {
                 PowerModeStatus = _localizationService.Format("boostAlreadyActiveFormat", GetProfileDisplayName(profileId));
+                return;
+            }
+
+            using IDisposable? operationLease = await _operationCoordinator.TryAcquireAsync("PowerProfile");
+            if (operationLease == null)
+            {
+                PowerModeStatus = _localizationService.Get("operationBusyMsg");
                 return;
             }
 
@@ -343,10 +386,10 @@ namespace Bitshift.ViewModels
             _ => BalancedTitleLabel
         };
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanInteractWithCleaner))]
         private async Task ScanCleanerAsync()
         {
-            if (IsScanningCleaner) return;
+            if (IsScanningCleaner || IsCleaningSystem) return;
             IsScanningCleaner = true;
             try
             {
@@ -364,10 +407,10 @@ namespace Bitshift.ViewModels
             }
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanInteractWithCleaner))]
         private async Task CleanSystemAsync()
         {
-            if (IsCleaningSystem) return;
+            if (IsCleaningSystem || IsScanningCleaner) return;
 
             var categories = new List<string>();
             if (CleanWinCache) categories.Add("win_cache");
@@ -375,10 +418,49 @@ namespace Bitshift.ViewModels
             if (CleanUpdateCache) categories.Add("update_cache");
             if (CleanOldLogs) categories.Add("old_logs");
             if (CleanUnusedFiles) categories.Add("unused_files");
+            if (CleanRecycleBin) categories.Add("recycle_bin");
 
             if (categories.Count == 0)
             {
+                IsCleanerSuccess = false;
                 CleanerStatus = _localizationService.Get("boostSelectAtLeastOne");
+                return;
+            }
+
+            if (CleanUpdateCache && !_batchService.IsAdministrator())
+            {
+                bool wantsElevate = _dialogService.Confirm(
+                    _localizationService.Get("uacPromptElevateTitle"),
+                    _localizationService.Get("uacPromptElevateCleanerMsg"),
+                    DialogMessageType.Warning);
+
+                if (wantsElevate)
+                {
+                    try
+                    {
+                        bool launched = Application.Current is App app
+                            ? app.TryRelaunchAsAdministrator(_launcher)
+                            : _launcher.RelaunchAsAdministrator();
+                        if (launched) return;
+
+                        _dialogService.Show(
+                            _localizationService.Get("uacDialogTitle"),
+                            _localizationService.Get("uacDeniedOrCancelled"),
+                            DialogMessageType.Warning);
+                    }
+                    catch (Exception ex)
+                    {
+                        _dialogService.Show(_localizationService.Get("uacDialogTitle"), ex.Message, DialogMessageType.Error);
+                    }
+                    return;
+                }
+            }
+
+            using IDisposable? operationLease = await _operationCoordinator.TryAcquireAsync("SystemCleaner");
+            if (operationLease == null)
+            {
+                IsCleanerSuccess = false;
+                CleanerStatus = _localizationService.Get("operationBusyMsg");
                 return;
             }
 
@@ -388,14 +470,26 @@ namespace Bitshift.ViewModels
                 var res = await _optimizationService.CleanSelectedCategoriesAsync(categories, UnusedDaysThreshold, _cts.Token);
                 _lastScannedSizes = res.ScannedSizesMb;
                 ApplyScannedSizes(res.ScannedSizesMb);
-                CleanerStatus = _localizationService.Format("boostCleanResultFormat", res.FreedMb, res.DeletedFilesCount);
-                if (res.Success)
+
+                if (res.RequiresAdminSkipped)
+                {
+                    IsCleanerSuccess = false;
+                    CleanerStatus = _localizationService.Format("boostCleanAdminSkippedFormat", res.FreedMb, res.DeletedFilesCount);
+                }
+                else
+                {
+                    IsCleanerSuccess = res.Success;
+                    CleanerStatus = _localizationService.Format("boostCleanResultFormat", res.FreedMb, res.DeletedFilesCount);
+                }
+
+                if (res.Success && res.DeletedFilesCount > 0)
                 {
                     _feedbackCoordinator?.NotifyOptimizationApplied();
                 }
             }
             catch (Exception ex)
             {
+                IsCleanerSuccess = false;
                 CleanerStatus = ex.Message;
             }
             finally
@@ -449,14 +543,16 @@ namespace Bitshift.ViewModels
             double updateCache = sizes.GetValueOrDefault("update_cache");
             double oldLogs = sizes.GetValueOrDefault("old_logs");
             double unusedFiles = sizes.GetValueOrDefault("unused_files");
+            double recycleBin = sizes.GetValueOrDefault("recycle_bin");
 
             WinCacheSizeText = FormatSize(winCache);
             TempFilesSizeText = FormatSize(tempFiles);
             UpdateCacheSizeText = FormatSize(updateCache);
             OldLogsSizeText = FormatSize(oldLogs);
             UnusedFilesSizeText = FormatSize(unusedFiles);
+            RecycleBinSizeText = FormatSize(recycleBin);
 
-            double total = winCache + tempFiles + updateCache + oldLogs + unusedFiles;
+            double total = winCache + tempFiles + updateCache + oldLogs + unusedFiles + recycleBin;
             TotalScanSizeText = FormatSize(total);
         }
 

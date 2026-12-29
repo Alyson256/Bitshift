@@ -358,7 +358,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanWinCache}" Content="{Binding WinCacheLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanWinCache}" IsEnabled="{Binding CanInteractWithCleaner}" Content="{Binding WinCacheLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{Binding WinCacheSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0" />
                             </Grid>
                         </Border>
@@ -370,7 +370,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanTempFiles}" Content="{Binding TempFilesLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanTempFiles}" IsEnabled="{Binding CanInteractWithCleaner}" Content="{Binding TempFilesLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{Binding TempFilesSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0" />
                             </Grid>
                         </Border>
@@ -382,7 +382,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanUpdateCache}" Content="{Binding UpdateCacheLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanUpdateCache}" IsEnabled="{Binding CanInteractWithCleaner}" Content="{Binding UpdateCacheLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{Binding UpdateCacheSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0" />
                             </Grid>
                         </Border>
@@ -394,39 +394,52 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanOldLogs}" Content="{Binding OldLogsLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanOldLogs}" IsEnabled="{Binding CanInteractWithCleaner}" Content="{Binding OldLogsLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{Binding OldLogsSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="12,0,0,0" />
                             </Grid>
                         </Border>
 
-                        <!-- Dated / Inactive Files -->
+                        <!-- Incomplete / Temp Downloads (Opt-In, moves to Recycle Bin) -->
+                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Grid.Column="0" IsChecked="{Binding CleanUnusedFiles}" IsEnabled="{Binding CanInteractWithCleaner}" Content="{Binding UnusedFilesLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding UnusedFilesSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource StatusWarningBrush}" Margin="12,0,0,0" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Empty Recycle Bin (Opt-In) -->
                         <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Column="0" IsChecked="{Binding CleanUnusedFiles}" Content="{Binding UnusedFilesLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding UnusedFilesSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource StatusWarningBrush}" Margin="12,0,0,0" />
+                            <CheckBox Grid.Column="0" IsChecked="{Binding CleanRecycleBin}" IsEnabled="{Binding CanInteractWithCleaner}" Content="{Binding RecycleBinLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" Cursor="Hand" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding RecycleBinSizeText}" Style="{StaticResource MonoDataStyle}" Foreground="{DynamicResource StatusWarningBrush}" Margin="12,0,0,0" />
                         </Grid>
 
                         <!-- Footer: Action Buttons -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button Content="{Binding RescanBtnLabel}" Command="{Binding ScanCleanerCommand}" Style="{StaticResource OutlineButton}" Padding="14,8" Margin="0,0,10,0" />
-                            <Button Content="{Binding CleanSelectedBtnLabel}" Command="{Binding CleanSystemCommand}" Padding="16,8">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource FlatActionButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsCleaningSystem}" Value="True">
-                                                <Setter Property="IsEnabled" Value="False"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
+                            <Button Content="{Binding CleanSelectedBtnLabel}" Command="{Binding CleanSystemCommand}" Style="{StaticResource FlatActionButton}" Padding="16,8" />
                         </StackPanel>
 
-                        <TextBlock Text="{Binding CleanerStatus}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="11.5" Margin="0,12,0,0"
-                                   Visibility="{Binding CleanerStatus, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding CleanerStatus}" FontSize="11.5" Margin="0,12,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding CleanerStatus, Converter={StaticResource BoolToVis}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCleanerSuccess}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource StatusSuccessBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
             </StackPanel>

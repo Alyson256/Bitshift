@@ -16,7 +16,6 @@ namespace Bitshift.ViewModels
     {
         private readonly ILocalizationService _localizationService;
         private readonly IServiceProvider _serviceProvider;
-        private readonly HashSet<IDisposable> _activeViewModels = new();
         private readonly IWindowsThemeService _themeService;
         private readonly IBatchExecutionService _batchService;
         private readonly ISettingsService _settingsService;
@@ -377,11 +376,11 @@ namespace Bitshift.ViewModels
 
             try
             {
-                if (_launcher.RelaunchAsAdministrator())
-                {
-                    Application.Current?.Shutdown();
-                }
-                else
+                bool launched = Application.Current is App app
+                    ? app.TryRelaunchAsAdministrator(_launcher)
+                    : _launcher.RelaunchAsAdministrator();
+
+                if (!launched)
                 {
                     IsAdministratorMode = _batchService.IsAdministrator();
                     AppStatusText = _localizationService.Get("modeChipStandard");
@@ -447,11 +446,6 @@ namespace Bitshift.ViewModels
                 oldPcBoost.SetWindowActive(false);
             }
 
-            if (nextViewModel is IDisposable disposableVm)
-            {
-                _activeViewModels.Add(disposableVm);
-            }
-
             if (nextViewModel is DashboardViewModel nextDashboard)
             {
                 nextDashboard.SetWindowActive(_isWindowActive);
@@ -469,11 +463,6 @@ namespace Bitshift.ViewModels
         {
             if (_disposed) return;
             _disposed = true;
-            foreach (var vm in _activeViewModels)
-            {
-                vm.Dispose();
-            }
-            _activeViewModels.Clear();
             _lifecycleCts.Cancel();
             _lifecycleCts.Dispose();
             _localizationService.LanguageChanged -= OnLanguageChanged;

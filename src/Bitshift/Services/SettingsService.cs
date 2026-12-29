@@ -11,6 +11,7 @@ namespace Bitshift.Services
     public class SettingsService : ISettingsService
     {
         private const string FeedbackRegistrySubKey = @"Software\BitShift\Feedback";
+        private readonly object _syncLock = new();
         private readonly string _settingsPath;
         private readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = true };
 
@@ -28,30 +29,42 @@ namespace Bitshift.Services
 
         public void Update(Action<AppSettings> applyChanges)
         {
-            applyChanges(Current);
-            SaveToDisk();
-            SettingsChanged?.Invoke(Current);
+            AppSettings snapshot;
+            lock (_syncLock)
+            {
+                applyChanges(Current);
+                SaveToDiskLocked();
+                snapshot = Current;
+            }
+
+            SettingsChanged?.Invoke(snapshot);
         }
 
         public void ResetToDefaults()
         {
-            // Preserve voluntary feedback history so restoring UI defaults never resets rate limits
-            var prev = Current;
-            Current = new AppSettings
+            AppSettings snapshot;
+            lock (_syncLock)
             {
-                FeedbackPromptShownCount = prev.FeedbackPromptShownCount,
-                FeedbackSubmitted = prev.FeedbackSubmitted,
-                FeedbackOptedOut = prev.FeedbackOptedOut,
-                FeedbackMonthKey = prev.FeedbackMonthKey,
-                FeedbackMonthPromptCount = prev.FeedbackMonthPromptCount,
-                LastFeedbackPromptUtc = prev.LastFeedbackPromptUtc,
-                LastFeedbackSubmittedUtc = prev.LastFeedbackSubmittedUtc,
-                FeedbackSubmitMonthKey = prev.FeedbackSubmitMonthKey,
-                FeedbackSubmitMonthCount = prev.FeedbackSubmitMonthCount,
-                LastKofiNudgeUtc = prev.LastKofiNudgeUtc
-            };
-            SaveToDisk();
-            SettingsChanged?.Invoke(Current);
+                // Preserve voluntary feedback history so restoring UI defaults never resets rate limits
+                var prev = Current;
+                Current = new AppSettings
+                {
+                    FeedbackPromptShownCount = prev.FeedbackPromptShownCount,
+                    FeedbackSubmitted = prev.FeedbackSubmitted,
+                    FeedbackOptedOut = prev.FeedbackOptedOut,
+                    FeedbackMonthKey = prev.FeedbackMonthKey,
+                    FeedbackMonthPromptCount = prev.FeedbackMonthPromptCount,
+                    LastFeedbackPromptUtc = prev.LastFeedbackPromptUtc,
+                    LastFeedbackSubmittedUtc = prev.LastFeedbackSubmittedUtc,
+                    FeedbackSubmitMonthKey = prev.FeedbackSubmitMonthKey,
+                    FeedbackSubmitMonthCount = prev.FeedbackSubmitMonthCount,
+                    LastKofiNudgeUtc = prev.LastKofiNudgeUtc
+                };
+                SaveToDiskLocked();
+                snapshot = Current;
+            }
+
+            SettingsChanged?.Invoke(snapshot);
         }
 
         private AppSettings LoadFromDisk()
@@ -83,7 +96,7 @@ namespace Bitshift.Services
             return settings;
         }
 
-        private void SaveToDisk()
+        private void SaveToDiskLocked()
         {
             try
             {
@@ -94,7 +107,9 @@ namespace Bitshift.Services
                 }
 
                 string json = JsonSerializer.Serialize(Current, _jsonOptions);
-                File.WriteAllText(_settingsPath, json);
+                string tempPath = $"{_settingsPath}.{Guid.NewGuid():N}.tmp";
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, _settingsPath, overwrite: true);
             }
             catch
             {

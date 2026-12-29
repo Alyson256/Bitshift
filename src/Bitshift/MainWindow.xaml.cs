@@ -1,9 +1,9 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
-using Bitshift.Services;
 using Bitshift.Services.Abstractions;
 using Bitshift.ViewModels;
 using Wpf.Ui.Controls;
@@ -16,6 +16,9 @@ namespace Bitshift
         private readonly ITrayIconService _trayIconService;
         private readonly IOptimizationService _optimizationService;
         private readonly ILocalizationService _localizationService;
+        private readonly ISystemOperationCoordinator _operationCoordinator;
+        private readonly IDialogService _dialogService;
+        private bool _forceClosingConfirmed;
 
         [DllImport("psapi.dll", SetLastError = true)]
         private static extern int EmptyWorkingSet(IntPtr hwProc);
@@ -25,7 +28,9 @@ namespace Bitshift
             ISettingsService settingsService,
             ITrayIconService trayIconService,
             IOptimizationService optimizationService,
-            ILocalizationService localizationService)
+            ILocalizationService localizationService,
+            ISystemOperationCoordinator operationCoordinator,
+            IDialogService dialogService)
         {
             InitializeComponent();
             DataContext = viewModel;
@@ -34,6 +39,8 @@ namespace Bitshift
             _trayIconService = trayIconService;
             _optimizationService = optimizationService;
             _localizationService = localizationService;
+            _operationCoordinator = operationCoordinator;
+            _dialogService = dialogService;
 
             try
             {
@@ -52,6 +59,45 @@ namespace Bitshift
         {
             base.OnSourceInitialized(e);
             WindowBackdropType = WindowBackdropType.None;
+            ClampToWorkArea();
+        }
+
+        private void ClampToWorkArea()
+        {
+            Rect workArea = SystemParameters.WorkArea;
+            if (workArea.Width <= 0 || workArea.Height <= 0) return;
+
+            if (Width > workArea.Width - 24)
+            {
+                Width = Math.Max(MinWidth, workArea.Width - 24);
+            }
+
+            if (Height > workArea.Height - 24)
+            {
+                Height = Math.Max(MinHeight, workArea.Height - 24);
+            }
+
+            Left = workArea.Left + Math.Max(0, (workArea.Width - Width) / 2.0);
+            Top = workArea.Top + Math.Max(0, (workArea.Height - Height) / 2.0);
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            if (!_forceClosingConfirmed && _operationCoordinator.IsBusy)
+            {
+                bool proceed = _dialogService.Confirm(
+                    _localizationService.Get("exitGuardTitle"),
+                    _localizationService.Get("exitGuardMsg"),
+                    DialogMessageType.Warning);
+
+                if (!proceed)
+                {
+                    e.Cancel = true;
+                    return;
+                }
+            }
+
+            base.OnClosing(e);
         }
 
         protected override void OnStateChanged(EventArgs e)
@@ -63,6 +109,10 @@ namespace Bitshift
                 ShowInTaskbar = false;
                 Hide();
                 _trayIconService.SetVisible(true);
+                if (_settingsService.Current.ShowTrayNotificationOnMinimize)
+                {
+                    _trayIconService.ShowNotification("BitShift", _localizationService.Get("trayMinimizedMsg"));
+                }
                 NotifyTelemetryVisibility();
                 TrimWorkingSetForTray();
                 return;
@@ -138,6 +188,18 @@ namespace Bitshift
 
         private void ExitFromTray()
         {
+            if (_operationCoordinator.IsBusy)
+            {
+                RestoreFromTray();
+                bool proceed = _dialogService.Confirm(
+                    _localizationService.Get("exitGuardTitle"),
+                    _localizationService.Get("exitGuardMsg"),
+                    DialogMessageType.Warning);
+
+                if (!proceed) return;
+                _forceClosingConfirmed = true;
+            }
+
             _trayIconService.SetVisible(false);
             _trayIconService.Dispose();
             Application.Current?.Shutdown();

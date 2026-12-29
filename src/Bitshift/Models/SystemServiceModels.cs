@@ -18,6 +18,12 @@ namespace Bitshift.Models
         [JsonPropertyName("scannedSizesMb")]
         public Dictionary<string, double> ScannedSizesMb { get; set; } = new();
 
+        [JsonPropertyName("requiresAdminSkipped")]
+        public bool RequiresAdminSkipped { get; set; }
+
+        [JsonPropertyName("message")]
+        public string Message { get; set; } = string.Empty;
+
         [JsonPropertyName("timestamp")]
         public string Timestamp { get; set; } = DateTime.Now.ToString("HH:mm:ss");
     }

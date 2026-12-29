@@ -10,13 +10,15 @@ namespace Bitshift.Services
 {
     internal static class Win32HardwareHelpers
     {
-        private const string DisplayClassPath = @"SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+        private const string DisplayClassPath = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 
         public static bool IsSoftwareGpuAdapter(string name)
         {
             return name.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("Remote", StringComparison.OrdinalIgnoreCase)
-                || name.Contains("Virtual", StringComparison.OrdinalIgnoreCase);
+                || name.Contains("Virtual", StringComparison.OrdinalIgnoreCase)
+                || name.Contains("Parsec", StringComparison.OrdinalIgnoreCase)
+                || name.Contains("Citrix", StringComparison.OrdinalIgnoreCase);
         }
 
         public static ulong ReadGpuMemoryBytesFromRegistry(string? adapterName = null)
@@ -26,7 +28,9 @@ namespace Bitshift.Services
                 using var classKey = Registry.LocalMachine.OpenSubKey(DisplayClassPath);
                 if (classKey == null) return 0;
 
+                bool filterByName = !string.IsNullOrWhiteSpace(adapterName);
                 ulong fallbackBytes = 0;
+
                 foreach (var subName in classKey.GetSubKeyNames())
                 {
                     if (!subName.StartsWith("0", StringComparison.Ordinal)) continue;
@@ -36,23 +40,24 @@ namespace Bitshift.Services
                     ulong bytes = ReadQwMemorySize(subKey.GetValue("HardwareInformation.qwMemorySize"));
                     if (bytes == 0) continue;
 
-                    if (!string.IsNullOrWhiteSpace(adapterName))
+                    if (filterByName)
                     {
                         string? desc = subKey.GetValue("DriverDesc")?.ToString();
                         if (!string.IsNullOrWhiteSpace(desc) &&
-                            string.Equals(desc.Trim(), adapterName.Trim(), StringComparison.OrdinalIgnoreCase))
+                            string.Equals(desc.Trim(), adapterName!.Trim(), StringComparison.OrdinalIgnoreCase))
                         {
                             return bytes;
                         }
                     }
-
-                    if (bytes > fallbackBytes)
+                    else if (bytes > fallbackBytes)
                     {
                         fallbackBytes = bytes;
                     }
                 }
 
-                return fallbackBytes;
+                // When searching for a specific adapter by name, return 0 on miss instead of
+                // falsely attributing another GPU's VRAM (e.g., dGPU VRAM onto an Intel iGPU).
+                return filterByName ? 0 : fallbackBytes;
             }
             catch (Exception ex)
             {
@@ -105,17 +110,21 @@ namespace Bitshift.Services
                 using var wmiMonitorSearcher = new ManagementObjectSearcher(
                     @"root\wmi",
                     "SELECT UserFriendlyName, Active FROM WmiMonitorID");
+                using ManagementObjectCollection results = wmiMonitorSearcher.Get();
 
-                foreach (var obj in wmiMonitorSearcher.Get())
+                foreach (ManagementBaseObject obj in results)
                 {
-                    if (obj["Active"] is bool active && !active) continue;
-
-                    if (obj["UserFriendlyName"] is ushort[] rawChars && rawChars.Length > 0)
+                    using (obj)
                     {
-                        string decoded = DecodeEdidString(rawChars);
-                        if (!string.IsNullOrWhiteSpace(decoded))
+                        if (obj["Active"] is bool active && !active) continue;
+
+                        if (obj["UserFriendlyName"] is ushort[] rawChars && rawChars.Length > 0)
                         {
-                            return decoded;
+                            string decoded = DecodeEdidString(rawChars);
+                            if (!string.IsNullOrWhiteSpace(decoded))
+                            {
+                                return decoded;
+                            }
                         }
                     }
                 }
@@ -129,13 +138,17 @@ namespace Bitshift.Services
             {
                 using var desktopSearcher = new ManagementObjectSearcher(
                     "SELECT Name FROM Win32_DesktopMonitor");
+                using ManagementObjectCollection results = desktopSearcher.Get();
 
-                foreach (var obj in desktopSearcher.Get())
+                foreach (ManagementBaseObject obj in results)
                 {
-                    string? name = obj["Name"]?.ToString()?.Trim();
-                    if (!string.IsNullOrWhiteSpace(name))
+                    using (obj)
                     {
-                        return name;
+                        string? name = obj["Name"]?.ToString()?.Trim();
+                        if (!string.IsNullOrWhiteSpace(name))
+                        {
+                            return name;
+                        }
                     }
                 }
             }

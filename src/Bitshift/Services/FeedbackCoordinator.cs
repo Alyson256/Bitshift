@@ -83,11 +83,13 @@ namespace Bitshift.Services
         private void ShowFeedbackWindow(Window? owner)
         {
             _isDialogOpen = true;
+            IServiceScope? scope = null;
             try
             {
-                var vm = _serviceProvider.GetRequiredService<FeedbackViewModel>();
+                scope = _serviceProvider.CreateScope();
+                var vm = scope.ServiceProvider.GetRequiredService<FeedbackViewModel>();
                 var window = new FeedbackWindow(vm);
-                if (owner != null && owner.IsLoaded)
+                if (owner != null && owner.IsLoaded && owner.IsVisible)
                 {
                     window.Owner = owner;
                 }
@@ -96,11 +98,18 @@ namespace Bitshift.Services
                     window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
                 }
 
-                window.Closed += (_, _) => _isDialogOpen = false;
+                IServiceScope capturedScope = scope;
+                scope = null;
+                window.Closed += (_, _) =>
+                {
+                    _isDialogOpen = false;
+                    capturedScope.Dispose();
+                };
                 window.Show();
             }
             catch
             {
+                scope?.Dispose();
                 _isDialogOpen = false;
             }
         }

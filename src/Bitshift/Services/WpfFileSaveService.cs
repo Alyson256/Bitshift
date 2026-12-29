@@ -1,3 +1,4 @@
+using System.Windows;
 using Microsoft.Win32;
 using Bitshift.Services.Abstractions;
 
@@ -16,7 +17,12 @@ namespace Bitshift.Services
                 OverwritePrompt = true
             };
 
-            return dialog.ShowDialog() == true ? dialog.FileName : null;
+            Window? owner = Application.Current?.MainWindow;
+            bool? result = owner != null && owner.IsLoaded && owner.IsVisible
+                ? dialog.ShowDialog(owner)
+                : dialog.ShowDialog();
+
+            return result == true ? dialog.FileName : null;
         }
     }
 }

@@ -17,7 +17,8 @@ namespace Bitshift.Services.Mocks
                 ["temp_files"] = 316.2,
                 ["update_cache"] = 1280.0,
                 ["old_logs"] = 74.8,
-                ["unused_files"] = 96.4
+                ["unused_files"] = 96.4,
+                ["recycle_bin"] = 214.5
             };
 
         private readonly MockServiceOptions _options;
@@ -79,6 +80,7 @@ namespace Bitshift.Services.Mocks
                 return new CleanerExecutionResult
                 {
                     Success = false,
+                    RequiresAdminSkipped = true,
                     Timestamp = DateTime.Now.ToString("HH:mm:ss", _localizationService?.CurrentCulture ?? System.Globalization.CultureInfo.CurrentCulture)
                 };
             }

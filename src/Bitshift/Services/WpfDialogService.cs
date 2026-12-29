@@ -7,20 +7,30 @@ namespace Bitshift.Services
     {
         public bool Confirm(string title, string message, DialogMessageType type = DialogMessageType.Question)
         {
-            return MessageBox.Show(
-                message,
-                title,
-                MessageBoxButton.YesNo,
-                ToImage(type)) == MessageBoxResult.Yes;
+            Window? owner = GetActiveOwner();
+            MessageBoxResult result = owner != null
+                ? MessageBox.Show(owner, message, title, MessageBoxButton.YesNo, ToImage(type))
+                : MessageBox.Show(message, title, MessageBoxButton.YesNo, ToImage(type));
+            return result == MessageBoxResult.Yes;
         }
 
         public void Show(string title, string message, DialogMessageType type = DialogMessageType.Information)
         {
-            MessageBox.Show(
-                message,
-                title,
-                MessageBoxButton.OK,
-                ToImage(type));
+            Window? owner = GetActiveOwner();
+            if (owner != null)
+            {
+                MessageBox.Show(owner, message, title, MessageBoxButton.OK, ToImage(type));
+            }
+            else
+            {
+                MessageBox.Show(message, title, MessageBoxButton.OK, ToImage(type));
+            }
+        }
+
+        private static Window? GetActiveOwner()
+        {
+            var main = Application.Current?.MainWindow;
+            return main != null && main.IsLoaded && main.IsVisible ? main : null;
         }
 
         private static MessageBoxImage ToImage(DialogMessageType type)

@@ -15,13 +15,15 @@ namespace Bitshift.Services
     /// Low-overhead direct Win32/WMI telemetry (O(1)) and 100% anti-cheat safe:
     /// - CPU: Native PerformanceCounter with Kernel32 GetSystemTimes P/Invoke fallback.
     /// - RAM: GlobalMemoryStatusEx via Win32 P/Invoke (O(1), zero managed allocation).
-    /// - GPU/Disk: Native WDDM / PhysicalDisk PerformanceCounterCategory + 64-bit Registry VRAM.
-    /// - WMI: Queried once at initialization for static hardware metadata.
+    /// - GPU/Disk: Native WDDM / PhysicalDisk PerformanceCounterCategory + 64-bit Registry VRAM,
+    ///   with periodic GPU PID refresh so newly launched games are tracked cleanly.
     /// - Zero kernel-mode drivers (no Ring-0 / WinRing0.sys).
     /// </summary>
     public class WmiTelemetryService : ITelemetryService, IDisposable
     {
-        private bool _disposed;
+        private static readonly TimeSpan GpuRefreshInterval = TimeSpan.FromSeconds(20);
+
+        private volatile bool _disposed;
         private string _cpuModel = string.Empty;
         private string _gpuModel = string.Empty;
         private double _gpuVramTotalGb;
@@ -48,6 +50,7 @@ namespace Bitshift.Services
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetSystemTimes(out long lpIdleTime, out long lpKernelTime, out long lpUserTime);
 
+        private readonly object _timesLock = new();
         private long _prevIdleTime;
         private long _prevKernelTime;
         private long _prevUserTime;
@@ -57,6 +60,8 @@ namespace Bitshift.Services
         private PerformanceCounter? _diskCounter;
         private readonly List<PerformanceCounter> _gpuEngineCounters = new();
         private PerformanceCounter? _gpuDedicatedMemoryCounter;
+        private DateTime _lastGpuRefreshUtc = DateTime.MinValue;
+        private int _isRefreshingGpu;
 
         public WmiTelemetryService()
         {
@@ -77,31 +82,69 @@ namespace Bitshift.Services
         {
             if (_disposed) return;
 
+            PerformanceCounter? cpu = null;
             try
             {
-                _cpuCounter = new PerformanceCounter("Processor", "% Processor Time", "_Total");
-                _cpuCounter.NextValue();
+                cpu = new PerformanceCounter("Processor", "% Processor Time", "_Total");
+                cpu.NextValue();
             }
             catch
             {
-                _cpuCounter = null;
+                cpu?.Dispose();
+                cpu = null;
             }
 
+            PerformanceCounter? disk = null;
             try
             {
-                _diskCounter = new PerformanceCounter("PhysicalDisk", "% Disk Time", "_Total");
-                _diskCounter.NextValue();
+                disk = new PerformanceCounter("PhysicalDisk", "% Disk Time", "_Total");
+                disk.NextValue();
             }
             catch
             {
-                _diskCounter = null;
+                disk?.Dispose();
+                disk = null;
             }
 
-            InitializeGpuCountersSafe();
+            lock (_countersLock)
+            {
+                if (_disposed)
+                {
+                    cpu?.Dispose();
+                    disk?.Dispose();
+                    return;
+                }
+
+                _cpuCounter = cpu;
+                _diskCounter = disk;
+            }
+
+            RefreshGpuCountersCore();
         }
 
-        private void InitializeGpuCountersSafe()
+        private void TriggerGpuCounterRefreshIfNeeded()
         {
+            if (_disposed) return;
+            if (DateTime.UtcNow - _lastGpuRefreshUtc < GpuRefreshInterval) return;
+            if (Interlocked.CompareExchange(ref _isRefreshingGpu, 1, 0) != 0) return;
+
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    RefreshGpuCountersCore();
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _isRefreshingGpu, 0);
+                }
+            });
+        }
+
+        private void RefreshGpuCountersCore()
+        {
+            if (_disposed) return;
+
             var discovered = new List<PerformanceCounter>();
             try
             {
@@ -110,6 +153,7 @@ namespace Bitshift.Services
                     var cat = new PerformanceCounterCategory("GPU Engine");
                     foreach (var instance in cat.GetInstanceNames())
                     {
+                        if (_disposed) break;
                         if (!instance.Contains("engtype_3D", StringComparison.OrdinalIgnoreCase)) continue;
                         PerformanceCounter? counter = null;
                         try
@@ -131,19 +175,7 @@ namespace Bitshift.Services
                 discovered.Clear();
             }
 
-            lock (_countersLock)
-            {
-                if (_disposed)
-                {
-                    foreach (var c in discovered) c.Dispose();
-                }
-                else
-                {
-                    _gpuEngineCounters.Clear();
-                    _gpuEngineCounters.AddRange(discovered);
-                }
-            }
-
+            PerformanceCounter? memCounter = null;
             try
             {
                 if (!_disposed && PerformanceCounterCategory.Exists("GPU Adapter Memory"))
@@ -152,16 +184,47 @@ namespace Bitshift.Services
                     var firstInstance = memCat.GetInstanceNames().FirstOrDefault();
                     if (!string.IsNullOrEmpty(firstInstance))
                     {
-                        var memCounter = new PerformanceCounter("GPU Adapter Memory", "Dedicated Usage", firstInstance);
+                        memCounter = new PerformanceCounter("GPU Adapter Memory", "Dedicated Usage", firstInstance);
                         memCounter.NextValue();
-                        _gpuDedicatedMemoryCounter = memCounter;
                     }
                 }
             }
             catch
             {
-                _gpuDedicatedMemoryCounter = null;
+                memCounter?.Dispose();
+                memCounter = null;
             }
+
+            List<PerformanceCounter> oldGpuCounters;
+            PerformanceCounter? oldMemCounter = null;
+
+            lock (_countersLock)
+            {
+                if (_disposed)
+                {
+                    foreach (var c in discovered) c.Dispose();
+                    memCounter?.Dispose();
+                    return;
+                }
+
+                oldGpuCounters = new List<PerformanceCounter>(_gpuEngineCounters);
+                _gpuEngineCounters.Clear();
+                _gpuEngineCounters.AddRange(discovered);
+
+                if (memCounter != null)
+                {
+                    oldMemCounter = _gpuDedicatedMemoryCounter;
+                    _gpuDedicatedMemoryCounter = memCounter;
+                }
+
+                _lastGpuRefreshUtc = DateTime.UtcNow;
+            }
+
+            foreach (var old in oldGpuCounters)
+            {
+                try { old.Dispose(); } catch { }
+            }
+            oldMemCounter?.Dispose();
         }
 
         private void InitializeStaticHardwareInfoOnce()
@@ -171,10 +234,14 @@ namespace Bitshift.Services
                 try
                 {
                     using var cpuSearcher = new ManagementObjectSearcher("SELECT Name FROM Win32_Processor");
-                    foreach (var obj in cpuSearcher.Get())
+                    using ManagementObjectCollection cpuResults = cpuSearcher.Get();
+                    foreach (ManagementBaseObject obj in cpuResults)
                     {
-                        _cpuModel = obj["Name"]?.ToString()?.Trim() ?? string.Empty;
-                        break;
+                        using (obj)
+                        {
+                            _cpuModel = obj["Name"]?.ToString()?.Trim() ?? string.Empty;
+                            break;
+                        }
                     }
                 }
                 catch { }
@@ -182,8 +249,9 @@ namespace Bitshift.Services
                 try
                 {
                     using var gpuSearcher = new ManagementObjectSearcher("SELECT Name, AdapterRAM FROM Win32_VideoController");
+                    using ManagementObjectCollection gpuResults = gpuSearcher.Get();
                     var gpuCandidates = new List<(string Name, ulong VramBytes, bool IsSoftware)>();
-                    foreach (ManagementObject obj in gpuSearcher.Get())
+                    foreach (ManagementBaseObject obj in gpuResults)
                     {
                         using (obj)
                         {
@@ -229,12 +297,16 @@ namespace Bitshift.Services
                     GpuVramTotalGB = _gpuVramTotalGb
                 };
 
-                // 1. CPU via PerformanceCounter or Kernel32 GetSystemTimes
+                if (_disposed) return snapshot;
+
+                TriggerGpuCounterRefreshIfNeeded();
+
                 snapshot.CpuUsage = GetCpuUsageSafe();
 
-                // 2. RAM via Win32 GlobalMemoryStatusEx
-                MEMORYSTATUSEX memStatus = new MEMORYSTATUSEX();
-                memStatus.dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX));
+                var memStatus = new MEMORYSTATUSEX
+                {
+                    dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX))
+                };
                 if (GlobalMemoryStatusEx(ref memStatus))
                 {
                     snapshot.RamTotalGB = Math.Round(memStatus.ullTotalPhys / 1024.0 / 1024.0 / 1024.0, 2);
@@ -242,11 +314,8 @@ namespace Bitshift.Services
                     snapshot.RamUsagePercentage = memStatus.dwMemoryLoad;
                 }
 
-                // 3. GPU via Windows WDDM Performance Counters (real data only, no estimation)
                 snapshot.GpuUsage = GetGpuUsageSafe();
                 snapshot.GpuVramUsedGB = GetGpuVramUsedSafe();
-
-                // 4. Physical Disk activity
                 snapshot.DiskActiveTime = GetDiskActiveTimeSafe();
 
                 return snapshot;
@@ -255,30 +324,36 @@ namespace Bitshift.Services
 
         private double GetCpuUsageSafe()
         {
-            if (_cpuCounter != null)
+            lock (_countersLock)
             {
-                try
+                if (!_disposed && _cpuCounter != null)
                 {
-                    return Math.Round(_cpuCounter.NextValue(), 1);
+                    try
+                    {
+                        return ClampPercentage(_cpuCounter.NextValue());
+                    }
+                    catch { }
                 }
-                catch { }
             }
 
             if (GetSystemTimes(out long idleTime, out long kernelTime, out long userTime))
             {
-                long dIdle = idleTime - _prevIdleTime;
-                long dKernel = kernelTime - _prevKernelTime;
-                long dUser = userTime - _prevUserTime;
-
-                _prevIdleTime = idleTime;
-                _prevKernelTime = kernelTime;
-                _prevUserTime = userTime;
-
-                long total = dKernel + dUser;
-                if (total > 0)
+                lock (_timesLock)
                 {
-                    double cpu = ((total - dIdle) * 100.0) / total;
-                    return Math.Max(0.0, Math.Min(100.0, Math.Round(cpu, 1)));
+                    long dIdle = idleTime - _prevIdleTime;
+                    long dKernel = kernelTime - _prevKernelTime;
+                    long dUser = userTime - _prevUserTime;
+
+                    _prevIdleTime = idleTime;
+                    _prevKernelTime = kernelTime;
+                    _prevUserTime = userTime;
+
+                    long total = dKernel + dUser;
+                    if (total > 0)
+                    {
+                        double cpu = ((total - dIdle) * 100.0) / total;
+                        return ClampPercentage(cpu);
+                    }
                 }
             }
 
@@ -287,53 +362,88 @@ namespace Bitshift.Services
 
         private double GetGpuUsageSafe()
         {
-            PerformanceCounter[] snapshot;
+            double sum = 0;
+            List<PerformanceCounter>? deadCounters = null;
+
             lock (_countersLock)
             {
-                if (_gpuEngineCounters.Count == 0) return 0.0;
-                snapshot = _gpuEngineCounters.ToArray();
+                if (_disposed || _gpuEngineCounters.Count == 0) return 0.0;
+
+                foreach (var counter in _gpuEngineCounters)
+                {
+                    try
+                    {
+                        float val = counter.NextValue();
+                        if (float.IsFinite(val) && val > 0)
+                        {
+                            sum += val;
+                        }
+                    }
+                    catch
+                    {
+                        deadCounters ??= new List<PerformanceCounter>();
+                        deadCounters.Add(counter);
+                    }
+                }
+
+                if (deadCounters != null)
+                {
+                    foreach (var dead in deadCounters)
+                    {
+                        _gpuEngineCounters.Remove(dead);
+                    }
+                }
             }
 
-            double sum = 0;
-            foreach (var counter in snapshot)
+            if (deadCounters != null)
             {
-                try
+                foreach (var dead in deadCounters)
                 {
-                    sum += counter.NextValue();
-                }
-                catch
-                {
-                    // Skip exited process GPU engine instance without losing remaining GPU telemetry
+                    try { dead.Dispose(); } catch { }
                 }
             }
-            return Math.Max(0.0, Math.Min(100.0, Math.Round(sum, 1)));
+
+            return ClampPercentage(sum);
         }
 
         private double GetGpuVramUsedSafe()
         {
-            if (_gpuDedicatedMemoryCounter == null) return 0.0;
-            try
+            lock (_countersLock)
             {
-                float bytes = _gpuDedicatedMemoryCounter.NextValue();
-                return Math.Max(0.0, Math.Round(bytes / 1024.0 / 1024.0 / 1024.0, 2));
-            }
-            catch
-            {
-                return 0.0;
+                if (_disposed || _gpuDedicatedMemoryCounter == null) return 0.0;
+                try
+                {
+                    float bytes = _gpuDedicatedMemoryCounter.NextValue();
+                    if (!float.IsFinite(bytes) || bytes < 0) return 0.0;
+                    return Math.Round(bytes / 1024.0 / 1024.0 / 1024.0, 2);
+                }
+                catch
+                {
+                    return 0.0;
+                }
             }
         }
 
         private double GetDiskActiveTimeSafe()
         {
-            if (_diskCounter == null) return 0.0;
-            try
+            lock (_countersLock)
             {
-                return Math.Max(0.0, Math.Min(100.0, Math.Round(_diskCounter.NextValue(), 1)));
+                if (_disposed || _diskCounter == null) return 0.0;
+                try
+                {
+                    return ClampPercentage(_diskCounter.NextValue());
+                }
+                catch
+                {
+                    return 0.0;
+                }
             }
-            catch
-            {
-                return 0.0;
-            }
+        }
+
+        private static double ClampPercentage(double value)
+        {
+            if (!double.IsFinite(value)) return 0.0;
+            return Math.Clamp(Math.Round(value, 1), 0.0, 100.0);
         }
 
         public async Task StartMonitoring(Action<TelemetrySnapshot> onSnapshotUpdated, CancellationToken token)
@@ -363,20 +473,20 @@ namespace Bitshift.Services
             if (_disposed) return;
             _disposed = true;
 
-            _cpuCounter?.Dispose();
-            _cpuCounter = null;
-
-            _diskCounter?.Dispose();
-            _diskCounter = null;
-
-            _gpuDedicatedMemoryCounter?.Dispose();
-            _gpuDedicatedMemoryCounter = null;
-
             lock (_countersLock)
             {
+                _cpuCounter?.Dispose();
+                _cpuCounter = null;
+
+                _diskCounter?.Dispose();
+                _diskCounter = null;
+
+                _gpuDedicatedMemoryCounter?.Dispose();
+                _gpuDedicatedMemoryCounter = null;
+
                 foreach (var counter in _gpuEngineCounters)
                 {
-                    counter.Dispose();
+                    try { counter.Dispose(); } catch { }
                 }
                 _gpuEngineCounters.Clear();
             }

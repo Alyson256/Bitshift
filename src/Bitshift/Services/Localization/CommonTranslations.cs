@@ -36,6 +36,12 @@ namespace Bitshift.Services.Localization
             target["uacDialogTitle"] = new() { ["pt"] = "Privilégios UAC", ["en"] = "UAC Privileges" };
             target["uacAlreadyAdmin"] = new() { ["pt"] = "O BitShift já está sendo executado com privilégios de Administrador.", ["en"] = "BitShift is already running with Administrator privileges." };
             target["uacDeniedOrCancelled"] = new() { ["pt"] = "A solicitação de elevação foi negada ou cancelada.", ["en"] = "The elevation request was denied or cancelled." };
+            target["uacPromptElevateTitle"] = new() { ["pt"] = "Elevação de Administrador Necessária", ["en"] = "Administrator Privileges Required" };
+            target["uacPromptElevateTweaksMsg"] = new() { ["pt"] = "Esta operação requer privilégios de Administrador para aplicar ou reverter ajustes no Windows.\n\nDeseja reiniciar o BitShift como Administrador agora?", ["en"] = "This operation requires Administrator privileges to apply or revert Windows tweaks.\n\nRestart BitShift as Administrator now?" };
+            target["uacPromptElevateCleanerMsg"] = new() { ["pt"] = "Limpar o Cache do Windows Update requer privilégios de Administrador.\n\nDeseja reiniciar o BitShift como Administrador agora? (Clique em Não para limpar apenas as demais categorias.)", ["en"] = "Cleaning the Windows Update Cache requires Administrator privileges.\n\nRestart BitShift as Administrator now? (Click No to clean only the remaining categories.)" };
+            target["exitGuardTitle"] = new() { ["pt"] = "Operação em Andamento", ["en"] = "Operation in Progress" };
+            target["exitGuardMsg"] = new() { ["pt"] = "Uma operação do sistema ainda está em andamento. Fechar o BitShift agora pode interromper reparos ou deixar serviços do Windows parados.\n\nDeseja realmente encerrar agora?", ["en"] = "A system operation is currently in progress. Closing BitShift now may interrupt repairs or leave Windows services stopped.\n\nAre you sure you want to exit now?" };
+            target["operationBusyMsg"] = new() { ["pt"] = "Outra operação do sistema já está em andamento. Aguarde a conclusão antes de iniciar esta ação.", ["en"] = "Another system operation is already running. Wait for it to complete before starting this action." };
 
             // App-level Errors & Services
             target["startupErrorTitle"] = new() { ["pt"] = "BitShift — Erro de Inicialização", ["en"] = "BitShift — Startup Error" };

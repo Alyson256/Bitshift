@@ -26,31 +26,34 @@ namespace Bitshift.Services
                 {
                     using var searcher = new ManagementObjectSearcher(
                         "SELECT Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L3CacheSize, SocketDesignation, VirtualizationFirmwareEnabled FROM Win32_Processor");
-                    foreach (var obj in searcher.Get())
+                    using ManagementObjectCollection results = searcher.Get();
+                    foreach (ManagementBaseObject obj in results)
                     {
-                        cpuItems.Add(new SpecItem { Label = "lblModel", Value = obj["Name"]?.ToString()?.Trim() ?? "—" });
-                        cpuItems.Add(new SpecItem { Label = "lblManufacturer", Value = obj["Manufacturer"]?.ToString()?.Trim() ?? "—" });
-                        cpuItems.Add(new SpecItem { Label = "lblCores", Value = $"{obj["NumberOfCores"]}C / {obj["NumberOfLogicalProcessors"]}T" });
-
-                        var mhz = Convert.ToInt32(obj["MaxClockSpeed"] ?? 0);
-                        var ghzText = mhz > 0 ? $"{mhz / 1000.0:F2} GHz" : "—";
-                        cpuItems.Add(new SpecItem { Label = "lblBaseClock", Value = ghzText });
-                        cpuItems.Add(new SpecItem { Label = "lblBoostClock", Value = ghzText });
-
-                        var l3 = Convert.ToInt64(obj["L3CacheSize"] ?? 0);
-                        cpuItems.Add(new SpecItem { Label = "lblCacheL3", Value = l3 > 0 ? $"{l3 / 1024} MB" : "—" });
-
-                        var socket = obj["SocketDesignation"]?.ToString()?.Trim();
-                        if (!string.IsNullOrWhiteSpace(socket))
+                        using (obj)
                         {
-                            cpuItems.Add(new SpecItem { Label = "lblSocket", Value = socket });
-                        }
+                            cpuItems.Add(new SpecItem { Label = "lblModel", Value = obj["Name"]?.ToString()?.Trim() ?? "—" });
+                            cpuItems.Add(new SpecItem { Label = "lblManufacturer", Value = obj["Manufacturer"]?.ToString()?.Trim() ?? "—" });
+                            cpuItems.Add(new SpecItem { Label = "lblCores", Value = $"{obj["NumberOfCores"]}C / {obj["NumberOfLogicalProcessors"]}T" });
 
-                        if (obj["VirtualizationFirmwareEnabled"] is bool virt)
-                        {
-                            virtualizationEnabled = virt;
+                            var mhz = Convert.ToInt32(obj["MaxClockSpeed"] ?? 0);
+                            var ghzText = mhz > 0 ? $"{mhz / 1000.0:F2} GHz" : "—";
+                            cpuItems.Add(new SpecItem { Label = "lblBaseClock", Value = ghzText });
+
+                            var l3 = Convert.ToInt64(obj["L3CacheSize"] ?? 0);
+                            cpuItems.Add(new SpecItem { Label = "lblCacheL3", Value = l3 > 0 ? $"{l3 / 1024} MB" : "—" });
+
+                            var socket = obj["SocketDesignation"]?.ToString()?.Trim();
+                            if (!string.IsNullOrWhiteSpace(socket))
+                            {
+                                cpuItems.Add(new SpecItem { Label = "lblSocket", Value = socket });
+                            }
+
+                            if (obj["VirtualizationFirmwareEnabled"] is bool virt)
+                            {
+                                virtualizationEnabled = virt;
+                            }
+                            break;
                         }
-                        break;
                     }
                 }
                 catch
@@ -60,42 +63,69 @@ namespace Bitshift.Services
 
                 info.Categories.Add(new SpecCategory { Name = "processor", ColorKey = "Blue500Brush", Items = cpuItems });
 
-                // ── GPU ──
+                // ── GPU (Unified primary-GPU heuristic matching WmiTelemetryService) ──
                 var gpuItems = new List<SpecItem>();
                 try
                 {
                     using var searcher = new ManagementObjectSearcher(
-                        "SELECT Name, AdapterRAM, DriverVersion, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate, VideoProcessor FROM Win32_VideoController");
-                    foreach (var obj in searcher.Get())
-                    {
-                        string gpuName = obj["Name"]?.ToString()?.Trim() ?? "—";
-                        gpuItems.Add(new SpecItem { Label = "lblModel", Value = gpuName });
+                        "SELECT Name, AdapterRAM, DriverVersion, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate FROM Win32_VideoController");
+                    using ManagementObjectCollection results = searcher.Get();
 
-                        ulong vramBytes = Win32HardwareHelpers.ReadGpuMemoryBytesFromRegistry(gpuName);
-                        if (vramBytes == 0 && obj["AdapterRAM"] != null)
+                    var candidates = new List<(string Name, ulong VramBytes, bool IsSoftware, string Driver, string Resolution)>();
+                    string anyResolution = "—";
+
+                    foreach (ManagementBaseObject obj in results)
+                    {
+                        using (obj)
                         {
-                            vramBytes = Convert.ToUInt64(obj["AdapterRAM"]);
+                            string name = obj["Name"]?.ToString()?.Trim() ?? "—";
+                            ulong vramBytes = Win32HardwareHelpers.ReadGpuMemoryBytesFromRegistry(name);
+                            if (vramBytes == 0 && obj["AdapterRAM"] != null)
+                            {
+                                vramBytes = Convert.ToUInt64(obj["AdapterRAM"]);
+                            }
+
+                            string driver = obj["DriverVersion"]?.ToString()?.Trim() ?? "—";
+                            string? hRes = obj["CurrentHorizontalResolution"]?.ToString();
+                            string? vRes = obj["CurrentVerticalResolution"]?.ToString();
+                            string? hz = obj["CurrentRefreshRate"]?.ToString();
+                            string res = (!string.IsNullOrEmpty(hRes) && !string.IsNullOrEmpty(vRes))
+                                ? (!string.IsNullOrEmpty(hz) ? $"{hRes}x{vRes} @ {hz} Hz" : $"{hRes}x{vRes}")
+                                : "—";
+
+                            if (anyResolution == "—" && res != "—")
+                            {
+                                anyResolution = res;
+                            }
+
+                            bool isSoftware = Win32HardwareHelpers.IsSoftwareGpuAdapter(name);
+                            candidates.Add((name, vramBytes, isSoftware, driver, res));
                         }
+                    }
+
+                    if (candidates.Count > 0)
+                    {
+                        var best = candidates
+                            .OrderBy(c => c.IsSoftware ? 1 : 0)
+                            .ThenByDescending(c => c.VramBytes)
+                            .First();
+
+                        gpuResolutionRefresh = best.Resolution != "—" ? best.Resolution : anyResolution;
+
+                        gpuItems.Add(new SpecItem { Label = "lblModel", Value = best.Name });
                         gpuItems.Add(new SpecItem
                         {
                             Label = "lblVram",
-                            Value = vramBytes > 0 ? $"{vramBytes / 1024.0 / 1024.0 / 1024.0:F1} GB" : "—"
+                            Value = best.VramBytes > 0 ? $"{best.VramBytes / 1024.0 / 1024.0 / 1024.0:F1} GB" : "—"
                         });
-
-                        gpuItems.Add(new SpecItem { Label = "lblDriver", Value = obj["DriverVersion"]?.ToString() ?? "—" });
-
-                        var hRes = obj["CurrentHorizontalResolution"]?.ToString();
-                        var vRes = obj["CurrentVerticalResolution"]?.ToString();
-                        var hz = obj["CurrentRefreshRate"]?.ToString();
-                        if (!string.IsNullOrEmpty(hRes) && !string.IsNullOrEmpty(vRes))
-                        {
-                            gpuResolutionRefresh = !string.IsNullOrEmpty(hz) ? $"{hRes}x{vRes} @ {hz} Hz" : $"{hRes}x{vRes}";
-                        }
-
+                        gpuItems.Add(new SpecItem { Label = "lblDriver", Value = best.Driver });
                         gpuItems.Add(new SpecItem { Label = "lblDirectx", Value = ReadDirectXVersionFromRegistry() });
                         gpuItems.Add(new SpecItem { Label = "lblMonitor", Value = Win32HardwareHelpers.GetPrimaryMonitorName() });
                         gpuItems.Add(new SpecItem { Label = "lblResolution", Value = gpuResolutionRefresh });
-                        break;
+                    }
+                    else
+                    {
+                        gpuItems.Add(new SpecItem { Label = "lblModel", Value = "—" });
                     }
                 }
                 catch
@@ -109,19 +139,31 @@ namespace Bitshift.Services
                 var mbItems = new List<SpecItem>();
                 try
                 {
-                    using var searcher = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard");
-                    foreach (var obj in searcher.Get())
+                    using (var searcher = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard"))
+                    using (ManagementObjectCollection results = searcher.Get())
                     {
-                        mbItems.Add(new SpecItem { Label = "lblManufacturer", Value = obj["Manufacturer"]?.ToString()?.Trim() ?? "—" });
-                        mbItems.Add(new SpecItem { Label = "lblModel", Value = obj["Product"]?.ToString()?.Trim() ?? "—" });
-                        break;
+                        foreach (ManagementBaseObject obj in results)
+                        {
+                            using (obj)
+                            {
+                                mbItems.Add(new SpecItem { Label = "lblManufacturer", Value = obj["Manufacturer"]?.ToString()?.Trim() ?? "—" });
+                                mbItems.Add(new SpecItem { Label = "lblModel", Value = obj["Product"]?.ToString()?.Trim() ?? "—" });
+                                break;
+                            }
+                        }
                     }
 
-                    using var biosSearcher = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion FROM Win32_BIOS");
-                    foreach (var obj in biosSearcher.Get())
+                    using (var biosSearcher = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion FROM Win32_BIOS"))
+                    using (ManagementObjectCollection biosResults = biosSearcher.Get())
                     {
-                        mbItems.Add(new SpecItem { Label = "lblBiosVersion", Value = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? "—" });
-                        break;
+                        foreach (ManagementBaseObject obj in biosResults)
+                        {
+                            using (obj)
+                            {
+                                mbItems.Add(new SpecItem { Label = "lblBiosVersion", Value = obj["SMBIOSBIOSVersion"]?.ToString()?.Trim() ?? "—" });
+                                break;
+                            }
+                        }
                     }
                 }
                 catch
@@ -143,40 +185,50 @@ namespace Bitshift.Services
                     string partNumber = "—";
 
                     using (var arraySearcher = new ManagementObjectSearcher("SELECT MemoryDevices FROM Win32_PhysicalMemoryArray"))
+                    using (ManagementObjectCollection arrayResults = arraySearcher.Get())
                     {
-                        foreach (var obj in arraySearcher.Get())
+                        foreach (ManagementBaseObject obj in arrayResults)
                         {
-                            slotsTotal += Convert.ToInt32(obj["MemoryDevices"] ?? 0);
+                            using (obj)
+                            {
+                                slotsTotal += Convert.ToInt32(obj["MemoryDevices"] ?? 0);
+                            }
                         }
                     }
 
-                    using var searcher = new ManagementObjectSearcher("SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, PartNumber FROM Win32_PhysicalMemory");
-                    foreach (var obj in searcher.Get())
+                    using (var searcher = new ManagementObjectSearcher("SELECT Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, PartNumber FROM Win32_PhysicalMemory"))
+                    using (ManagementObjectCollection results = searcher.Get())
                     {
-                        totalCapacity += Convert.ToInt64(obj["Capacity"] ?? 0);
-                        var rawSpeed = obj["ConfiguredClockSpeed"] ?? obj["Speed"];
-                        if (rawSpeed != null && Convert.ToInt32(rawSpeed) > 0)
+                        foreach (ManagementBaseObject obj in results)
                         {
-                            speed = $"{rawSpeed} MT/s";
-                        }
+                            using (obj)
+                            {
+                                totalCapacity += Convert.ToInt64(obj["Capacity"] ?? 0);
+                                var rawSpeed = obj["ConfiguredClockSpeed"] ?? obj["Speed"];
+                                if (rawSpeed != null && Convert.ToInt32(rawSpeed) > 0)
+                                {
+                                    speed = $"{rawSpeed} MT/s";
+                                }
 
-                        var memType = Convert.ToInt32(obj["SMBIOSMemoryType"] ?? 0);
-                        type = memType switch
-                        {
-                            24 => "DDR3",
-                            26 => "DDR4",
-                            34 => "DDR5",
-                            35 => "LPDDR5",
-                            30 => "LPDDR4",
-                            _ => memType > 0 ? $"SMBIOS {memType}" : "—"
-                        };
+                                var memType = Convert.ToInt32(obj["SMBIOSMemoryType"] ?? 0);
+                                type = memType switch
+                                {
+                                    24 => "DDR3",
+                                    26 => "DDR4",
+                                    34 => "DDR5",
+                                    35 => "LPDDR5",
+                                    30 => "LPDDR4",
+                                    _ => memType > 0 ? $"SMBIOS {memType}" : "—"
+                                };
 
-                        var pn = obj["PartNumber"]?.ToString()?.Trim();
-                        if (!string.IsNullOrWhiteSpace(pn) && partNumber == "—")
-                        {
-                            partNumber = pn;
+                                var pn = obj["PartNumber"]?.ToString()?.Trim();
+                                if (!string.IsNullOrWhiteSpace(pn) && partNumber == "—")
+                                {
+                                    partNumber = pn;
+                                }
+                                slotsUsed++;
+                            }
                         }
-                        slotsUsed++;
                     }
 
                     ramItems.Add(new SpecItem
@@ -212,24 +264,28 @@ namespace Bitshift.Services
                         string letter = drive.Name.TrimEnd('\\');
                         storageItems.Add(new SpecItem
                         {
-                            Label = letter == "C:" ? "lblDisk1" : letter == "D:" ? "lblDisk2" : letter,
+                            Label = letter == "C:" ? "lblDisk1" : letter == "D:" ? "lblDisk2" : $"specLogicalDiskFormat|{letter}",
                             Value = $"{usedGb:F0} / {totalGb:F0} GB ({drive.DriveFormat})"
                         });
                     }
 
                     using var searcher = new ManagementObjectSearcher("SELECT Model, InterfaceType, Size FROM Win32_DiskDrive");
+                    using ManagementObjectCollection results = searcher.Get();
                     int diskNum = 0;
-                    foreach (var obj in searcher.Get())
+                    foreach (ManagementBaseObject obj in results)
                     {
-                        diskNum++;
-                        var size = Convert.ToInt64(obj["Size"] ?? 0);
-                        var sizeGb = size / 1024 / 1024 / 1024;
-                        storageItems.Add(new SpecItem
+                        using (obj)
                         {
-                            Label = $"specPhysicalDiskFormat|{diskNum}",
-                            Value = $"{obj["Model"]?.ToString()?.Trim()} ({sizeGb} GB · {obj["InterfaceType"]})"
-                        });
-                        if (diskNum >= 4) break;
+                            diskNum++;
+                            var size = Convert.ToInt64(obj["Size"] ?? 0);
+                            var sizeGb = size / 1024 / 1024 / 1024;
+                            storageItems.Add(new SpecItem
+                            {
+                                Label = $"specPhysicalDiskFormat|{diskNum}",
+                                Value = $"{obj["Model"]?.ToString()?.Trim()} ({sizeGb} GB · {obj["InterfaceType"]})"
+                            });
+                            if (diskNum >= 4) break;
+                        }
                     }
                 }
                 catch
@@ -245,12 +301,16 @@ namespace Bitshift.Services
                 try
                 {
                     using var searcher = new ManagementObjectSearcher("SELECT Caption, Version, OSArchitecture FROM Win32_OperatingSystem");
-                    foreach (var obj in searcher.Get())
+                    using ManagementObjectCollection results = searcher.Get();
+                    foreach (ManagementBaseObject obj in results)
                     {
-                        osItems.Add(new SpecItem { Label = "lblEdition", Value = obj["Caption"]?.ToString()?.Trim() ?? "—" });
-                        osItems.Add(new SpecItem { Label = "lblVersion", Value = obj["Version"]?.ToString()?.Trim() ?? "—" });
-                        osItems.Add(new SpecItem { Label = "lblArchitecture", Value = obj["OSArchitecture"]?.ToString()?.Trim() ?? "—" });
-                        break;
+                        using (obj)
+                        {
+                            osItems.Add(new SpecItem { Label = "lblEdition", Value = obj["Caption"]?.ToString()?.Trim() ?? "—" });
+                            osItems.Add(new SpecItem { Label = "lblVersion", Value = obj["Version"]?.ToString()?.Trim() ?? "—" });
+                            osItems.Add(new SpecItem { Label = "lblArchitecture", Value = obj["OSArchitecture"]?.ToString()?.Trim() ?? "—" });
+                            break;
+                        }
                     }
 
                     using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
@@ -272,13 +332,13 @@ namespace Bitshift.Services
 
                 info.Categories.Add(new SpecCategory { Name = "os", ColorKey = "Cyan500Brush", Items = osItems });
 
-                // ── Technologies & Security (Real Win32/Registry) ──
+                // ── Technologies & Security (Localized keys) ──
                 var techItems = new List<SpecItem>
                 {
-                    new SpecItem { Label = "TPM 2.0", Value = ReadTpmStatus() },
-                    new SpecItem { Label = "HAGS (GPU Scheduling)", Value = ReadHagsStatus() },
-                    new SpecItem { Label = "Virtualization", Value = virtualizationEnabled ? "valActive" : "valInactive" },
-                    new SpecItem { Label = "UEFI Secure Boot", Value = secureBootActive ? "valActive" : "valInactive" }
+                    new SpecItem { Label = "lblTpm", Value = ReadTpmStatus() },
+                    new SpecItem { Label = "lblHags", Value = ReadHagsStatus() },
+                    new SpecItem { Label = "lblVirtualization", Value = virtualizationEnabled ? "valActive" : "valInactive" },
+                    new SpecItem { Label = "lblUefiSecureBoot", Value = secureBootActive ? "valActive" : "valInactive" }
                 };
                 info.Categories.Add(new SpecCategory { Name = "technologies", ColorKey = "Teal500Brush", Items = techItems });
 
@@ -316,11 +376,15 @@ namespace Bitshift.Services
             try
             {
                 using var searcher = new ManagementObjectSearcher(@"root\cimv2\security\microsofttpm", "SELECT IsActivated_InitialValue, IsEnabled_InitialValue, SpecVersion FROM Win32_Tpm");
-                foreach (var obj in searcher.Get())
+                using ManagementObjectCollection results = searcher.Get();
+                foreach (ManagementBaseObject obj in results)
                 {
-                    bool enabled = Convert.ToBoolean(obj["IsEnabled_InitialValue"] ?? false);
-                    string spec = obj["SpecVersion"]?.ToString()?.Split(',')[0]?.Trim() ?? "TPM";
-                    return enabled ? $"valActiveWithSpecFormat|{spec}" : $"valInactiveWithSpecFormat|{spec}";
+                    using (obj)
+                    {
+                        bool enabled = Convert.ToBoolean(obj["IsEnabled_InitialValue"] ?? false);
+                        string spec = obj["SpecVersion"]?.ToString()?.Split(',')[0]?.Trim() ?? "TPM";
+                        return enabled ? $"valActiveWithSpecFormat|{spec}" : $"valInactiveWithSpecFormat|{spec}";
+                    }
                 }
             }
             catch { }

@@ -25,7 +25,12 @@ namespace Bitshift.Services
 
         public UpdateCheckService()
         {
-            _httpClient = new HttpClient
+            var handler = new SocketsHttpHandler
+            {
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+            };
+
+            _httpClient = new HttpClient(handler, disposeHandler: true)
             {
                 Timeout = TimeSpan.FromSeconds(8)
             };
@@ -53,10 +58,11 @@ namespace Bitshift.Services
                     string rawTag = doc.RootElement.TryGetProperty("tag_name", out JsonElement tagEl)
                         ? tagEl.GetString() ?? AppVersion
                         : AppVersion;
-                    string htmlUrl = doc.RootElement.TryGetProperty("html_url", out JsonElement urlEl)
+                    string rawHtmlUrl = doc.RootElement.TryGetProperty("html_url", out JsonElement urlEl)
                         ? urlEl.GetString() ?? ReleasesUrl
                         : ReleasesUrl;
 
+                    string htmlUrl = IsTrustedReleaseUrl(rawHtmlUrl) ? rawHtmlUrl : ReleasesUrl;
                     string latest = NormalizeVersion(rawTag);
                     bool hasUpdate = CompareSemver(latest, AppVersion) > 0;
 
@@ -72,7 +78,7 @@ namespace Bitshift.Services
                 // Fallback to tags if repository has no published releases yet
                 if (releaseResponse.StatusCode == HttpStatusCode.NotFound)
                 {
-                    string tagsEndpoint = $"https://api.github.com/repos/{Owner}/{Repo}/tags?per_page=1";
+                    string tagsEndpoint = $"https://api.github.com/repos/{Owner}/{Repo}/tags?per_page=10";
                     using HttpResponseMessage tagsResponse = await _httpClient.GetAsync(tagsEndpoint, cancellationToken);
 
                     if (tagsResponse.IsSuccessStatusCode)
@@ -84,22 +90,43 @@ namespace Bitshift.Services
                         if (tagsDoc.RootElement.ValueKind == JsonValueKind.Array &&
                             tagsDoc.RootElement.GetArrayLength() > 0)
                         {
-                            JsonElement firstTag = tagsDoc.RootElement[0];
-                            string rawTag = firstTag.TryGetProperty("name", out JsonElement nameEl)
-                                ? nameEl.GetString() ?? AppVersion
-                                : AppVersion;
+                            bool allowPrerelease = AppVersion.Contains('-', StringComparison.Ordinal);
+                            string? bestVersion = null;
+                            string? bestRawTag = null;
 
-                            string latest = NormalizeVersion(rawTag);
-                            bool hasUpdate = CompareSemver(latest, AppVersion) > 0;
-                            string tagUrl = $"{RepositoryUrl}/releases/tag/{Uri.EscapeDataString(rawTag)}";
+                            foreach (JsonElement tagEl in tagsDoc.RootElement.EnumerateArray())
+                            {
+                                string? candidateRaw = tagEl.TryGetProperty("name", out JsonElement nameEl)
+                                    ? nameEl.GetString()
+                                    : null;
+                                if (string.IsNullOrWhiteSpace(candidateRaw)) continue;
 
-                            return new UpdateCheckResult(
-                                hasUpdate ? UpdateCheckStatus.UpdateAvailable : UpdateCheckStatus.UpToDate,
-                                AppVersion,
-                                latest,
-                                tagUrl,
-                                Math.Max(1, sw.ElapsedMilliseconds),
-                                null);
+                                string candidateNorm = NormalizeVersion(candidateRaw);
+                                if (!allowPrerelease && candidateNorm.Contains('-', StringComparison.Ordinal))
+                                {
+                                    continue;
+                                }
+
+                                if (bestVersion == null || CompareSemver(candidateNorm, bestVersion) > 0)
+                                {
+                                    bestVersion = candidateNorm;
+                                    bestRawTag = candidateRaw;
+                                }
+                            }
+
+                            if (bestVersion != null && bestRawTag != null)
+                            {
+                                bool hasUpdate = CompareSemver(bestVersion, AppVersion) > 0;
+                                string tagUrl = $"{RepositoryUrl}/releases/tag/{Uri.EscapeDataString(bestRawTag)}";
+
+                                return new UpdateCheckResult(
+                                    hasUpdate ? UpdateCheckStatus.UpdateAvailable : UpdateCheckStatus.UpToDate,
+                                    AppVersion,
+                                    bestVersion,
+                                    tagUrl,
+                                    Math.Max(1, sw.ElapsedMilliseconds),
+                                    null);
+                            }
                         }
 
                         return new UpdateCheckResult(
@@ -134,39 +161,97 @@ namespace Bitshift.Services
             }
         }
 
-        private static string NormalizeVersion(string rawTag)
+        internal static bool IsTrustedReleaseUrl(string? url)
         {
-            string trimmed = rawTag.Trim();
+            if (string.IsNullOrWhiteSpace(url)) return false;
+            return url.StartsWith($"{AppLinks.RepositoryUrl}/", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(url, AppLinks.RepositoryUrl, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static string NormalizeVersion(string rawTag)
+        {
+            string trimmed = (rawTag ?? string.Empty).Trim();
             if (trimmed.StartsWith("v", StringComparison.OrdinalIgnoreCase))
             {
-                trimmed = trimmed.Substring(1);
+                trimmed = trimmed[1..];
             }
 
-            int dashIdx = trimmed.IndexOf('-');
-            if (dashIdx >= 0)
+            int plusIdx = trimmed.IndexOf('+');
+            if (plusIdx >= 0)
             {
-                trimmed = trimmed.Substring(0, dashIdx);
+                trimmed = trimmed[..plusIdx];
             }
 
             return string.IsNullOrWhiteSpace(trimmed) ? AppVersion : trimmed;
         }
 
-        private static int CompareSemver(string a, string b)
+        internal static int CompareSemver(string a, string b)
         {
-            string[] partsA = a.Split('.');
-            string[] partsB = b.Split('.');
-            int length = Math.Max(Math.Max(partsA.Length, partsB.Length), 3);
+            ParseSemver(a, out int[] coreA, out string? preA);
+            ParseSemver(b, out int[] coreB, out string? preB);
 
+            int length = Math.Max(coreA.Length, coreB.Length);
             for (int i = 0; i < length; i++)
             {
-                int valA = i < partsA.Length && int.TryParse(partsA[i], out int pa) ? pa : 0;
-                int valB = i < partsB.Length && int.TryParse(partsB[i], out int pb) ? pb : 0;
+                int valA = i < coreA.Length ? coreA[i] : 0;
+                int valB = i < coreB.Length ? coreB[i] : 0;
 
                 if (valA > valB) return 1;
                 if (valA < valB) return -1;
             }
 
+            // Per SemVer 2.0: 4.6.0-beta.1 < 4.6.0
+            bool hasPreA = !string.IsNullOrEmpty(preA);
+            bool hasPreB = !string.IsNullOrEmpty(preB);
+
+            if (!hasPreA && !hasPreB) return 0;
+            if (!hasPreA && hasPreB) return 1;
+            if (hasPreA && !hasPreB) return -1;
+
+            string[] idsA = preA!.Split('.');
+            string[] idsB = preB!.Split('.');
+            int preLen = Math.Max(idsA.Length, idsB.Length);
+
+            for (int i = 0; i < preLen; i++)
+            {
+                if (i >= idsA.Length) return -1;
+                if (i >= idsB.Length) return 1;
+
+                bool numA = int.TryParse(idsA[i], out int nA);
+                bool numB = int.TryParse(idsB[i], out int nB);
+
+                if (numA && numB)
+                {
+                    if (nA != nB) return nA.CompareTo(nB);
+                }
+                else if (numA != numB)
+                {
+                    return numA ? -1 : 1;
+                }
+                else
+                {
+                    int cmp = string.Compare(idsA[i], idsB[i], StringComparison.OrdinalIgnoreCase);
+                    if (cmp != 0) return cmp;
+                }
+            }
+
             return 0;
+        }
+
+        private static void ParseSemver(string raw, out int[] coreParts, out string? prerelease)
+        {
+            string normalized = NormalizeVersion(raw);
+            int dashIdx = normalized.IndexOf('-');
+            string coreStr = dashIdx >= 0 ? normalized[..dashIdx] : normalized;
+            prerelease = dashIdx >= 0 ? normalized[(dashIdx + 1)..] : null;
+
+            string[] rawParts = coreStr.Split('.');
+            int len = Math.Max(rawParts.Length, 3);
+            coreParts = new int[len];
+            for (int i = 0; i < rawParts.Length; i++)
+            {
+                coreParts[i] = int.TryParse(rawParts[i], out int parsed) ? parsed : 0;
+            }
         }
 
         public void Dispose()

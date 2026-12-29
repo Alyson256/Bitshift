@@ -179,9 +179,13 @@ namespace Bitshift.Services
 
             if (msg == TrayIconNative.WmSettingChange)
             {
-                if (_hwnd != IntPtr.Zero)
+                if (_hwnd != IntPtr.Zero && lParam != IntPtr.Zero)
                 {
-                    UpdateIconForDpi(TrayIconRenderer.GetWindowDpi(_hwnd), forceReload: true);
+                    string? area = Marshal.PtrToStringUni(lParam);
+                    if (string.Equals(area, "ImmersiveColorSet", StringComparison.OrdinalIgnoreCase))
+                    {
+                        UpdateIconForDpi(TrayIconRenderer.GetWindowDpi(_hwnd), forceReload: true);
+                    }
                 }
                 return IntPtr.Zero;
             }
@@ -344,7 +348,7 @@ namespace Bitshift.Services
                 if (_iconAdded && _hwnd != IntPtr.Zero)
                 {
                     var nid = CreateBaseNotifyIconData();
-                    nid.uFlags = TrayIconNative.NifIcon;
+                    nid.uFlags = TrayIconNative.NifIcon | TrayIconNative.NifShowTip;
                     nid.hIcon = _hIcon;
                     TrayIconNative.Shell_NotifyIconW(TrayIconNative.NimModify, ref nid);
                 }
@@ -373,6 +377,10 @@ namespace Bitshift.Services
             try
             {
                 await _onCleanRamRequested();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[TrayIconService] RAM cleanup error: {ex.Message}");
             }
             finally
             {

@@ -1,4 +1,7 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Bitshift.Services;
@@ -52,6 +55,9 @@ namespace Bitshift.ViewModels
         private readonly ILocalizationService _localizationService;
         private readonly ISettingsService? _settingsService;
         private readonly IFeedbackCoordinator? _feedbackCoordinator;
+        private readonly CancellationTokenSource _disposeCts = new();
+        private ScriptIntegrityReport? _cachedIntegrityReport;
+        private BinaryFingerprint? _cachedFingerprint;
         private bool _binaryHashCopied;
         private bool _disposed;
 
@@ -82,6 +88,7 @@ namespace Bitshift.ViewModels
 
             _localizationService.LanguageChanged += UpdateLocalizedTexts;
             UpdateLocalizedTexts();
+            _ = RefreshIntegrityStatusAsync();
         }
 
         private void OnSettingsChanged(Models.AppSettings settings)
@@ -109,7 +116,7 @@ namespace Bitshift.ViewModels
             RepoLabel = _localizationService.Get("aboutRepoLabel");
             RepoShortLabel = _localizationService.Get("aboutRepoShort");
 
-            RefreshIntegrityStatus();
+            ApplyCachedIntegrityDisplay();
 
             SupportTitle = _localizationService.Get("aboutSupportTitle");
             SupportDesc = _localizationService.Get("aboutSupportDesc");
@@ -131,8 +138,6 @@ namespace Bitshift.ViewModels
                 return;
             }
 
-            // Default regional suggestion when no explicit preference is saved yet:
-            // PT-BR highlights LivePix; English highlights Ko-fi & Airtm
             bool isPt = string.Equals(_localizationService.CurrentLanguage, "pt", StringComparison.OrdinalIgnoreCase);
             IsLivePixRecommended = isPt;
             IsKofiRecommended = !isPt;
@@ -156,22 +161,71 @@ namespace Bitshift.ViewModels
             if (_clipboardService.TryCopy(BinaryShaFull))
             {
                 _binaryHashCopied = true;
-                UpdateBinaryShaDisplay();
+                UpdateBinaryShaDisplay(_cachedFingerprint?.FileName);
             }
         }
 
-        public void RefreshIntegrityStatus()
+        public async Task RefreshIntegrityStatusAsync()
         {
-            string scriptsDir = ScriptIntegrityGuard.ResolveScriptsDirectory(_batchService.GetScriptsDirectory());
-            ScriptIntegrityReport report = ScriptIntegrityGuard.VerifyAllScripts(scriptsDir);
-            IsScriptIntegrityValid = report.IsValid;
-            ScriptIntegrityValue = report.IsValid
-                ? _localizationService.Format("aboutScriptIntegrityOkFormat", report.VerifiedCount, report.TotalCount)
-                : _localizationService.Format("aboutScriptIntegrityFailFormat", report.FailedScript ?? "Scripts");
+            CancellationToken ct = _disposeCts.Token;
+            string configuredScriptsDir = _batchService.GetScriptsDirectory();
 
-            BinaryFingerprint fp = ScriptIntegrityGuard.GetCurrentBinaryFingerprint();
-            BinaryShaFull = fp.Sha256Hex;
-            UpdateBinaryShaDisplay(fp.FileName);
+            try
+            {
+                var (report, fp) = await Task.Run(() =>
+                {
+                    string scriptsDir = ScriptIntegrityGuard.ResolveScriptsDirectory(configuredScriptsDir);
+                    ScriptIntegrityReport r = ScriptIntegrityGuard.VerifyAllScripts(scriptsDir);
+                    BinaryFingerprint f = ScriptIntegrityGuard.GetCurrentBinaryFingerprint();
+                    return (r, f);
+                }, ct);
+
+                if (_disposed || ct.IsCancellationRequested) return;
+
+                _cachedIntegrityReport = report;
+                _cachedFingerprint = fp;
+
+                var dispatcher = Application.Current?.Dispatcher;
+                if (dispatcher != null && !dispatcher.HasShutdownStarted)
+                {
+                    _ = dispatcher.BeginInvoke(() =>
+                    {
+                        if (!_disposed) ApplyCachedIntegrityDisplay();
+                    });
+                }
+                else
+                {
+                    ApplyCachedIntegrityDisplay();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        private void ApplyCachedIntegrityDisplay()
+        {
+            if (_cachedIntegrityReport != null)
+            {
+                IsScriptIntegrityValid = _cachedIntegrityReport.IsValid;
+                ScriptIntegrityValue = _cachedIntegrityReport.IsValid
+                    ? _localizationService.Format("aboutScriptIntegrityOkFormat", _cachedIntegrityReport.VerifiedCount, _cachedIntegrityReport.TotalCount)
+                    : _localizationService.Format("aboutScriptIntegrityFailFormat", _cachedIntegrityReport.FailedScript ?? "Scripts");
+            }
+            else
+            {
+                ScriptIntegrityValue = _localizationService.Get("checkingUpdates");
+            }
+
+            if (_cachedFingerprint != null)
+            {
+                BinaryShaFull = _cachedFingerprint.Sha256Hex;
+                UpdateBinaryShaDisplay(_cachedFingerprint.FileName);
+            }
+            else
+            {
+                BinaryShaDisplay = _localizationService.Get("checkingUpdates");
+            }
         }
 
         private void UpdateBinaryShaDisplay(string? binaryFileName = null)
@@ -188,7 +242,7 @@ namespace Bitshift.ViewModels
                 ? _localizationService.Format("aboutBinaryShaCopiedFormat", shortHex)
                 : shortHex;
 
-            string fileName = binaryFileName ?? ScriptIntegrityGuard.GetCurrentBinaryFingerprint().FileName;
+            string fileName = binaryFileName ?? "Bitshift.exe";
             BinaryShaTooltip = _localizationService.Format("aboutBinaryShaTooltipFormat", fileName, BinaryShaFull);
         }
 
@@ -223,6 +277,8 @@ namespace Bitshift.ViewModels
         {
             if (_disposed) return;
             _disposed = true;
+            _disposeCts.Cancel();
+            _disposeCts.Dispose();
             if (_settingsService != null)
             {
                 _settingsService.SettingsChanged -= OnSettingsChanged;

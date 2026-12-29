@@ -13,11 +13,12 @@ namespace Bitshift.Services
         private static readonly CultureInfo PtCulture = CultureInfo.GetCultureInfo("pt-BR");
         private static readonly CultureInfo EnCulture = CultureInfo.GetCultureInfo("en-US");
 
-        private string _currentLanguage = "en";
+        private volatile string _currentLanguage = "en";
+        private volatile CultureInfo _currentCulture = EnCulture;
         private readonly Dictionary<string, Dictionary<string, string>> _translations;
 
         public string CurrentLanguage => _currentLanguage;
-        public CultureInfo CurrentCulture { get; private set; } = EnCulture;
+        public CultureInfo CurrentCulture => _currentCulture;
         public event Action? LanguageChanged;
 
         public LocalizationService()
@@ -30,14 +31,17 @@ namespace Bitshift.Services
             TweaksTranslations.Register(_translations);
             SettingsTranslations.Register(_translations);
             AboutTranslations.Register(_translations);
-            ApplyCulture(CurrentCulture);
+            ApplyCulture(_currentCulture);
         }
+
+        internal IReadOnlyDictionary<string, Dictionary<string, string>> AllTranslations => _translations;
 
         public string Get(string key)
         {
+            string lang = _currentLanguage;
             if (_translations.TryGetValue(key, out var entry))
             {
-                if (entry.TryGetValue(_currentLanguage, out var value))
+                if (entry.TryGetValue(lang, out var value))
                 {
                     return value;
                 }
@@ -54,18 +58,26 @@ namespace Bitshift.Services
         public string Format(string key, params object?[] args)
         {
             string template = Get(key);
-            return args is { Length: > 0 }
-                ? string.Format(CurrentCulture, template, args)
-                : template;
+            if (args is not { Length: > 0 }) return template;
+
+            try
+            {
+                return string.Format(_currentCulture, template, args);
+            }
+            catch (FormatException)
+            {
+                return template;
+            }
         }
 
         public void SetLanguage(string language)
         {
             if (language != "pt" && language != "en") return;
 
+            CultureInfo culture = language == "pt" ? PtCulture : EnCulture;
             _currentLanguage = language;
-            CurrentCulture = language == "pt" ? PtCulture : EnCulture;
-            ApplyCulture(CurrentCulture);
+            _currentCulture = culture;
+            ApplyCulture(culture);
             LanguageChanged?.Invoke();
         }
 

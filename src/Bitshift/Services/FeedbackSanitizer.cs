@@ -18,7 +18,7 @@ namespace Bitshift.Services
             @"<\s*/?\s*[a-zA-Z]|javascript\s*:|on\w+\s*=",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex SqlInjectionRegex = new(
-            @"(--\s|;\s*(drop|delete|insert|update|alter|create|exec|execute|truncate)\b|\b(drop|create|alter|truncate)\s+(table|database|schema|function|view|index)\b|/\*|\*/|\bunion\s+(all\s+)?select\b|\bxp_\w+|\bwaitfor\s+delay\b|'\s+or\s+['\d]+\s*=\s*['\d]+)",
+            @"(;\s*(drop|delete|insert|update|alter|create|exec|execute|truncate)\s+(table|into|from|database|schema|function)\b|\b(drop|truncate)\s+(table|database|schema)\b|/\*|\*/|\bunion\s+(all\s+)?select\b|\bxp_\w+|\bwaitfor\s+delay\b|'\s+or\s+['\d]+\s*=\s*['\d]+)",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static readonly Regex ExcessiveRepeatRegex = new(
             @"(.)\1{14,}",

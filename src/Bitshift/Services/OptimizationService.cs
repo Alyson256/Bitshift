@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -20,9 +21,24 @@ namespace Bitshift.Services
         private const string HighPerfPlanGuid = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
         private const string UltimatePerfPlanGuid = "e9a42b02-d5df-448d-aa00-03f14749eb61";
 
-        private static readonly HashSet<string> SafeUnusedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        // Strictly limited to temporary / incomplete browser download artifacts (never .bak/.old/.log/.dmp)
+        private static readonly HashSet<string> SafeDownloadTempExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
-            ".tmp", ".temp", ".log", ".bak", ".old", ".dmp", ".part", ".crdownload"
+            ".crdownload", ".opdownload", ".part", ".tmp", ".temp"
+        };
+
+        private static readonly HashSet<string> ProtectedTempFolderNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".net", "Bitshift"
+        };
+
+        // Never trim critical OS compositor/audio processes or kernel anti-cheat clients
+        private static readonly HashSet<string> ExcludedTrimProcessNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "System", "Idle", "Registry", "Memory Compression", "smss", "csrss", "wininit",
+            "services", "lsass", "winlogon", "dwm", "audiodg", "explorer", "svchost", "MsMpEng",
+            "vgc", "vgtray", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "BEDaisy",
+            "FACEITClient", "FACEITService", "RiotClientServices", "PnkBstrA", "PnkBstrB"
         };
 
         private static readonly Regex GuidRegex = new(
@@ -39,6 +55,19 @@ namespace Bitshift.Services
         private const uint TokenAdjustPrivileges = 0x0020;
         private const uint TokenQuery = 0x0008;
         private const uint SePrivilegeEnabled = 0x00000002;
+        private const uint SePrivilegeDisabled = 0x00000000;
+        private const uint ProcessSetQuota = 0x0100;
+        private const uint ProcessQueryLimitedInformation = 0x1000;
+
+        private const uint FoDelete = 0x0003;
+        private const ushort FofSilent = 0x0004;
+        private const ushort FofNoConfirmation = 0x0010;
+        private const ushort FofAllowUndo = 0x0040;
+        private const ushort FofNoErrorUi = 0x0400;
+
+        private const uint SherbNoConfirmation = 0x00000001;
+        private const uint SherbNoProgressUi = 0x00000002;
+        private const uint SherbNoSound = 0x00000004;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct LUID
@@ -55,6 +84,28 @@ namespace Bitshift.Services
             public uint Attributes;
         }
 
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct SHFILEOPSTRUCTW
+        {
+            public IntPtr hwnd;
+            public uint wFunc;
+            public string pFrom;
+            public string? pTo;
+            public ushort fFlags;
+            [MarshalAs(UnmanagedType.Bool)]
+            public bool fAnyOperationsAborted;
+            public IntPtr hNameMappings;
+            public string? lpszProgressTitle;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SHQUERYRBINFO
+        {
+            public uint cbSize;
+            public long i64Size;
+            public long i64NumItems;
+        }
+
         [DllImport("psapi.dll", SetLastError = true)]
         private static extern int EmptyWorkingSet(IntPtr hwProc);
 
@@ -63,6 +114,9 @@ namespace Bitshift.Services
             int systemInformationClass,
             ref int systemInformation,
             int systemInformationLength);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint desiredAccess, [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, int processId);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -74,6 +128,12 @@ namespace Bitshift.Services
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool CloseHandle(IntPtr hObject);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
         [DllImport("advapi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
@@ -99,6 +159,15 @@ namespace Bitshift.Services
             IntPtr previousState,
             IntPtr returnLength);
 
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHFileOperationW(ref SHFILEOPSTRUCTW lpFileOp);
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHQueryRecycleBinW(string? pszRootPath, ref SHQUERYRBINFO pSHQueryRBInfo);
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHEmptyRecycleBinW(IntPtr hwnd, string? pszRootPath, uint dwFlags);
+
         public OptimizationService(IBatchExecutionService batchService, ILocalizationService? localizationService = null)
         {
             _batchService = batchService;
@@ -120,15 +189,16 @@ namespace Bitshift.Services
                     ulong availBefore = ReadAvailablePhysicalBytes();
                     long workingSetBefore = Environment.WorkingSet;
 
-                    // 1. Purge Windows Standby List, Modified Page List, and System File Cache (requires Admin privileges)
-                    bool systemCacheCleared = TryPurgeSystemMemoryCache();
-
-                    // 2. Compact managed heap and trim accessible user-mode process working sets
+                    // 1. Compact managed heap and safely trim non-critical background working sets first
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
                     GC.WaitForPendingFinalizers();
                     GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
 
                     int trimmed = TrimAccessibleProcessWorkingSets();
+
+                    // 2. Purge Windows Standby List and System File Cache AFTER trimming working sets
+                    //    so trimmed pages are also released from the Standby list (requires Admin)
+                    bool systemCacheCleared = TryPurgeSystemMemoryCache();
 
                     ulong availAfter = ReadAvailablePhysicalBytes();
                     long workingSetAfter = Environment.WorkingSet;
@@ -187,7 +257,8 @@ namespace Bitshift.Services
                     ["temp_files"] = 0,
                     ["update_cache"] = 0,
                     ["old_logs"] = 0,
-                    ["unused_files"] = 0
+                    ["unused_files"] = 0,
+                    ["recycle_bin"] = 0
                 };
 
                 try
@@ -197,6 +268,7 @@ namespace Bitshift.Services
                     results["update_cache"] = BytesToMb(CalculateTargetBytes("update_cache", clampedDays, cancellationToken));
                     results["old_logs"] = BytesToMb(CalculateTargetBytes("old_logs", clampedDays, cancellationToken));
                     results["unused_files"] = BytesToMb(CalculateTargetBytes("unused_files", clampedDays, cancellationToken));
+                    results["recycle_bin"] = BytesToMb(QueryRecycleBinSizeBytes());
                 }
                 catch (OperationCanceledException)
                 {
@@ -221,20 +293,52 @@ namespace Bitshift.Services
 
             long freedBytes = 0;
             int deletedCount = 0;
+            bool requiresAdminSkipped = false;
 
-            if (selected.Contains("update_cache"))
+            bool wantsUpdateCache = selected.Contains("update_cache");
+            bool isAdmin = _batchService.IsAdministrator();
+            bool canCleanUpdateCache = wantsUpdateCache && isAdmin;
+
+            if (wantsUpdateCache && !isAdmin)
             {
-                await _batchService.ExecuteCommandAsync("net", "stop wuauserv", cancellationToken: cancellationToken);
-                await _batchService.ExecuteCommandAsync("net", "stop bits", cancellationToken: cancellationToken);
+                requiresAdminSkipped = true;
+                selected.Remove("update_cache");
             }
+
+            bool wuauservWasRunning = false;
+            bool bitsWasRunning = false;
 
             try
             {
+                if (canCleanUpdateCache)
+                {
+                    wuauservWasRunning = IsWindowsServiceRunning("wuauserv");
+                    bitsWasRunning = IsWindowsServiceRunning("bits");
+
+                    if (wuauservWasRunning)
+                    {
+                        await _batchService.ExecuteCommandAsync("net", "stop wuauserv", cancellationToken: cancellationToken, broadcastOutput: false);
+                    }
+                    if (bitsWasRunning)
+                    {
+                        await _batchService.ExecuteCommandAsync("net", "stop bits", cancellationToken: cancellationToken, broadcastOutput: false);
+                    }
+                }
+
                 await Task.Run(() =>
                 {
                     foreach (string category in selected)
                     {
                         if (cancellationToken.IsCancellationRequested) break;
+
+                        if (string.Equals(category, "recycle_bin", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var (rbBytes, rbItems) = EmptyRecycleBinSafe();
+                            freedBytes += rbBytes;
+                            deletedCount += rbItems;
+                            continue;
+                        }
+
                         var (bytes, files) = CleanCategoryInternal(category, clampedDays, cancellationToken);
                         freedBytes += bytes;
                         deletedCount += files;
@@ -243,10 +347,16 @@ namespace Bitshift.Services
             }
             finally
             {
-                if (selected.Contains("update_cache"))
+                if (canCleanUpdateCache)
                 {
-                    await _batchService.ExecuteCommandAsync("net", "start wuauserv", cancellationToken: CancellationToken.None);
-                    await _batchService.ExecuteCommandAsync("net", "start bits", cancellationToken: CancellationToken.None);
+                    if (wuauservWasRunning)
+                    {
+                        await _batchService.ExecuteCommandAsync("net", "start wuauserv", cancellationToken: CancellationToken.None, broadcastOutput: false);
+                    }
+                    if (bitsWasRunning)
+                    {
+                        await _batchService.ExecuteCommandAsync("net", "start bits", cancellationToken: CancellationToken.None, broadcastOutput: false);
+                    }
                 }
             }
 
@@ -254,10 +364,11 @@ namespace Bitshift.Services
 
             return new CleanerExecutionResult
             {
-                Success = true,
+                Success = !requiresAdminSkipped || selected.Count > 0,
                 FreedMb = BytesToMb(freedBytes),
                 DeletedFilesCount = deletedCount,
                 ScannedSizesMb = updatedScan,
+                RequiresAdminSkipped = requiresAdminSkipped,
                 Timestamp = DateTime.Now.ToString("HH:mm:ss", CultureInfo.CurrentCulture)
             };
         }
@@ -284,16 +395,17 @@ namespace Bitshift.Services
                 targetGuid = parsed.ToString("D");
             }
 
-            var res = await _batchService.ExecuteCommandAsync("powercfg", $"/setactive {targetGuid}", cancellationToken: cancellationToken);
+            var res = await _batchService.ExecuteCommandAsync("powercfg", $"/setactive {targetGuid}", cancellationToken: cancellationToken, broadcastOutput: false);
             if (!res.Success)
             {
-                await _batchService.ExecuteCommandAsync("powercfg", $"-duplicatescheme {targetGuid}", cancellationToken: cancellationToken);
-                res = await _batchService.ExecuteCommandAsync("powercfg", $"/setactive {targetGuid}", cancellationToken: cancellationToken);
+                // Duplicate using the exact destination GUID so repeated clicks NEVER accumulate orphaned schemes
+                await _batchService.ExecuteCommandAsync("powercfg", $"-duplicatescheme {targetGuid} {targetGuid}", cancellationToken: cancellationToken, broadcastOutput: false);
+                res = await _batchService.ExecuteCommandAsync("powercfg", $"/setactive {targetGuid}", cancellationToken: cancellationToken, broadcastOutput: false);
 
                 if (!res.Success && normalizedProfile == "performance")
                 {
-                    await _batchService.ExecuteCommandAsync("powercfg", $"-duplicatescheme {UltimatePerfPlanGuid}", cancellationToken: cancellationToken);
-                    var ultRes = await _batchService.ExecuteCommandAsync("powercfg", $"/setactive {UltimatePerfPlanGuid}", cancellationToken: cancellationToken);
+                    await _batchService.ExecuteCommandAsync("powercfg", $"-duplicatescheme {UltimatePerfPlanGuid} {UltimatePerfPlanGuid}", cancellationToken: cancellationToken, broadcastOutput: false);
+                    var ultRes = await _batchService.ExecuteCommandAsync("powercfg", $"/setactive {UltimatePerfPlanGuid}", cancellationToken: cancellationToken, broadcastOutput: false);
                     if (ultRes.Success)
                     {
                         targetGuid = UltimatePerfPlanGuid;
@@ -315,7 +427,7 @@ namespace Bitshift.Services
 
         public async Task<string> DetectActivePowerProfileAsync(CancellationToken cancellationToken = default)
         {
-            var res = await _batchService.ExecuteCommandAsync("powercfg", "/getactivescheme", cancellationToken: cancellationToken);
+            var res = await _batchService.ExecuteCommandAsync("powercfg", "/getactivescheme", cancellationToken: cancellationToken, broadcastOutput: false);
             if (!res.Success || string.IsNullOrWhiteSpace(res.Output))
             {
                 return "balanced";
@@ -333,7 +445,7 @@ namespace Bitshift.Services
             };
         }
 
-        private static IEnumerable<(string DirectoryPath, Func<FileInfo, bool>? Predicate, bool Recursive)> GetCategoryTargets(
+        private static IEnumerable<(string DirectoryPath, Func<FileInfo, bool>? Predicate, bool Recursive, bool SendToRecycleBin)> GetCategoryTargets(
             string category,
             int unusedDaysThreshold)
         {
@@ -342,53 +454,57 @@ namespace Bitshift.Services
             string programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
             string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             DateTime cutoffUtc = DateTime.UtcNow.AddDays(-unusedDaysThreshold);
+            DateTime logsCutoffUtc = DateTime.UtcNow.AddDays(-7);
 
             return category.ToLowerInvariant() switch
             {
-                "win_cache" => new (string, Func<FileInfo, bool>?, bool)[]
+                "win_cache" => new (string, Func<FileInfo, bool>?, bool, bool)[]
                 {
-                    (Path.Combine(windowsDir, "Prefetch"), null, false),
-                    (Path.Combine(localAppData, "D3DSCache"), null, true),
-                    (Path.Combine(localAppData, "FontCache"), null, true),
+                    (Path.Combine(localAppData, "D3DSCache"), null, true, false),
                     (Path.Combine(localAppData, "Microsoft", "Windows", "Explorer"),
                         f => f.Name.StartsWith("thumbcache_", StringComparison.OrdinalIgnoreCase) ||
                              f.Name.StartsWith("iconcache_", StringComparison.OrdinalIgnoreCase),
+                        false,
                         false)
                 },
-                "temp_files" => new (string, Func<FileInfo, bool>?, bool)[]
+                "temp_files" => new (string, Func<FileInfo, bool>?, bool, bool)[]
                 {
-                    (Path.GetTempPath(), null, true),
-                    (Path.Combine(windowsDir, "Temp"), null, true)
+                    (Path.GetTempPath(), null, true, false),
+                    (Path.Combine(windowsDir, "Temp"), null, true, false)
                 },
-                "update_cache" => new (string, Func<FileInfo, bool>?, bool)[]
+                "update_cache" => new (string, Func<FileInfo, bool>?, bool, bool)[]
                 {
-                    (Path.Combine(windowsDir, "SoftwareDistribution", "Download"), null, true)
+                    (Path.Combine(windowsDir, "SoftwareDistribution", "Download"), null, true, false)
                 },
-                "old_logs" => new (string, Func<FileInfo, bool>?, bool)[]
+                "old_logs" => new (string, Func<FileInfo, bool>?, bool, bool)[]
                 {
-                    (Path.Combine(windowsDir, "Logs"), f => f.Extension.Equals(".log", StringComparison.OrdinalIgnoreCase), true),
-                    (Path.Combine(localAppData, "CrashDumps"), null, true),
-                    (Path.Combine(programData, "Microsoft", "Windows", "WER"), null, true)
+                    (Path.Combine(windowsDir, "Logs"),
+                        f => f.Extension.Equals(".log", StringComparison.OrdinalIgnoreCase) &&
+                             f.LastWriteTimeUtc < logsCutoffUtc,
+                        true,
+                        false),
+                    (Path.Combine(localAppData, "CrashDumps"), null, true, false),
+                    (Path.Combine(programData, "Microsoft", "Windows", "WER"), null, true, false)
                 },
-                "unused_files" => new (string, Func<FileInfo, bool>?, bool)[]
+                // Opt-in category: only targets incomplete/temp download artifacts using local CreationTimeUtc
+                // and sends removed files to the Windows Recycle Bin instead of permanent deletion.
+                "unused_files" => new (string, Func<FileInfo, bool>?, bool, bool)[]
                 {
                     (Path.Combine(userProfile, "Downloads"),
-                        f => SafeUnusedExtensions.Contains(f.Extension) &&
-                             f.LastAccessTimeUtc < cutoffUtc &&
+                        f => SafeDownloadTempExtensions.Contains(f.Extension) &&
+                             f.CreationTimeUtc < cutoffUtc &&
                              f.LastWriteTimeUtc < cutoffUtc,
-                        false),
-                    (Path.Combine(localAppData, "Temp"),
-                        f => f.LastAccessTimeUtc < cutoffUtc && f.LastWriteTimeUtc < cutoffUtc,
+                        false,
                         true)
                 },
-                _ => Array.Empty<(string, Func<FileInfo, bool>?, bool)>()
+                _ => Array.Empty<(string, Func<FileInfo, bool>?, bool, bool)>()
             };
         }
 
         private static long CalculateTargetBytes(string category, int unusedDaysThreshold, CancellationToken ct)
         {
             long total = 0;
-            foreach (var (dirPath, predicate, recursive) in GetCategoryTargets(category, unusedDaysThreshold))
+            foreach (var (dirPath, predicate, recursive, _) in GetCategoryTargets(category, unusedDaysThreshold))
             {
                 if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(dirPath) || !Directory.Exists(dirPath))
                 {
@@ -413,7 +529,7 @@ namespace Bitshift.Services
             long freedBytes = 0;
             int deletedCount = 0;
 
-            foreach (var (dirPath, predicate, recursive) in GetCategoryTargets(category, unusedDaysThreshold))
+            foreach (var (dirPath, predicate, recursive, sendToRecycleBin) in GetCategoryTargets(category, unusedDaysThreshold))
             {
                 if (ct.IsCancellationRequested || string.IsNullOrWhiteSpace(dirPath) || !Directory.Exists(dirPath))
                 {
@@ -428,8 +544,18 @@ namespace Bitshift.Services
                     try
                     {
                         long len = file.Length;
-                        file.IsReadOnly = false;
-                        file.Delete();
+                        if (sendToRecycleBin)
+                        {
+                            // Respect user ReadOnly flags in Downloads and always send to Recycle Bin
+                            if (file.IsReadOnly) continue;
+                            if (!TryMoveToRecycleBin(file.FullName)) continue;
+                        }
+                        else
+                        {
+                            file.IsReadOnly = false;
+                            file.Delete();
+                        }
+
                         freedBytes += len;
                         deletedCount++;
                     }
@@ -439,7 +565,7 @@ namespace Bitshift.Services
                     }
                 }
 
-                if (recursive && predicate == null)
+                if (recursive && predicate == null && !sendToRecycleBin)
                 {
                     TryDeleteEmptySubdirectories(dirPath);
                 }
@@ -450,6 +576,12 @@ namespace Bitshift.Services
 
         private static IEnumerable<FileInfo> EnumerateFilesSafe(string rootDir, bool recursive, CancellationToken ct)
         {
+            string normalizedTempRoot = Path.GetFullPath(Path.GetTempPath())
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string normalizedRoot = Path.GetFullPath(rootDir)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            bool isTempRoot = string.Equals(normalizedRoot, normalizedTempRoot, StringComparison.OrdinalIgnoreCase);
+
             var stack = new Stack<string>();
             stack.Push(rootDir);
 
@@ -477,12 +609,16 @@ namespace Bitshift.Services
 
                 try
                 {
+                    bool atTempRoot = isTempRoot && string.Equals(
+                        Path.GetFullPath(current).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                        normalizedTempRoot,
+                        StringComparison.OrdinalIgnoreCase);
+
                     foreach (var subDir in new DirectoryInfo(current).GetDirectories())
                     {
-                        if ((subDir.Attributes & FileAttributes.ReparsePoint) == 0)
-                        {
-                            stack.Push(subDir.FullName);
-                        }
+                        if ((subDir.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                        if (atTempRoot && ProtectedTempFolderNames.Contains(subDir.Name)) continue;
+                        stack.Push(subDir.FullName);
                     }
                 }
                 catch
@@ -494,10 +630,20 @@ namespace Bitshift.Services
 
         private static void TryDeleteEmptySubdirectories(string rootDir)
         {
+            string normalizedTempRoot = Path.GetFullPath(Path.GetTempPath())
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            bool isTempRoot = string.Equals(
+                Path.GetFullPath(rootDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                normalizedTempRoot,
+                StringComparison.OrdinalIgnoreCase);
+
             try
             {
                 foreach (var sub in Directory.GetDirectories(rootDir))
                 {
+                    string name = Path.GetFileName(sub);
+                    if (isTempRoot && ProtectedTempFolderNames.Contains(name)) continue;
+
                     try
                     {
                         if (!Directory.EnumerateFileSystemEntries(sub).Any())
@@ -517,6 +663,84 @@ namespace Bitshift.Services
             }
         }
 
+        private static bool TryMoveToRecycleBin(string filePath)
+        {
+            var op = new SHFILEOPSTRUCTW
+            {
+                hwnd = IntPtr.Zero,
+                wFunc = FoDelete,
+                pFrom = filePath + "\0\0",
+                fFlags = (ushort)(FofAllowUndo | FofNoConfirmation | FofNoErrorUi | FofSilent)
+            };
+
+            return SHFileOperationW(ref op) == 0 && !op.fAnyOperationsAborted;
+        }
+
+        private static long QueryRecycleBinSizeBytes()
+        {
+            try
+            {
+                var info = new SHQUERYRBINFO { cbSize = (uint)Marshal.SizeOf<SHQUERYRBINFO>() };
+                int hr = SHQueryRecycleBinW(null, ref info);
+                return hr == 0 && info.i64Size > 0 ? info.i64Size : 0L;
+            }
+            catch
+            {
+                return 0L;
+            }
+        }
+
+        private static (long FreedBytes, int DeletedItems) EmptyRecycleBinSafe()
+        {
+            try
+            {
+                var info = new SHQUERYRBINFO { cbSize = (uint)Marshal.SizeOf<SHQUERYRBINFO>() };
+                long sizeBefore = 0;
+                int itemsBefore = 0;
+                if (SHQueryRecycleBinW(null, ref info) == 0)
+                {
+                    sizeBefore = Math.Max(0, info.i64Size);
+                    itemsBefore = (int)Math.Clamp(info.i64NumItems, 0, int.MaxValue);
+                }
+
+                if (itemsBefore == 0 && sizeBefore == 0)
+                {
+                    return (0, 0);
+                }
+
+                int hr = SHEmptyRecycleBinW(IntPtr.Zero, null, SherbNoConfirmation | SherbNoProgressUi | SherbNoSound);
+                return hr == 0 ? (sizeBefore, itemsBefore) : (0, 0);
+            }
+            catch
+            {
+                return (0, 0);
+            }
+        }
+
+        private static bool IsWindowsServiceRunning(string serviceName)
+        {
+            try
+            {
+                using var searcher = new ManagementObjectSearcher(
+                    $"SELECT State FROM Win32_Service WHERE Name = '{serviceName}'");
+                using ManagementObjectCollection results = searcher.Get();
+                foreach (ManagementBaseObject obj in results)
+                {
+                    using (obj)
+                    {
+                        string? state = obj["State"]?.ToString();
+                        return string.Equals(state, "Running", StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore WMI failure and avoid forcibly restarting unknown service states
+            }
+
+            return false;
+        }
+
         private static double BytesToMb(long bytes)
         {
             return Math.Round(bytes / 1024.0 / 1024.0, 1);
@@ -525,28 +749,44 @@ namespace Bitshift.Services
         private static bool TryPurgeSystemMemoryCache()
         {
             bool standbyPurged = false;
+            bool profilePrivEnabled = TrySetPrivilege("SeProfileSingleProcessPrivilege", enable: true);
+            bool quotaPrivEnabled = TrySetPrivilege("SeIncreaseQuotaPrivilege", enable: true);
 
-            if (TryEnablePrivilege("SeProfileSingleProcessPrivilege"))
+            try
             {
-                int flushModified = MemoryFlushModifiedList;
-                _ = NtSetSystemInformation(SystemMemoryListInformation, ref flushModified, sizeof(int));
-
-                int purgeStandby = MemoryPurgeStandbyList;
-                if (NtSetSystemInformation(SystemMemoryListInformation, ref purgeStandby, sizeof(int)) == 0)
+                if (profilePrivEnabled)
                 {
-                    standbyPurged = true;
+                    int flushModified = MemoryFlushModifiedList;
+                    _ = NtSetSystemInformation(SystemMemoryListInformation, ref flushModified, sizeof(int));
+
+                    int purgeStandby = MemoryPurgeStandbyList;
+                    if (NtSetSystemInformation(SystemMemoryListInformation, ref purgeStandby, sizeof(int)) == 0)
+                    {
+                        standbyPurged = true;
+                    }
+
+                    int purgeLow = MemoryPurgeLowPriorityStandbyList;
+                    if (NtSetSystemInformation(SystemMemoryListInformation, ref purgeLow, sizeof(int)) == 0)
+                    {
+                        standbyPurged = true;
+                    }
                 }
 
-                int purgeLow = MemoryPurgeLowPriorityStandbyList;
-                if (NtSetSystemInformation(SystemMemoryListInformation, ref purgeLow, sizeof(int)) == 0)
+                if (quotaPrivEnabled)
                 {
-                    standbyPurged = true;
+                    _ = SetSystemFileCacheSize(new IntPtr(-1), new IntPtr(-1), 0);
                 }
             }
-
-            if (TryEnablePrivilege("SeIncreaseQuotaPrivilege"))
+            finally
             {
-                _ = SetSystemFileCacheSize(new IntPtr(-1), new IntPtr(-1), 0);
+                if (profilePrivEnabled)
+                {
+                    TrySetPrivilege("SeProfileSingleProcessPrivilege", enable: false);
+                }
+                if (quotaPrivEnabled)
+                {
+                    TrySetPrivilege("SeIncreaseQuotaPrivilege", enable: false);
+                }
             }
 
             return standbyPurged;
@@ -555,11 +795,38 @@ namespace Bitshift.Services
         private static int TrimAccessibleProcessWorkingSets()
         {
             int trimmed = 0;
+            uint foregroundPid = 0;
+            try
+            {
+                IntPtr fgHwnd = GetForegroundWindow();
+                if (fgHwnd != IntPtr.Zero)
+                {
+                    _ = GetWindowThreadProcessId(fgHwnd, out foregroundPid);
+                }
+            }
+            catch
+            {
+                // Ignore if no desktop foreground window
+            }
+
+            int currentPid = Environment.ProcessId;
+
             foreach (Process proc in Process.GetProcesses())
             {
+                IntPtr hProc = IntPtr.Zero;
                 try
                 {
-                    if (EmptyWorkingSet(proc.Handle) != 0)
+                    int pid = proc.Id;
+                    if (pid <= 4) continue;
+                    if (foregroundPid != 0 && pid == (int)foregroundPid && pid != currentPid) continue;
+                    if (ExcludedTrimProcessNames.Contains(proc.ProcessName)) continue;
+
+                    // Request ONLY minimum rights required by EmptyWorkingSet (never PROCESS_ALL_ACCESS)
+                    // so kernel anti-cheats never observe invasive VM_WRITE / CREATE_THREAD handle probes.
+                    hProc = OpenProcess(ProcessSetQuota | ProcessQueryLimitedInformation, false, pid);
+                    if (hProc == IntPtr.Zero) continue;
+
+                    if (EmptyWorkingSet(hProc) != 0)
                     {
                         trimmed++;
                     }
@@ -570,6 +837,10 @@ namespace Bitshift.Services
                 }
                 finally
                 {
+                    if (hProc != IntPtr.Zero)
+                    {
+                        CloseHandle(hProc);
+                    }
                     proc.Dispose();
                 }
             }
@@ -577,7 +848,7 @@ namespace Bitshift.Services
             return trimmed;
         }
 
-        private static bool TryEnablePrivilege(string privilegeName)
+        private static bool TrySetPrivilege(string privilegeName, bool enable)
         {
             IntPtr tokenHandle = IntPtr.Zero;
             try
@@ -597,7 +868,7 @@ namespace Bitshift.Services
                 {
                     PrivilegeCount = 1,
                     Luid = luid,
-                    Attributes = SePrivilegeEnabled
+                    Attributes = enable ? SePrivilegeEnabled : SePrivilegeDisabled
                 };
 
                 if (!AdjustTokenPrivileges(tokenHandle, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero))
@@ -619,6 +890,7 @@ namespace Bitshift.Services
                 }
             }
         }
+
         private static ulong ReadAvailablePhysicalBytes()
         {
             var status = new WmiTelemetryService.MEMORYSTATUSEX

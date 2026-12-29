@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -21,10 +22,12 @@ namespace Bitshift
     {
         private const string SingleInstanceMutexName = "Local\\Bitshift.SingleInstance.Mutex";
         private const string ShowWindowEventName = "Local\\Bitshift.ShowWindow.Event";
+        internal const string RelaunchArg = "--relaunch";
 
         private Mutex? _singleInstanceMutex;
         private EventWaitHandle? _showWindowEvent;
         private RegisteredWaitHandle? _showWindowWaitHandle;
+        private bool _ownsSingleInstanceMutex;
 
         public new static App Current => (App)Application.Current;
         public IServiceProvider Services { get; }
@@ -49,6 +52,7 @@ namespace Bitshift
             services.AddSingleton<IDialogService, WpfDialogService>();
             services.AddSingleton<IFileSaveService, WpfFileSaveService>();
             services.AddSingleton<IFeedbackCoordinator, FeedbackCoordinator>();
+            services.AddSingleton<ISystemOperationCoordinator, SystemOperationCoordinator>();
 
 #if DEBUG
             if (ResolveUseMockServices())
@@ -113,48 +117,151 @@ namespace Bitshift
         }
 #endif
 
-        protected override void OnStartup(StartupEventArgs e)
+        /// <summary>
+        /// Releases the single-instance mutex BEFORE launching an elevated instance via UAC so the
+        /// newly spawned elevated process never collides with this dying instance.
+        /// If UAC is cancelled or fails, re-acquires the single-instance mutex cleanly.
+        /// </summary>
+        public bool TryRelaunchAsAdministrator(ILauncher launcher)
         {
-            base.OnStartup(e);
+            ReleaseSingleInstanceHandles();
 
-            _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool createdNew);
-            if (!createdNew)
+            try
             {
-                try
+                if (launcher.RelaunchAsAdministrator(RelaunchArg))
                 {
-                    using var existingEvent = EventWaitHandle.OpenExisting(ShowWindowEventName);
-                    existingEvent.Set();
+                    Shutdown(0);
+                    return true;
                 }
-                catch
+            }
+            catch
+            {
+                TryAcquireSingleInstance(isRelaunch: false);
+                throw;
+            }
+
+            TryAcquireSingleInstance(isRelaunch: false);
+            return false;
+        }
+
+        private bool TryAcquireSingleInstance(bool isRelaunch)
+        {
+            try
+            {
+                _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool createdNew);
+                _ownsSingleInstanceMutex = createdNew;
+
+                if (!createdNew)
                 {
-                    // Existing instance may still be initializing or shutting down
+                    if (isRelaunch)
+                    {
+                        try
+                        {
+                            _ownsSingleInstanceMutex = _singleInstanceMutex.WaitOne(TimeSpan.FromSeconds(5));
+                        }
+                        catch (AbandonedMutexException)
+                        {
+                            _ownsSingleInstanceMutex = true;
+                        }
+                    }
+
+                    if (!_ownsSingleInstanceMutex)
+                    {
+                        SignalExistingInstance();
+                        _singleInstanceMutex.Dispose();
+                        _singleInstanceMutex = null;
+                        return false;
+                    }
+                }
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // An elevated Administrator instance already owns the mutex in this session.
+                SignalExistingInstance();
+                return false;
+            }
+
+            try
+            {
+                _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
+                _showWindowWaitHandle = ThreadPool.RegisterWaitForSingleObject(
+                    _showWindowEvent,
+                    static (state, _) =>
+                    {
+                        if (state is App app)
+                        {
+                            app.Dispatcher.BeginInvoke(() =>
+                            {
+                                if (app.MainWindow is MainWindow mw)
+                                {
+                                    mw.RestoreFromTray();
+                                }
+                            });
+                        }
+                    },
+                    this,
+                    Timeout.Infinite,
+                    executeOnlyOnce: false);
+            }
+            catch
+            {
+                // Non-fatal: app can still run even if the cross-process wake event cannot be opened
+            }
+
+            return true;
+        }
+
+        private static void SignalExistingInstance()
+        {
+            try
+            {
+                using var existingEvent = EventWaitHandle.OpenExisting(ShowWindowEventName);
+                existingEvent.Set();
+            }
+            catch
+            {
+                // Existing instance may be elevated (different DACL) or shutting down
+            }
+        }
+
+        private void ReleaseSingleInstanceHandles()
+        {
+            _showWindowWaitHandle?.Unregister(null);
+            _showWindowWaitHandle = null;
+
+            _showWindowEvent?.Dispose();
+            _showWindowEvent = null;
+
+            if (_singleInstanceMutex != null)
+            {
+                if (_ownsSingleInstanceMutex)
+                {
+                    try
+                    {
+                        _singleInstanceMutex.ReleaseMutex();
+                    }
+                    catch
+                    {
+                        // Ignore if mutex was not owned by releasing thread
+                    }
+                    _ownsSingleInstanceMutex = false;
                 }
 
                 _singleInstanceMutex.Dispose();
                 _singleInstanceMutex = null;
+            }
+        }
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+
+            bool isRelaunch = e.Args.Any(arg => string.Equals(arg, RelaunchArg, StringComparison.OrdinalIgnoreCase));
+            if (!TryAcquireSingleInstance(isRelaunch))
+            {
                 Shutdown(0);
                 return;
             }
-
-            _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
-            _showWindowWaitHandle = ThreadPool.RegisterWaitForSingleObject(
-                _showWindowEvent,
-                static (state, _) =>
-                {
-                    if (state is App app)
-                    {
-                        app.Dispatcher.BeginInvoke(() =>
-                        {
-                            if (app.MainWindow is MainWindow mw)
-                            {
-                                mw.RestoreFromTray();
-                            }
-                        });
-                    }
-                },
-                this,
-                Timeout.Infinite,
-                executeOnlyOnce: false);
 
             try
             {
@@ -190,6 +297,15 @@ namespace Bitshift
                     MessageBoxImage.Error);
                 Shutdown(1);
             }
+        }
+
+        protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+        {
+            if (Services.GetService<ISystemOperationCoordinator>()?.IsBusy == true)
+            {
+                e.Cancel = true;
+            }
+            base.OnSessionEnding(e);
         }
 
         private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -266,24 +382,7 @@ namespace Bitshift
 
         protected override void OnExit(ExitEventArgs e)
         {
-            _showWindowWaitHandle?.Unregister(null);
-            _showWindowWaitHandle = null;
-            _showWindowEvent?.Dispose();
-            _showWindowEvent = null;
-
-            if (_singleInstanceMutex != null)
-            {
-                try
-                {
-                    _singleInstanceMutex.ReleaseMutex();
-                }
-                catch
-                {
-                    // Ignore if mutex was not owned by exiting thread
-                }
-                _singleInstanceMutex.Dispose();
-                _singleInstanceMutex = null;
-            }
+            ReleaseSingleInstanceHandles();
 
             Services.GetService<ITrayIconService>()?.Dispose();
             if (Services is IDisposable disposableServices)

@@ -46,6 +46,11 @@ namespace Bitshift.Services.Localization
             target["valActiveWithSpecFormat"] = new() { ["pt"] = "Ativo ({0})", ["en"] = "Active ({0})" };
             target["valInactiveWithSpecFormat"] = new() { ["pt"] = "Inativo ({0})", ["en"] = "Inactive ({0})" };
             target["specPhysicalDiskFormat"] = new() { ["pt"] = "Disco Físico #{0}", ["en"] = "Physical #{0}" };
+            target["specLogicalDiskFormat"] = new() { ["pt"] = "Disco ({0})", ["en"] = "Disk ({0})" };
+            target["lblTpm"] = new() { ["pt"] = "TPM 2.0", ["en"] = "TPM 2.0" };
+            target["lblHags"] = new() { ["pt"] = "Agendamento de GPU (HAGS)", ["en"] = "HAGS (GPU Scheduling)" };
+            target["lblVirtualization"] = new() { ["pt"] = "Virtualização", ["en"] = "Virtualization" };
+            target["lblUefiSecureBoot"] = new() { ["pt"] = "Boot Seguro UEFI", ["en"] = "UEFI Secure Boot" };
         }
     }
 }

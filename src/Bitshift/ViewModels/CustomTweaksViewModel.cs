@@ -14,10 +14,14 @@ namespace Bitshift.ViewModels
 {
     public partial class CustomTweaksViewModel : ObservableObject, IDisposable
     {
+        private const string RestorePointTweakId = "sys_restore_point";
+
         private readonly ITweakService _tweakService;
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService _localizationService;
         private readonly IDialogService _dialogService;
+        private readonly ILauncher _launcher;
+        private readonly ISystemOperationCoordinator _operationCoordinator;
         private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private CancellationTokenSource? _executionCts;
         private bool _disposed;
@@ -30,11 +34,15 @@ namespace Bitshift.ViewModels
         private string activeCategory = "all";
 
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsNotExecuting))]
         [NotifyCanExecuteChangedFor(nameof(ApplySelectedCommand))]
+        [NotifyCanExecuteChangedFor(nameof(SelectAllCommand))]
         [NotifyCanExecuteChangedFor(nameof(ClearAllCommand))]
         [NotifyCanExecuteChangedFor(nameof(UndoAllCommand))]
         [NotifyCanExecuteChangedFor(nameof(CancelExecutionCommand))]
         private bool isExecuting;
+
+        public bool IsNotExecuting => !IsExecuting;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ApplySelectedCommand))]
@@ -78,12 +86,16 @@ namespace Bitshift.ViewModels
             IBatchExecutionService batchService,
             ILocalizationService localizationService,
             IDialogService dialogService,
+            ILauncher launcher,
+            ISystemOperationCoordinator operationCoordinator,
             IFeedbackCoordinator? feedbackCoordinator = null)
         {
             _tweakService = tweakService;
             _batchService = batchService;
             _localizationService = localizationService;
             _dialogService = dialogService;
+            _launcher = launcher;
+            _operationCoordinator = operationCoordinator;
             _feedbackCoordinator = feedbackCoordinator;
 
             _batchService.OutputReceived += OnBatchOutputReceived;
@@ -121,12 +133,15 @@ namespace Bitshift.ViewModels
 
         private void OnBatchOutputReceived(string line)
         {
-            if (_disposed) return;
-            Application.Current?.Dispatcher.BeginInvoke(() =>
+            if (_disposed || !IsExecuting) return;
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.HasShutdownStarted) return;
+
+            _ = dispatcher.BeginInvoke(() =>
             {
                 if (_disposed) return;
                 ConsoleLogs.Insert(0, ConsoleLogEntry.FromRawLine(line));
-                if (ConsoleLogs.Count > 100)
+                if (ConsoleLogs.Count > 150)
                 {
                     ConsoleLogs.RemoveAt(ConsoleLogs.Count - 1);
                 }
@@ -200,7 +215,9 @@ namespace Bitshift.ViewModels
             UpdateSelectedCount();
         }
 
-        [RelayCommand]
+        private bool CanSelectAll() => !IsExecuting;
+
+        [RelayCommand(CanExecute = nameof(CanSelectAll))]
         private void SelectAll()
         {
             foreach (var tweak in FilteredTweaks)
@@ -262,13 +279,58 @@ namespace Bitshift.ViewModels
             _executionCts?.Cancel();
         }
 
+        private bool EnsureAdministratorOrPromptRelaunch()
+        {
+            if (_batchService.IsAdministrator())
+            {
+                return true;
+            }
+
+            bool wantsElevate = _dialogService.Confirm(
+                _localizationService.Get("uacPromptElevateTitle"),
+                _localizationService.Get("uacPromptElevateTweaksMsg"),
+                DialogMessageType.Warning);
+
+            if (!wantsElevate)
+            {
+                return false;
+            }
+
+            try
+            {
+                bool launched = Application.Current is App app
+                    ? app.TryRelaunchAsAdministrator(_launcher)
+                    : _launcher.RelaunchAsAdministrator();
+
+                if (!launched)
+                {
+                    _dialogService.Show(
+                        _localizationService.Get("uacDialogTitle"),
+                        _localizationService.Get("uacDeniedOrCancelled"),
+                        DialogMessageType.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                _dialogService.Show(_localizationService.Get("uacDialogTitle"), ex.Message, DialogMessageType.Error);
+            }
+
+            return false;
+        }
+
         [RelayCommand(CanExecute = nameof(CanApplySelected))]
         private async Task ApplySelectedAsync()
         {
-            var selected = _allTweaks.Where(t => t.IsSelected).ToList();
+            var selected = _allTweaks
+                .Where(t => t.IsSelected)
+                .OrderByDescending(t => string.Equals(t.Id, RestorePointTweakId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
             if (selected.Count == 0 || IsExecuting) return;
 
-            bool hasRestorePoint = selected.Any(t => string.Equals(t.Id, "restore_point", StringComparison.OrdinalIgnoreCase));
+            if (!EnsureAdministratorOrPromptRelaunch()) return;
+
+            bool hasRestorePoint = selected.Any(t => string.Equals(t.Id, RestorePointTweakId, StringComparison.OrdinalIgnoreCase));
             string confirmMsg = hasRestorePoint
                 ? _localizationService.Format("confirmApplyMsgFormat", selected.Count)
                 : _localizationService.Format("confirmApplyNoRestoreMsgFormat", selected.Count);
@@ -278,6 +340,13 @@ namespace Bitshift.ViewModels
                     confirmMsg,
                     hasRestorePoint ? DialogMessageType.Question : DialogMessageType.Warning))
             {
+                return;
+            }
+
+            using IDisposable? operationLease = await _operationCoordinator.TryAcquireAsync("SystemTweaks");
+            if (operationLease == null)
+            {
+                _dialogService.Show("BitShift", _localizationService.Get("operationBusyMsg"), DialogMessageType.Warning);
                 return;
             }
 
@@ -291,11 +360,23 @@ namespace Bitshift.ViewModels
             try
             {
                 ExecutionStatus = _localizationService.Get("execStarting");
-                foreach (var tweak in selected)
+                for (int i = 0; i < selected.Count; i++)
                 {
+                    TweakItem tweak = selected[i];
                     token.ThrowIfCancellationRequested();
+
                     ExecutionStatus = _localizationService.Format("execItemFormat", tweak.LocalizedName);
-                    var result = await _tweakService.ExecuteTweakAsync(tweak.Id, token);
+                    tweak.IsExecuting = true;
+                    ScriptExecutionResult result;
+                    try
+                    {
+                        result = await _tweakService.ExecuteTweakAsync(tweak.Id, token);
+                    }
+                    finally
+                    {
+                        tweak.IsExecuting = false;
+                    }
+
                     tweak.IsApplied = result.Success;
                     if (!result.Success)
                     {
@@ -303,13 +384,26 @@ namespace Bitshift.ViewModels
                         ExecutionStatus = string.IsNullOrWhiteSpace(result.Error)
                             ? _localizationService.Format("execItemFailedFormat", tweak.LocalizedName)
                             : _localizationService.Format("execItemFailedWithErrorFormat", tweak.LocalizedName, result.Error);
+
+                        // If System Restore Point creation failed and more tweaks follow, ask before proceeding unprotected
+                        if (string.Equals(tweak.Id, RestorePointTweakId, StringComparison.OrdinalIgnoreCase) &&
+                            i < selected.Count - 1)
+                        {
+                            bool continueWithoutRp = _dialogService.Confirm(
+                                _localizationService.Get("restorePointFailedContinueTitle"),
+                                _localizationService.Get("restorePointFailedContinueMsg"),
+                                DialogMessageType.Warning);
+                            if (!continueWithoutRp)
+                            {
+                                break;
+                            }
+                        }
                     }
                 }
 
-                if (!hadFailures)
-                {
-                    ExecutionStatus = _localizationService.Get("execAllSuccess");
-                }
+                ExecutionStatus = hadFailures
+                    ? _localizationService.Get("execCompletedWithFailures")
+                    : _localizationService.Get("execAllSuccess");
 
                 if (selected.Any(t => t.IsApplied))
                 {
@@ -318,28 +412,37 @@ namespace Bitshift.ViewModels
             }
             catch (OperationCanceledException)
             {
+                hadFailures = true;
                 ExecutionStatus = _localizationService.Get("batchCancelledErr");
             }
             catch (Exception ex)
             {
+                hadFailures = true;
                 ExecutionStatus = _localizationService.Format("execErrorFormat", ex.Message);
             }
             finally
             {
+                foreach (var tweak in selected)
+                {
+                    tweak.IsExecuting = false;
+                }
                 IsExecuting = false;
             }
 
-            try
+            if (!hadFailures)
             {
-                await Task.Delay(3000, token);
-                if (!_disposed && !IsExecuting)
+                try
                 {
-                    ExecutionStatus = _localizationService.Get("statusReady");
+                    await Task.Delay(3000, token);
+                    if (!_disposed && !IsExecuting)
+                    {
+                        ExecutionStatus = _localizationService.Get("statusReady");
+                    }
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                // Ignore delay cancellation on dispose or new run
+                catch (OperationCanceledException)
+                {
+                    // Ignore delay cancellation on dispose or new run
+                }
             }
         }
 
@@ -350,11 +453,20 @@ namespace Bitshift.ViewModels
         {
             if (IsExecuting) return;
 
+            if (!EnsureAdministratorOrPromptRelaunch()) return;
+
             if (!_dialogService.Confirm(
                     _localizationService.Get("undoTitle"),
                     _localizationService.Get("undoConfirmMsg"),
                     DialogMessageType.Warning))
             {
+                return;
+            }
+
+            using IDisposable? operationLease = await _operationCoordinator.TryAcquireAsync("UndoAll");
+            if (operationLease == null)
+            {
+                _dialogService.Show("BitShift", _localizationService.Get("operationBusyMsg"), DialogMessageType.Warning);
                 return;
             }
 
