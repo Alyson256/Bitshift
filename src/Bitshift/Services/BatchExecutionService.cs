@@ -85,7 +85,6 @@ namespace Bitshift.Services
                 return new ScriptExecutionResult(false, -2, string.Empty, securityErr);
             }
 
-            string scriptDir = Path.GetDirectoryName(scriptPath) ?? scriptsDir;
             string safeArgs = string.IsNullOrWhiteSpace(arguments) ? string.Empty : $" {arguments.Trim()}";
             string args = $"/c \"\"{scriptPath}\"{safeArgs}\"";
 
@@ -93,7 +92,14 @@ namespace Bitshift.Services
                 _localizationService?.Format("batchRunningScriptFormat", scriptRelativeName, arguments ?? string.Empty)
                 ?? $">> Running: {scriptRelativeName} {arguments ?? ""}");
 
-            return await RunProcessInternalAsync("cmd.exe", args, scriptDir, cancellationToken, runAsAdmin: false, broadcastOutput: true);
+            // Use System32 as WorkingDirectory so cmd.exe never resolves system commands from the user-writable Scripts folder
+            return await RunProcessInternalAsync(
+                ResolveSystemBinary("cmd.exe"),
+                args,
+                Environment.SystemDirectory,
+                cancellationToken,
+                runAsAdmin: false,
+                broadcastOutput: true);
         }
 
         public async Task<ScriptExecutionResult> ExecuteCommandAsync(
@@ -111,9 +117,9 @@ namespace Bitshift.Services
             }
 
             return await RunProcessInternalAsync(
-                command,
+                ResolveSystemBinary(command),
                 arguments ?? string.Empty,
-                AppContext.BaseDirectory,
+                Environment.SystemDirectory,
                 cancellationToken,
                 runAsAdmin,
                 broadcastOutput);
@@ -133,12 +139,39 @@ namespace Bitshift.Services
             string encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(powerShellScript));
             string args = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {encodedScript}";
             return await RunProcessInternalAsync(
-                "powershell.exe",
+                ResolveSystemBinary("powershell.exe"),
                 args,
-                AppContext.BaseDirectory,
+                Environment.SystemDirectory,
                 cancellationToken,
                 runAsAdmin,
                 broadcastOutput);
+        }
+
+        /// <summary>
+        /// Resolves well-known Windows system binaries to absolute System32 paths so CreateProcess
+        /// never searches the portable app folder (e.g. Downloads) before C:\Windows\System32 (CWE-426/427).
+        /// </summary>
+        internal static string ResolveSystemBinary(string command)
+        {
+            if (string.IsNullOrWhiteSpace(command)) return command;
+
+            string trimmed = command.Trim();
+            if (Path.IsPathRooted(trimmed)) return trimmed;
+
+            string sysDir = Environment.SystemDirectory;
+            return trimmed.ToLowerInvariant() switch
+            {
+                "cmd" or "cmd.exe" => Path.Combine(sysDir, "cmd.exe"),
+                "net" or "net.exe" => Path.Combine(sysDir, "net.exe"),
+                "powercfg" or "powercfg.exe" => Path.Combine(sysDir, "powercfg.exe"),
+                "powershell" or "powershell.exe" => Path.Combine(sysDir, "WindowsPowerShell", "v1.0", "powershell.exe"),
+                "reg" or "reg.exe" => Path.Combine(sysDir, "reg.exe"),
+                "sc" or "sc.exe" => Path.Combine(sysDir, "sc.exe"),
+                "ipconfig" or "ipconfig.exe" => Path.Combine(sysDir, "ipconfig.exe"),
+                "netsh" or "netsh.exe" => Path.Combine(sysDir, "netsh.exe"),
+                "fltmc" or "fltmc.exe" => Path.Combine(sysDir, "fltmc.exe"),
+                _ => trimmed
+            };
         }
 
         private async Task<ScriptExecutionResult> RunProcessInternalAsync(
@@ -182,6 +215,13 @@ namespace Bitshift.Services
                 startInfo.EnvironmentVariables["AUTO_CONFIRM"] = "1";
                 startInfo.EnvironmentVariables["NON_INTERACTIVE"] = "1";
                 startInfo.EnvironmentVariables["CI"] = "1";
+
+                // Prepend trusted Windows system directories to PATH so batch scripts resolve native tools from System32 first
+                string sysDir = Environment.SystemDirectory;
+                string psDir = Path.Combine(sysDir, "WindowsPowerShell", "v1.0");
+                string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                string existingPath = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+                startInfo.EnvironmentVariables["PATH"] = $"{sysDir};{psDir};{winDir};{existingPath}";
             }
 
             Process? activeProcess = null;

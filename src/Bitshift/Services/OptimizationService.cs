@@ -540,6 +540,7 @@ namespace Bitshift.Services
                 {
                     if (ct.IsCancellationRequested) break;
                     if (predicate != null && !predicate(file)) continue;
+                    if ((file.Attributes & FileAttributes.ReparsePoint) != 0) continue;
 
                     try
                     {
@@ -576,6 +577,12 @@ namespace Bitshift.Services
 
         private static IEnumerable<FileInfo> EnumerateFilesSafe(string rootDir, bool recursive, CancellationToken ct)
         {
+            // Block NTFS Junction / Symlink (ReparsePoint) on the target root or any ancestor (CWE-59)
+            if (UserStorageSecurity.IsPathOrAncestorReparsePoint(rootDir))
+            {
+                yield break;
+            }
+
             string normalizedTempRoot = Path.GetFullPath(Path.GetTempPath())
                 .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             string normalizedRoot = Path.GetFullPath(rootDir)
@@ -590,6 +597,8 @@ namespace Bitshift.Services
                 if (ct.IsCancellationRequested) yield break;
                 string current = stack.Pop();
 
+                if (UserStorageSecurity.IsReparsePoint(current)) continue;
+
                 FileInfo[] files;
                 try
                 {
@@ -602,6 +611,7 @@ namespace Bitshift.Services
 
                 foreach (var file in files)
                 {
+                    if ((file.Attributes & FileAttributes.ReparsePoint) != 0) continue;
                     yield return file;
                 }
 
@@ -630,6 +640,8 @@ namespace Bitshift.Services
 
         private static void TryDeleteEmptySubdirectories(string rootDir)
         {
+            if (UserStorageSecurity.IsPathOrAncestorReparsePoint(rootDir)) return;
+
             string normalizedTempRoot = Path.GetFullPath(Path.GetTempPath())
                 .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             bool isTempRoot = string.Equals(
@@ -643,6 +655,7 @@ namespace Bitshift.Services
                 {
                     string name = Path.GetFileName(sub);
                     if (isTempRoot && ProtectedTempFolderNames.Contains(name)) continue;
+                    if (UserStorageSecurity.IsReparsePoint(sub)) continue;
 
                     try
                     {

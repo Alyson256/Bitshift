@@ -72,7 +72,7 @@ namespace Bitshift.Services
             var settings = new AppSettings();
             try
             {
-                if (File.Exists(_settingsPath))
+                if (File.Exists(_settingsPath) && !UserStorageSecurity.IsPathOrAncestorReparsePoint(_settingsPath))
                 {
                     string json = File.ReadAllText(_settingsPath);
                     var loaded = JsonSerializer.Deserialize<AppSettings>(json);
@@ -98,22 +98,33 @@ namespace Bitshift.Services
 
         private void SaveToDiskLocked()
         {
+            string? tempPath = null;
             try
             {
                 string? dir = Path.GetDirectoryName(_settingsPath);
-                if (!string.IsNullOrEmpty(dir))
+                if (string.IsNullOrEmpty(dir) || !UserStorageSecurity.EnsurePrivateUserDirectory(dir))
                 {
-                    Directory.CreateDirectory(dir);
+                    return;
+                }
+
+                if (File.Exists(_settingsPath) && UserStorageSecurity.IsReparsePoint(_settingsPath))
+                {
+                    return;
                 }
 
                 string json = JsonSerializer.Serialize(Current, _jsonOptions);
-                string tempPath = $"{_settingsPath}.{Guid.NewGuid():N}.tmp";
+                tempPath = $"{_settingsPath}.{Guid.NewGuid():N}.tmp";
                 File.WriteAllText(tempPath, json);
                 File.Move(tempPath, _settingsPath, overwrite: true);
+                tempPath = null;
             }
             catch
             {
                 // Keep app running even if disk write fails due to permissions
+                if (!string.IsNullOrEmpty(tempPath))
+                {
+                    try { File.Delete(tempPath); } catch { }
+                }
             }
 
             SaveFeedbackStateToRegistry(Current);

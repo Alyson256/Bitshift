@@ -363,14 +363,24 @@ namespace Bitshift
                 string logDir = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "Bitshift");
-                Directory.CreateDirectory(logDir);
+                if (!UserStorageSecurity.EnsurePrivateUserDirectory(logDir)) return;
+
                 string logPath = Path.Combine(logDir, "crash.log");
+                if (File.Exists(logPath) && UserStorageSecurity.IsReparsePoint(logPath)) return;
+
+                // Cap crash log size to 256 KB to prevent unbounded disk usage or stale history retention
+                if (File.Exists(logPath) && new FileInfo(logPath).Length > 256 * 1024)
+                {
+                    File.WriteAllText(logPath, string.Empty);
+                }
+
+                string sanitizedDetails = UserStorageSecurity.RedactSensitiveUserPaths(ex.ToString());
                 string entry = string.Format(
                     CultureInfo.InvariantCulture,
                     "[{0:yyyy-MM-dd HH:mm:ss}] [{1}] {2}\n\n",
                     DateTime.Now,
                     source,
-                    ex);
+                    sanitizedDetails);
                 File.AppendAllText(logPath, entry);
                 Debug.WriteLine(entry);
             }

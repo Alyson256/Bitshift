@@ -87,7 +87,7 @@ namespace Bitshift.Services
             ["09_startup_cleanup.bat"] = "9e721c5bc85459888e2fc1029671437f0b17cc955498e70d981e0dba7d2305b2",
             ["10_undo_all.bat"] = "b1388981acd1049b684a9fde6d759071579feb2e9f407181a3112ed819963378",
             ["11_remove_bloatware.bat"] = "e7ab56ae4762dca3508836fe34e6a527e4ced86a8b3e4c6f589650859b53bc24",
-            ["12_system_cleanup.bat"] = "845104722d2556774416fa074ef28189814b66c704bdeb5e4863d9f1eaea892e",
+            ["12_system_cleanup.bat"] = "9d6700246f88de2744dad3fec94292bd2f454b54fea7215c6913718f08d5a57d",
             ["13_win11_debloat.bat"] = "2865fd1e55a4e1a7ff22cd8621b48e8ea0bead10613d9deea8cb00b6b7721f19",
             ["14_repair_sfc.bat"] = "4d91416b1b5e4c73d08ff55f6ae4d8b1e381a7f1d5dd11702e5f4e1c0ac3d28b",
             ["15_repair_dism.bat"] = "61369ece4f4ce0a962c36cd15f172bbc66b3acaa93d87ccd000040f3deecabfc",

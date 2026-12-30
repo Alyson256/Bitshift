@@ -208,6 +208,7 @@ namespace Bitshift.ViewModels
                 _localizationService.Get("exportDialogTitle"));
 
             if (string.IsNullOrWhiteSpace(path)) return;
+            if (File.Exists(path) && Services.UserStorageSecurity.IsReparsePoint(path)) return;
 
             try
             {
