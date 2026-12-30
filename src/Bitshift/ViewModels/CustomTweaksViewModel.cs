@@ -9,10 +9,11 @@ using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Models;
 using Bitshift.Services.Abstractions;
+using Bitshift.ViewModels.Shared;
 
 namespace Bitshift.ViewModels
 {
-    public partial class CustomTweaksViewModel : ObservableObject, IDisposable
+    public sealed partial class CustomTweaksViewModel : ObservableObject, IDisposable
     {
         private const string RestorePointTweakId = "sys_restore_point";
 
@@ -20,7 +21,7 @@ namespace Bitshift.ViewModels
         private readonly IBatchExecutionService _batchService;
         private readonly ILocalizationService _localizationService;
         private readonly IDialogService _dialogService;
-        private readonly ILauncher _launcher;
+        private readonly ElevationPrompter _elevationPrompter;
         private readonly ISystemOperationCoordinator _operationCoordinator;
         private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private CancellationTokenSource? _executionCts;
@@ -94,7 +95,7 @@ namespace Bitshift.ViewModels
             _batchService = batchService;
             _localizationService = localizationService;
             _dialogService = dialogService;
-            _launcher = launcher;
+            _elevationPrompter = new ElevationPrompter(batchService, launcher, dialogService, localizationService);
             _operationCoordinator = operationCoordinator;
             _feedbackCoordinator = feedbackCoordinator;
 
@@ -281,41 +282,7 @@ namespace Bitshift.ViewModels
 
         private bool EnsureAdministratorOrPromptRelaunch()
         {
-            if (_batchService.IsAdministrator())
-            {
-                return true;
-            }
-
-            bool wantsElevate = _dialogService.Confirm(
-                _localizationService.Get("uacPromptElevateTitle"),
-                _localizationService.Get("uacPromptElevateTweaksMsg"),
-                DialogMessageType.Warning);
-
-            if (!wantsElevate)
-            {
-                return false;
-            }
-
-            try
-            {
-                bool launched = Application.Current is App app
-                    ? app.TryRelaunchAsAdministrator(_launcher)
-                    : _launcher.RelaunchAsAdministrator();
-
-                if (!launched)
-                {
-                    _dialogService.Show(
-                        _localizationService.Get("uacDialogTitle"),
-                        _localizationService.Get("uacDeniedOrCancelled"),
-                        DialogMessageType.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                _dialogService.Show(_localizationService.Get("uacDialogTitle"), ex.Message, DialogMessageType.Error);
-            }
-
-            return false;
+            return _elevationPrompter.EnsureAdministratorOrPrompt("uacPromptElevateTweaksMsg");
         }
 
         [RelayCommand(CanExecute = nameof(CanApplySelected))]

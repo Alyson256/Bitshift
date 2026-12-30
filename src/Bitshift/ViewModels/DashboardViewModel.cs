@@ -8,19 +8,18 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Models;
 using Bitshift.Services.Abstractions;
+using Bitshift.ViewModels.Dashboard;
+using Bitshift.ViewModels.Shared;
 
 namespace Bitshift.ViewModels
 {
-    public partial class DashboardViewModel : ObservableObject, IDisposable
+    public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     {
-        private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
-
         private readonly ITelemetryService _telemetryService;
         private readonly ISystemSpecService _specService;
         private readonly IClipboardService _clipboardService;
@@ -29,7 +28,7 @@ namespace Bitshift.ViewModels
         private readonly ILocalizationService _localizationService;
 
         private readonly CancellationTokenSource _disposeCts = new();
-        private CancellationTokenSource? _pollingCts;
+        private readonly TelemetryPollingScope _pollingScope = new();
         private SystemSpecInfo? _lastSpecs;
         private bool _isWindowActive = true;
         private bool _disposed;
@@ -265,64 +264,45 @@ namespace Bitshift.ViewModels
             StopPollingLoop();
             if (_disposed || !_isWindowActive) return;
 
-            _pollingCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
             int intervalSeconds = GetRefreshIntervalSeconds();
             _lastRefreshIntervalSeconds = intervalSeconds;
             IsTelemetryLive = true;
-            _ = RunTelemetryLoopAsync(intervalSeconds, _pollingCts.Token);
-        }
 
-        private void StopPollingLoop()
-        {
-            if (_pollingCts != null)
-            {
-                _pollingCts.Cancel();
-                _pollingCts.Dispose();
-                _pollingCts = null;
-            }
-
-            IsTelemetryLive = false;
-        }
-
-        private async Task RunTelemetryLoopAsync(int intervalSeconds, CancellationToken token)
-        {
-            try
-            {
-                using var timer = new PeriodicTimer(TimeSpan.FromSeconds(intervalSeconds));
-                while (await timer.WaitForNextTickAsync(token))
+            _pollingScope.Start(
+                TimeSpan.FromSeconds(intervalSeconds),
+                async token =>
                 {
-                    if (token.IsCancellationRequested || !_isWindowActive) break;
+                    if (!_isWindowActive || _disposed) return;
 
                     var snapshot = await _telemetryService.GetSnapshotAsync();
-                    if (token.IsCancellationRequested) break;
+                    if (token.IsCancellationRequested || _disposed) return;
 
                     var dispatcher = Application.Current?.Dispatcher;
-                    if (dispatcher == null || dispatcher.HasShutdownStarted) break;
+                    if (dispatcher == null || dispatcher.HasShutdownStarted) return;
 
                     _ = dispatcher.BeginInvoke(() =>
                     {
-                        if (!token.IsCancellationRequested)
+                        if (!token.IsCancellationRequested && !_disposed)
                         {
                             ApplySnapshot(snapshot);
                         }
                     });
-                }
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
-            {
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[DashboardViewModel] Telemetry loop paused due to error: {ex.Message}");
-                var dispatcher = Application.Current?.Dispatcher;
-                if (dispatcher != null && !dispatcher.HasShutdownStarted)
+                },
+                onError: ex =>
                 {
-                    _ = dispatcher.BeginInvoke(() =>
+                    Debug.WriteLine($"[DashboardViewModel] Telemetry loop paused: {ex.Message}");
+                    var dispatcher = Application.Current?.Dispatcher;
+                    if (dispatcher != null && !dispatcher.HasShutdownStarted)
                     {
-                        IsTelemetryLive = false;
-                    });
-                }
-            }
+                        _ = dispatcher.BeginInvoke(() => IsTelemetryLive = false);
+                    }
+                });
+        }
+
+        private void StopPollingLoop()
+        {
+            _pollingScope.Stop();
+            IsTelemetryLive = false;
         }
 
         private int _lastRefreshIntervalSeconds;
@@ -538,138 +518,20 @@ namespace Bitshift.ViewModels
             DiskActiveTime = snapshot.DiskActiveTime;
         }
 
-        private string BuildPlainTextReport()
-        {
-            var culture = _localizationService.CurrentCulture;
-            var sb = new StringBuilder();
-            sb.AppendLine($"BitShift — {TitleLabel}");
-            sb.AppendLine(DateTime.Now.ToString("G", culture));
-            sb.AppendLine(new string('=', 48));
-            sb.AppendLine();
+        private string BuildPlainTextReport() => SpecsReportBuilder.BuildPlainText(CaptureReportData(), _localizationService.CurrentCulture);
 
-            AppendReportSection(sb, $"[{CpuCardTitle}] {CpuModel}",
-                (CurrentLoadLabel, $"{CpuUsage.ToString("F1", culture)}%"),
-                (ManufacturerLabel, CpuManufacturer),
-                (CoresThreadsLabel, CpuCoresThreads),
-                (BaseBoostLabel, CpuBaseBoost),
-                (CacheL3Label, CpuCacheL3),
-                (SocketLabel, CpuSocket),
-                (VirtualizationLabel, CpuVirtualization));
+        private string BuildJsonReport() => SpecsReportBuilder.BuildJson(CaptureReportData());
 
-            AppendReportSection(sb, $"[{GpuCardTitle}] {GpuModel}",
-                (CurrentLoadLabel, $"{GpuUsage.ToString("F0", culture)}% ({GpuVramUsedGB.ToString("F1", culture)} / {GpuVramTotalGB.ToString("F1", culture)} GB VRAM)"),
-                (GpuVramLabel, GpuVram),
-                (GpuDirectXLabel, GpuDirectX),
-                (GpuDriverLabel, GpuDriver),
-                (GpuMonitorLabel, GpuMonitor),
-                (GpuDisplayLabel, GpuResolution));
-
-            AppendReportSection(sb, $"[{RamCardTitle}] {RamSummary}",
-                (CurrentLoadLabel, $"{RamUsagePercentage.ToString("F0", culture)}% ({RamUsedGB.ToString("F1", culture)} / {RamTotalGB.ToString("F1", culture)} GB)"),
-                (TotalCapacityLabel, RamTotalCapacity),
-                (MemTypeLabel, RamType),
-                (MemSpeedLabel, RamSpeed),
-                (MemSlotsLabel, RamSlots),
-                (MemPartNoLabel, RamPartNumber));
-
-            sb.AppendLine($"[{DiskCardTitle}]");
-            sb.AppendLine($"  {DiskActivityLabel}: {DiskActiveTime.ToString("F1", culture)}%");
-            if (HasNoStorage)
-            {
-                sb.AppendLine($"  {NoDisksLabel}");
-            }
-            else
-            {
-                foreach (var disk in StorageItems)
-                {
-                    sb.AppendLine($"  {disk.Label}: {disk.Value}");
-                }
-            }
-
-            if (GeneralSpecCategories.Count > 0)
-            {
-                sb.AppendLine();
-                sb.AppendLine($"[{GeneralSpecsSectionLabel}]");
-                foreach (var group in GeneralSpecCategories)
-                {
-                    sb.AppendLine($"- {group.Name}");
-                    foreach (var item in group.Items)
-                    {
-                        sb.AppendLine($"  {item.Label}: {item.Value}");
-                    }
-                }
-            }
-
-            return sb.ToString();
-        }
-
-        private string BuildJsonReport()
-        {
-            var payload = new
-            {
-                generatedAt = DateTime.UtcNow.ToString("O"),
-                cpu = new
-                {
-                    model = CpuModel,
-                    usagePercent = CpuUsage,
-                    manufacturer = CpuManufacturer,
-                    coresThreads = CpuCoresThreads,
-                    baseBoost = CpuBaseBoost,
-                    cacheL3 = CpuCacheL3,
-                    socket = CpuSocket,
-                    virtualization = CpuVirtualization
-                },
-                gpu = new
-                {
-                    model = GpuModel,
-                    usagePercent = GpuUsage,
-                    vramUsedGb = GpuVramUsedGB,
-                    vramTotalGb = GpuVramTotalGB,
-                    vram = GpuVram,
-                    directX = GpuDirectX,
-                    driver = GpuDriver,
-                    monitor = GpuMonitor,
-                    resolution = GpuResolution
-                },
-                ram = new
-                {
-                    summary = RamSummary,
-                    usagePercent = RamUsagePercentage,
-                    usedGb = RamUsedGB,
-                    totalGb = RamTotalGB,
-                    capacity = RamTotalCapacity,
-                    type = RamType,
-                    speed = RamSpeed,
-                    slots = RamSlots,
-                    partNumber = RamPartNumber
-                },
-                storage = new
-                {
-                    activePercent = DiskActiveTime,
-                    drives = StorageItems.Select(d => new { label = d.Label, value = d.Value }).ToArray()
-                },
-                general = GeneralSpecCategories.Select(g => new
-                {
-                    category = g.Name,
-                    items = g.Items.Select(i => new { label = i.Label, value = i.Value }).ToArray()
-                }).ToArray()
-            };
-
-            return JsonSerializer.Serialize(payload, IndentedJsonOptions);
-        }
-
-        private static void AppendReportSection(
-            StringBuilder sb,
-            string header,
-            params (string Label, string Value)[] entries)
-        {
-            sb.AppendLine(header);
-            foreach (var (label, value) in entries)
-            {
-                sb.AppendLine($"  {label}: {value}");
-            }
-            sb.AppendLine();
-        }
+        private SpecsReportData CaptureReportData() => new(
+            TitleLabel,
+            CpuCardTitle, CpuModel, CpuUsage, CpuManufacturer, CpuCoresThreads, CpuBaseBoost, CpuCacheL3, CpuSocket, CpuVirtualization,
+            GpuCardTitle, GpuModel, GpuUsage, GpuVramUsedGB, GpuVramTotalGB, GpuVram, GpuDirectX, GpuDriver, GpuMonitor, GpuResolution,
+            RamCardTitle, RamSummary, RamUsagePercentage, RamUsedGB, RamTotalGB, RamTotalCapacity, RamType, RamSpeed, RamSlots, RamPartNumber,
+            DiskCardTitle, DiskActiveTime, DiskActivityLabel, NoDisksLabel, StorageItems,
+            GeneralSpecsSectionLabel, GeneralSpecCategories,
+            CurrentLoadLabel, ManufacturerLabel, CoresThreadsLabel, BaseBoostLabel, CacheL3Label, SocketLabel, VirtualizationLabel,
+            GpuVramLabel, GpuDirectXLabel, GpuDriverLabel, GpuMonitorLabel, GpuDisplayLabel,
+            TotalCapacityLabel, MemTypeLabel, MemSpeedLabel, MemSlotsLabel, MemPartNoLabel);
 
         private string ResolveToken(string raw)
         {
@@ -700,6 +562,7 @@ namespace Bitshift.ViewModels
             _localizationService.LanguageChanged -= OnLanguageChanged;
             _settingsService.SettingsChanged -= OnSettingsChanged;
             StopPollingLoop();
+            _pollingScope.Dispose();
             _disposeCts.Cancel();
             _disposeCts.Dispose();
             GC.SuppressFinalize(this);

@@ -9,10 +9,11 @@ using System.Windows;
 using Bitshift.Models;
 using Bitshift.Services;
 using Bitshift.Services.Abstractions;
+using Bitshift.ViewModels.Shared;
 
 namespace Bitshift.ViewModels
 {
-    public partial class MainViewModel : ObservableObject, IDisposable
+    public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         private readonly ILocalizationService _localizationService;
         private readonly IServiceProvider _serviceProvider;
@@ -22,6 +23,7 @@ namespace Bitshift.ViewModels
         private readonly IUpdateCheckService _updateCheckService;
         private readonly ILauncher _launcher;
         private readonly IDialogService _dialogService;
+        private readonly ElevationPrompter _elevationPrompter;
         private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private readonly CancellationTokenSource _lifecycleCts = new();
         private UpdateCheckStatus _lastUpdateStatus = UpdateCheckStatus.Idle;
@@ -147,6 +149,7 @@ namespace Bitshift.ViewModels
             _updateCheckService = updateCheckService;
             _launcher = launcher;
             _dialogService = dialogService;
+            _elevationPrompter = new ElevationPrompter(batchService, launcher, dialogService, localizationService);
             _feedbackCoordinator = feedbackCoordinator;
             IsAdministratorMode = _batchService.IsAdministrator();
             LatestReleaseUrl = $"{_updateCheckService.RepositoryUrl}/releases";
@@ -374,29 +377,11 @@ namespace Bitshift.ViewModels
                 return;
             }
 
-            try
-            {
-                bool launched = Application.Current is App app
-                    ? app.TryRelaunchAsAdministrator(_launcher)
-                    : _launcher.RelaunchAsAdministrator();
-
-                if (!launched)
-                {
-                    IsAdministratorMode = _batchService.IsAdministrator();
-                    AppStatusText = _localizationService.Get("modeChipStandard");
-                    SidebarAdminHintLabel = _localizationService.Get("adminHintRequired");
-                    _dialogService.Show(
-                        _localizationService.Get("uacDialogTitle"),
-                        _localizationService.Get("uacDeniedOrCancelled"),
-                        DialogMessageType.Warning);
-                }
-            }
-            catch (Exception ex)
+            if (!_elevationPrompter.TryRelaunchElevated())
             {
                 IsAdministratorMode = _batchService.IsAdministrator();
                 AppStatusText = _localizationService.Get("modeChipStandard");
                 SidebarAdminHintLabel = _localizationService.Get("adminHintRequired");
-                _dialogService.Show(_localizationService.Get("uacDialogTitle"), ex.Message, DialogMessageType.Error);
             }
         }
 
@@ -425,17 +410,17 @@ namespace Bitshift.ViewModels
         [RelayCommand]
         private void Navigate(string viewName)
         {
-            ObservableObject? nextViewModel = viewName switch
-            {
-                "dashboard" => _serviceProvider.GetRequiredService<DashboardViewModel>(),
-                "pcboost" => _serviceProvider.GetRequiredService<PcBoostViewModel>(),
-                "tweaks" => _serviceProvider.GetRequiredService<CustomTweaksViewModel>(),
-                "settings" => _serviceProvider.GetRequiredService<SettingsViewModel>(),
-                "about" => _serviceProvider.GetRequiredService<AboutViewModel>(),
-                _ => null
-            };
+            if (!AppViewMapper.TryParse(viewName, out AppView targetView)) return;
 
-            if (nextViewModel == null) return;
+            ObservableObject nextViewModel = targetView switch
+            {
+                AppView.Dashboard => _serviceProvider.GetRequiredService<DashboardViewModel>(),
+                AppView.PcBoost => _serviceProvider.GetRequiredService<PcBoostViewModel>(),
+                AppView.Tweaks => _serviceProvider.GetRequiredService<CustomTweaksViewModel>(),
+                AppView.Settings => _serviceProvider.GetRequiredService<SettingsViewModel>(),
+                AppView.About => _serviceProvider.GetRequiredService<AboutViewModel>(),
+                _ => _serviceProvider.GetRequiredService<DashboardViewModel>()
+            };
 
             if (CurrentViewModel is DashboardViewModel oldDashboard)
             {
@@ -455,7 +440,7 @@ namespace Bitshift.ViewModels
                 nextPcBoost.SetWindowActive(_isWindowActive);
             }
 
-            ActiveView = viewName;
+            ActiveView = AppViewMapper.ToKey(targetView);
             CurrentViewModel = nextViewModel;
         }
 

@@ -7,17 +7,16 @@ using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Models;
 using Bitshift.Services.Abstractions;
+using Bitshift.ViewModels.Shared;
 
 namespace Bitshift.ViewModels
 {
-    public partial class PcBoostViewModel : ObservableObject, IDisposable
+    public sealed partial class PcBoostViewModel : ObservableObject, IDisposable
     {
         private readonly IOptimizationService _optimizationService;
         private readonly ITelemetryService _telemetryService;
         private readonly ILocalizationService _localizationService;
-        private readonly IBatchExecutionService _batchService;
-        private readonly ILauncher _launcher;
-        private readonly IDialogService _dialogService;
+        private readonly ElevationPrompter _elevationPrompter;
         private readonly ISystemOperationCoordinator _operationCoordinator;
         private readonly IFeedbackCoordinator? _feedbackCoordinator;
         private readonly CancellationTokenSource _cts = new();
@@ -147,9 +146,7 @@ namespace Bitshift.ViewModels
             _optimizationService = optimizationService;
             _telemetryService = telemetryService;
             _localizationService = localizationService;
-            _batchService = batchService;
-            _launcher = launcher;
-            _dialogService = dialogService;
+            _elevationPrompter = new ElevationPrompter(batchService, launcher, dialogService, localizationService);
             _operationCoordinator = operationCoordinator;
             _feedbackCoordinator = feedbackCoordinator;
 
@@ -169,9 +166,9 @@ namespace Bitshift.ViewModels
         [RelayCommand]
         private void SetSubTab(string tabKey)
         {
-            if (tabKey is "power" or "cleaner" or "ram")
+            if (BoostSubTabMapper.TryParse(tabKey, out BoostSubTab tab))
             {
-                ActiveSubTab = tabKey;
+                ActiveSubTab = BoostSubTabMapper.ToKey(tab);
                 UpdateTelemetryPollingState();
             }
         }
@@ -379,10 +376,10 @@ namespace Bitshift.ViewModels
             }
         }
 
-        private string GetProfileDisplayName(string profileId) => profileId switch
+        private string GetProfileDisplayName(string profileId) => PowerProfileMapper.Parse(profileId) switch
         {
-            "eco" => EcoTitleLabel,
-            "performance" => PerfTitleLabel,
+            PowerProfile.Eco => EcoTitleLabel,
+            PowerProfile.Performance => PerfTitleLabel,
             _ => BalancedTitleLabel
         };
 
@@ -412,14 +409,7 @@ namespace Bitshift.ViewModels
         {
             if (IsCleaningSystem || IsScanningCleaner) return;
 
-            var categories = new List<string>();
-            if (CleanWinCache) categories.Add("win_cache");
-            if (CleanTempFiles) categories.Add("temp_files");
-            if (CleanUpdateCache) categories.Add("update_cache");
-            if (CleanOldLogs) categories.Add("old_logs");
-            if (CleanUnusedFiles) categories.Add("unused_files");
-            if (CleanRecycleBin) categories.Add("recycle_bin");
-
+            var categories = BuildSelectedCleanerCategoryKeys();
             if (categories.Count == 0)
             {
                 IsCleanerSuccess = false;
@@ -427,33 +417,12 @@ namespace Bitshift.ViewModels
                 return;
             }
 
-            if (CleanUpdateCache && !_batchService.IsAdministrator())
+            if (CleanUpdateCache)
             {
-                bool wantsElevate = _dialogService.Confirm(
-                    _localizationService.Get("uacPromptElevateTitle"),
-                    _localizationService.Get("uacPromptElevateCleanerMsg"),
-                    DialogMessageType.Warning);
-
-                if (wantsElevate)
-                {
-                    try
-                    {
-                        bool launched = Application.Current is App app
-                            ? app.TryRelaunchAsAdministrator(_launcher)
-                            : _launcher.RelaunchAsAdministrator();
-                        if (launched) return;
-
-                        _dialogService.Show(
-                            _localizationService.Get("uacDialogTitle"),
-                            _localizationService.Get("uacDeniedOrCancelled"),
-                            DialogMessageType.Warning);
-                    }
-                    catch (Exception ex)
-                    {
-                        _dialogService.Show(_localizationService.Get("uacDialogTitle"), ex.Message, DialogMessageType.Error);
-                    }
-                    return;
-                }
+                bool elevatedLaunched = _elevationPrompter.TryPromptOptionalElevation(
+                    "uacPromptElevateCleanerMsg",
+                    out bool elevationFailed);
+                if (elevatedLaunched || elevationFailed) return;
             }
 
             using IDisposable? operationLease = await _operationCoordinator.TryAcquireAsync("SystemCleaner");
@@ -536,14 +505,26 @@ namespace Bitshift.ViewModels
             }
         }
 
+        private List<string> BuildSelectedCleanerCategoryKeys()
+        {
+            var selected = new List<string>(6);
+            if (CleanWinCache) selected.Add(CleanerCategoryMapper.ToKey(CleanerCategory.WindowsCache));
+            if (CleanTempFiles) selected.Add(CleanerCategoryMapper.ToKey(CleanerCategory.TempFiles));
+            if (CleanUpdateCache) selected.Add(CleanerCategoryMapper.ToKey(CleanerCategory.WindowsUpdateCache));
+            if (CleanOldLogs) selected.Add(CleanerCategoryMapper.ToKey(CleanerCategory.OldLogs));
+            if (CleanUnusedFiles) selected.Add(CleanerCategoryMapper.ToKey(CleanerCategory.UnusedDownloads));
+            if (CleanRecycleBin) selected.Add(CleanerCategoryMapper.ToKey(CleanerCategory.RecycleBin));
+            return selected;
+        }
+
         private void ApplyScannedSizes(Dictionary<string, double> sizes)
         {
-            double winCache = sizes.GetValueOrDefault("win_cache");
-            double tempFiles = sizes.GetValueOrDefault("temp_files");
-            double updateCache = sizes.GetValueOrDefault("update_cache");
-            double oldLogs = sizes.GetValueOrDefault("old_logs");
-            double unusedFiles = sizes.GetValueOrDefault("unused_files");
-            double recycleBin = sizes.GetValueOrDefault("recycle_bin");
+            double winCache = sizes.GetValueOrDefault(CleanerCategoryMapper.ToKey(CleanerCategory.WindowsCache));
+            double tempFiles = sizes.GetValueOrDefault(CleanerCategoryMapper.ToKey(CleanerCategory.TempFiles));
+            double updateCache = sizes.GetValueOrDefault(CleanerCategoryMapper.ToKey(CleanerCategory.WindowsUpdateCache));
+            double oldLogs = sizes.GetValueOrDefault(CleanerCategoryMapper.ToKey(CleanerCategory.OldLogs));
+            double unusedFiles = sizes.GetValueOrDefault(CleanerCategoryMapper.ToKey(CleanerCategory.UnusedDownloads));
+            double recycleBin = sizes.GetValueOrDefault(CleanerCategoryMapper.ToKey(CleanerCategory.RecycleBin));
 
             WinCacheSizeText = FormatSize(winCache);
             TempFilesSizeText = FormatSize(tempFiles);
