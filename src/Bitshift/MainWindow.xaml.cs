@@ -1,10 +1,10 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using Bitshift.Services.Abstractions;
+using Bitshift.Services.Native;
 using Bitshift.ViewModels;
 using Wpf.Ui.Controls;
 
@@ -19,9 +19,6 @@ namespace Bitshift
         private readonly ISystemOperationCoordinator _operationCoordinator;
         private readonly IDialogService _dialogService;
         private bool _forceClosingConfirmed;
-
-        [DllImport("psapi.dll", SetLastError = true)]
-        private static extern int EmptyWorkingSet(IntPtr hwProc);
 
         public MainWindow(
             MainViewModel viewModel,
@@ -178,7 +175,7 @@ namespace Bitshift
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
                 GC.WaitForPendingFinalizers();
                 using Process current = Process.GetCurrentProcess();
-                _ = EmptyWorkingSet(current.Handle);
+                _ = NativeMethods.EmptyWorkingSet(current.Handle);
             }
             catch
             {

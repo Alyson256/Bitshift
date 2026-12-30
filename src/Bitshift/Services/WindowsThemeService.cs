@@ -1,21 +1,19 @@
 using Microsoft.Win32;
 using System;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Windows;
 using System.Windows.Media;
 using Bitshift.Services.Abstractions;
+using Bitshift.Services.Native;
 
 using Wpf.Ui.Appearance;
 
 namespace Bitshift.Services
 {
-    public class WindowsThemeService : IWindowsThemeService, IDisposable
+    [SupportedOSPlatform("windows")]
+    public sealed class WindowsThemeService : IWindowsThemeService, IDisposable
     {
-        [DllImport("dwmapi.dll", PreserveSig = true)]
-        private static extern int DwmGetColorizationColor(
-            out uint pcrColorization,
-            [MarshalAs(UnmanagedType.Bool)] out bool pfOpaqueBlend);
 
         private const string DarkThemePath = "Themes/Theme.Dark.xaml";
         private const string LightThemePath = "Themes/Theme.Light.xaml";
@@ -174,7 +172,7 @@ namespace Bitshift.Services
             dictionaries.Add(newDictionary);
         }
 
-        private Color? ReadWindowsAccentColor()
+        private static Color? ReadWindowsAccentColor()
         {
             try
             {
@@ -212,7 +210,7 @@ namespace Bitshift.Services
                         (byte)((menuVal >> 16) & 0xFF));
                 }
 
-                if (DwmGetColorizationColor(out uint dwmColor, out _) == 0 && (dwmColor & 0x00FFFFFF) != 0)
+                if (NativeMethods.DwmGetColorizationColor(out uint dwmColor, out _) == 0 && (dwmColor & 0x00FFFFFF) != 0)
                 {
                     return Color.FromRgb(
                         (byte)((dwmColor >> 16) & 0xFF),

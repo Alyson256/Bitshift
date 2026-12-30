@@ -4,10 +4,12 @@ using System.Diagnostics;
 using System.Linq;
 using System.Management;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
 using Bitshift.Models;
 using Bitshift.Services.Abstractions;
+using Bitshift.Services.Native;
 
 namespace Bitshift.Services
 {
@@ -19,7 +21,8 @@ namespace Bitshift.Services
     ///   with periodic GPU PID refresh so newly launched games are tracked cleanly.
     /// - Zero kernel-mode drivers (no Ring-0 / WinRing0.sys).
     /// </summary>
-    public class WmiTelemetryService : ITelemetryService, IDisposable
+    [SupportedOSPlatform("windows")]
+    public sealed class WmiTelemetryService : ITelemetryService, IDisposable
     {
         private static readonly TimeSpan GpuRefreshInterval = TimeSpan.FromSeconds(20);
 
@@ -27,28 +30,6 @@ namespace Bitshift.Services
         private string _cpuModel = string.Empty;
         private string _gpuModel = string.Empty;
         private double _gpuVramTotalGb;
-
-        [StructLayout(LayoutKind.Sequential)]
-        public struct MEMORYSTATUSEX
-        {
-            public uint dwLength;
-            public uint dwMemoryLoad;
-            public ulong ullTotalPhys;
-            public ulong ullAvailPhys;
-            public ulong ullTotalPageFile;
-            public ulong ullAvailPageFile;
-            public ulong ullTotalVirtual;
-            public ulong ullAvailVirtual;
-            public ulong ullAvailExtendedVirtual;
-        }
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetSystemTimes(out long lpIdleTime, out long lpKernelTime, out long lpUserTime);
 
         private readonly object _timesLock = new();
         private long _prevIdleTime;
@@ -67,7 +48,7 @@ namespace Bitshift.Services
         {
             try
             {
-                GetSystemTimes(out _prevIdleTime, out _prevKernelTime, out _prevUserTime);
+                NativeMethods.GetSystemTimes(out _prevIdleTime, out _prevKernelTime, out _prevUserTime);
             }
             catch
             {
@@ -305,9 +286,9 @@ namespace Bitshift.Services
 
                 var memStatus = new MEMORYSTATUSEX
                 {
-                    dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX))
+                    dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>()
                 };
-                if (GlobalMemoryStatusEx(ref memStatus))
+                if (NativeMethods.GlobalMemoryStatusEx(ref memStatus))
                 {
                     snapshot.RamTotalGB = Math.Round(memStatus.ullTotalPhys / 1024.0 / 1024.0 / 1024.0, 2);
                     snapshot.RamUsedGB = Math.Round((memStatus.ullTotalPhys - memStatus.ullAvailPhys) / 1024.0 / 1024.0 / 1024.0, 2);
@@ -336,7 +317,7 @@ namespace Bitshift.Services
                 }
             }
 
-            if (GetSystemTimes(out long idleTime, out long kernelTime, out long userTime))
+            if (NativeMethods.GetSystemTimes(out long idleTime, out long kernelTime, out long userTime))
             {
                 lock (_timesLock)
                 {
