@@ -33,7 +33,7 @@ namespace Bitshift.Services
 
                 foreach (var subName in classKey.GetSubKeyNames())
                 {
-                    if (!subName.StartsWith("0", StringComparison.Ordinal)) continue;
+                    if (!subName.StartsWith('0')) continue;
                     using var subKey = classKey.OpenSubKey(subName);
                     if (subKey == null) continue;
 

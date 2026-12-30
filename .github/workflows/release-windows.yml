@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version label for this test build
+        description: Version label for this test build ('auto' reads Directory.Build.props)
         required: false
-        default: 0.0.0-dev
+        default: auto
         type: string
 
 jobs:
@@ -43,6 +43,14 @@ jobs:
           DISPATCH_VERSION: ${{ inputs.version }}
         shell: pwsh
         run: |
+          [xml]$buildProps = Get-Content -LiteralPath "Directory.Build.props"
+          $repoVersion = ($buildProps.Project.PropertyGroup.BitshiftVersion | Select-Object -First 1)
+          if ($repoVersion -is [System.Xml.XmlElement]) { $repoVersion = $repoVersion.InnerText }
+          $repoVersion = "$repoVersion".Trim()
+          if ([string]::IsNullOrWhiteSpace($repoVersion)) {
+            throw "BitshiftVersion not found in Directory.Build.props"
+          }
+
           if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'tag') {
             $tag = $env:GITHUB_REF_NAME
             if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
@@ -51,13 +59,13 @@ jobs:
             $version = $tag.Substring(1)
             $isRelease = 'true'
           } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
-            $version = $env:DISPATCH_VERSION
+            $version = if ([string]::IsNullOrWhiteSpace($env:DISPATCH_VERSION) -or $env:DISPATCH_VERSION -eq 'auto') { "$repoVersion-dev" } else { $env:DISPATCH_VERSION }
             if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') {
               throw "The workflow version must match MAJOR.MINOR.PATCH[-prerelease]: $version"
             }
             $isRelease = 'false'
           } else {
-            $version = '4.5.0-ci'
+            $version = "$repoVersion-ci"
             $isRelease = 'false'
           }
 
@@ -91,10 +99,8 @@ jobs:
           -p:EnableCompressionInSingleFile=false
           -p:DebugType=none
           -p:DebugSymbols=false
-          -p:Version=$env:APP_VERSION
-          -p:InformationalVersion=$env:APP_VERSION
-          -p:AssemblyVersion=$env:APP_ASSEMBLY_VERSION
-          -p:FileVersion=$env:APP_ASSEMBLY_VERSION
+          -p:BitshiftVersion=$env:APP_VERSION
+          -p:ContinuousIntegrationBuild=true
           -o publish/win-x64
 
       - name: Package Portable Archive and Generate SHA-256 Checksums

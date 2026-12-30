@@ -8,7 +8,7 @@ using Bitshift.Services.Localization;
 
 namespace Bitshift.Services
 {
-    public class LocalizationService : ILocalizationService
+    public sealed class LocalizationService : ILocalizationService
     {
         private static readonly CultureInfo PtCulture = CultureInfo.GetCultureInfo("pt-BR");
         private static readonly CultureInfo EnCulture = CultureInfo.GetCultureInfo("en-US");

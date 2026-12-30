@@ -68,7 +68,7 @@ create or replace function public.submit_bitshift_feedback(
     p_helpful boolean default true,
     p_rating smallint default null,
     p_comment text default '',
-    p_app_version text default '4.5.0',
+    p_app_version text default '0.0.0',
     p_language text default 'pt'
 )
 returns void
@@ -99,9 +99,9 @@ begin
     v_clean_rating := coalesce(p_rating, case when coalesce(p_helpful, true) then 5 else 2 end);
     v_clean_helpful := case when p_rating is not null then p_rating >= 3 else coalesce(p_helpful, true) end;
 
-    v_clean_version := substring(coalesce(trim(p_app_version), '4.5.0') from '^[0-9]+\.[0-9]+(\.[0-9]+)?$');
+    v_clean_version := substring(coalesce(trim(p_app_version), '0.0.0') from '^[0-9]+\.[0-9]+(\.[0-9]+)?$');
     if v_clean_version is null then
-        v_clean_version := '4.5.0';
+        v_clean_version := '0.0.0';
     end if;
 
     -- Strip POSIX control characters and angle brackets, then collapse whitespace

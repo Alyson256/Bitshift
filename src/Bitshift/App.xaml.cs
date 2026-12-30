@@ -41,7 +41,7 @@ namespace Bitshift
             Services = ConfigureServices();
         }
 
-        private static IServiceProvider ConfigureServices()
+        private static ServiceProvider ConfigureServices()
         {
             var services = new ServiceCollection();
 

@@ -86,7 +86,7 @@ namespace Bitshift.Models
 
             if (upper.Contains("[OK]")
                 || upper.Contains("[+]")
-                || upper.Contains("✓")
+                || upper.Contains('✓')
                 || upper.Contains("SUCESSO")
                 || upper.Contains("SUCCESS")
                 || upper.Contains("CONCLUÍD")

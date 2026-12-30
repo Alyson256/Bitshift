@@ -21,7 +21,7 @@ namespace Bitshift.Services
 
         public string CurrentVersion => AppVersion;
         public string RepositoryUrl => AppLinks.RepositoryUrl;
-        private string ReleasesUrl => AppLinks.ReleasesUrl;
+        private static string ReleasesUrl => AppLinks.ReleasesUrl;
 
         public UpdateCheckService()
         {

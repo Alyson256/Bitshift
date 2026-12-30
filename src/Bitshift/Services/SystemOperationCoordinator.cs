@@ -38,7 +38,7 @@ namespace Bitshift.Services
                 return Task.FromResult<IDisposable?>(null);
             }
 
-            if (!_gate.Wait(0))
+            if (!_gate.Wait(0, CancellationToken.None))
             {
                 return Task.FromResult<IDisposable?>(null);
             }

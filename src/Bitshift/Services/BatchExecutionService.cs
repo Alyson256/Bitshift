@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -11,7 +12,8 @@ using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services
 {
-    public class BatchExecutionService : IBatchExecutionService
+    [SupportedOSPlatform("windows")]
+    public sealed class BatchExecutionService : IBatchExecutionService
     {
         private static readonly Regex SafeScriptArgsRegex = new(@"^[a-zA-Z0-9/\-_\s]*$", RegexOptions.Compiled);
         private readonly ILocalizationService? _localizationService;
@@ -97,17 +99,17 @@ namespace Bitshift.Services
                 ResolveSystemBinary("cmd.exe"),
                 args,
                 Environment.SystemDirectory,
-                cancellationToken,
                 runAsAdmin: false,
-                broadcastOutput: true);
+                broadcastOutput: true,
+                cancellationToken);
         }
 
         public async Task<ScriptExecutionResult> ExecuteCommandAsync(
             string command,
             string? arguments = null,
             bool runAsAdmin = false,
-            CancellationToken cancellationToken = default,
-            bool broadcastOutput = true)
+            bool broadcastOutput = true,
+            CancellationToken cancellationToken = default)
         {
             if (broadcastOutput)
             {
@@ -120,16 +122,16 @@ namespace Bitshift.Services
                 ResolveSystemBinary(command),
                 arguments ?? string.Empty,
                 Environment.SystemDirectory,
-                cancellationToken,
                 runAsAdmin,
-                broadcastOutput);
+                broadcastOutput,
+                cancellationToken);
         }
 
         public async Task<ScriptExecutionResult> ExecutePowerShellAsync(
             string powerShellScript,
             bool runAsAdmin = false,
-            CancellationToken cancellationToken = default,
-            bool broadcastOutput = true)
+            bool broadcastOutput = true,
+            CancellationToken cancellationToken = default)
         {
             if (broadcastOutput)
             {
@@ -142,9 +144,9 @@ namespace Bitshift.Services
                 ResolveSystemBinary("powershell.exe"),
                 args,
                 Environment.SystemDirectory,
-                cancellationToken,
                 runAsAdmin,
-                broadcastOutput);
+                broadcastOutput,
+                cancellationToken);
         }
 
         /// <summary>
@@ -178,9 +180,9 @@ namespace Bitshift.Services
             string fileName,
             string arguments,
             string workingDirectory,
-            CancellationToken cancellationToken,
             bool runAsAdmin = false,
-            bool broadcastOutput = true)
+            bool broadcastOutput = true,
+            CancellationToken cancellationToken = default)
         {
             var outputLock = new object();
             var outputBuilder = new StringBuilder();
@@ -309,7 +311,7 @@ namespace Bitshift.Services
                 {
                     try
                     {
-                        await Task.WhenAny(activeProcess.WaitForExitAsync(CancellationToken.None), Task.Delay(500));
+                        await Task.WhenAny(activeProcess.WaitForExitAsync(CancellationToken.None), Task.Delay(500, CancellationToken.None));
                     }
                     catch
                     {

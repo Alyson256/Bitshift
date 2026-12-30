@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Management;
+using System.Runtime.Versioning;
 using System.Threading.Tasks;
 using Bitshift.Models;
 using Bitshift.Services.Abstractions;
@@ -10,7 +11,8 @@ using Microsoft.Win32;
 
 namespace Bitshift.Services
 {
-    public class SystemSpecService : ISystemSpecService
+    [SupportedOSPlatform("windows")]
+    public sealed class SystemSpecService : ISystemSpecService
     {
         public Task<SystemSpecInfo> GetSpecsAsync()
         {

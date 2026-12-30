@@ -30,34 +30,34 @@ namespace Bitshift.Services.Mocks
         {
             string op = _localizationService?.Format("mockScriptPrefixFormat", scriptRelativeName)
                 ?? $"script {scriptRelativeName}";
-            return SimulateAsync(op, runAsAdmin: false, cancellationToken, broadcastOutput: true);
+            return SimulateAsync(op, runAsAdmin: false, broadcastOutput: true, cancellationToken);
         }
 
         public Task<ScriptExecutionResult> ExecuteCommandAsync(
             string command,
             string? arguments = null,
             bool runAsAdmin = false,
-            CancellationToken cancellationToken = default,
-            bool broadcastOutput = true)
+            bool broadcastOutput = true,
+            CancellationToken cancellationToken = default)
         {
-            return SimulateAsync($"{command} {arguments}".Trim(), runAsAdmin, cancellationToken, broadcastOutput);
+            return SimulateAsync($"{command} {arguments}".Trim(), runAsAdmin, broadcastOutput, cancellationToken);
         }
 
         public Task<ScriptExecutionResult> ExecutePowerShellAsync(
             string powerShellScript,
             bool runAsAdmin = false,
-            CancellationToken cancellationToken = default,
-            bool broadcastOutput = true)
+            bool broadcastOutput = true,
+            CancellationToken cancellationToken = default)
         {
             string op = _localizationService?.Get("mockPsScript") ?? "PowerShell script";
-            return SimulateAsync(op, runAsAdmin, cancellationToken, broadcastOutput);
+            return SimulateAsync(op, runAsAdmin, broadcastOutput, cancellationToken);
         }
 
         private async Task<ScriptExecutionResult> SimulateAsync(
             string operation,
             bool runAsAdmin,
-            CancellationToken cancellationToken,
-            bool broadcastOutput)
+            bool broadcastOutput,
+            CancellationToken cancellationToken)
         {
             if (broadcastOutput && !_options.IsEmpty)
             {

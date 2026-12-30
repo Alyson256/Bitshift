@@ -6,14 +6,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>$(MSBuildProjectDirectory)\obj\Bitshift.generated.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\bitshift.ico</ApplicationIcon>
     <RootNamespace>Bitshift</RootNamespace>
     <AssemblyName>Bitshift</AssemblyName>
-    <Version>4.5.0</Version>
-    <AssemblyVersion>4.5.0.0</AssemblyVersion>
-    <FileVersion>4.5.0.0</FileVersion>
-    <InformationalVersion>4.5.0</InformationalVersion>
     <Product>Bitshift</Product>
     <Authors>Alyson Araújo</Authors>
     <Company>Alyson Araújo</Company>
@@ -23,6 +20,18 @@
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <RollForward>LatestMinor</RollForward>
   </PropertyGroup>
+
+  <Target Name="GenerateVersionedAppManifest" BeforeTargets="BeforeBuild;MarkupCompilePass1;GenerateTemporaryTargetAssembly;CoreCompile;PrepareResources">
+    <PropertyGroup>
+      <_ManifestTemplate>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\app.manifest'))</_ManifestTemplate>
+      <_VersionedManifest>$([System.Text.RegularExpressions.Regex]::Replace('$(_ManifestTemplate)', 'assemblyIdentity\s+version="[^"]+"', 'assemblyIdentity version="$(AssemblyVersion)"'))</_VersionedManifest>
+    </PropertyGroup>
+    <MakeDir Directories="$(MSBuildProjectDirectory)\obj" />
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\obj\Bitshift.generated.manifest"
+                      Lines="$(_VersionedManifest)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+  </Target>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Bitshift.Tests" />

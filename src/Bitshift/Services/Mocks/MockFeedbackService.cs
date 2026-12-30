@@ -29,7 +29,7 @@ namespace Bitshift.Services.Mocks
                     _localizationService.Get(sanitized.ErrorKey ?? "feedbackCommentInvalidChars"));
             }
 
-            await _options.SimulateDelayAsync(250);
+            await _options.SimulateDelayAsync(250, cancellationToken);
             if (_options.IsError)
             {
                 return new FeedbackSubmitResult(false, _localizationService.Get("mockNetworkError"));

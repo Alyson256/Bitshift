@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Runtime.Versioning;
 using System.Text.Json;
 using Microsoft.Win32;
 using Bitshift.Models;
@@ -8,7 +9,8 @@ using Bitshift.Services.Abstractions;
 
 namespace Bitshift.Services
 {
-    public class SettingsService : ISettingsService
+    [SupportedOSPlatform("windows")]
+    public sealed class SettingsService : ISettingsService
     {
         private const string FeedbackRegistrySubKey = @"Software\BitShift\Feedback";
         private readonly object _syncLock = new();
