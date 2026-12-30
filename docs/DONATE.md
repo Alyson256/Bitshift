@@ -23,9 +23,8 @@
 
 | Method | Best For | Details / Link |
 | :--- | :--- | :--- |
-| **AirTM** | International / lower fees | Handle / Link: `YOUR-AIRTM-HANDLE-OR-LINK` |
 | **Ko-fi** | Credit/Debit Card & PayPal | [ko-fi.com/alyson256](https://ko-fi.com/alyson256) |
-| **Pix** | Brazil (instant, zero fee) | Random Key (EVP): `YOUR-PIX-EVP-KEY` |
+| **LivePix** | Brazil Pix | https://livepix.gg/alyson256
 
 ---
 

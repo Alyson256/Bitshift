@@ -23,14 +23,8 @@
 
 | Plataforma | Indicação | Dados / Link |
 | :--- | :--- | :--- |
-| **Pix** | Brasil (taxa zero e instantâneo) | Chave Aleatória (EVP): `COLE-SUA-CHAVE-EVP-AQUI` |
-| **AirTM** | Internacional / taxas reduzidas | Usuário / Link: `COLE-SEU-USUARIO-OU-LINK-AIRTM` |
+| **LivePix** | Pix | https://livepix.gg/alyson256
 | **Ko-fi** | Cartão / PayPal | [ko-fi.com/alyson256](https://ko-fi.com/alyson256) |
-
-> [!TIP]
-> **Para o Pix:** copie a Chave Aleatória (EVP) acima diretamente no aplicativo do seu banco. Por privacidade e segurança, nenhuma chave pessoal (CPF, telefone ou e-mail) é utilizada.
-
----
 
 ## Outras Formas Gratuitas de Apoiar
 
