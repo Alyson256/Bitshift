@@ -15,7 +15,7 @@ namespace Bitshift.Services.Localization
 
             target["aboutArchTitle"] = new() { ["pt"] = "Arquitetura & Especificações", ["en"] = "Architecture & Specifications" };
             target["aboutPlatformLabel"] = new() { ["pt"] = "Plataforma", ["en"] = "Platform" };
-            target["aboutPlatformValue"] = new() { ["pt"] = "Windows (.NET 10 • C# 13)", ["en"] = "Windows (.NET 10 • C# 13)" };
+            target["aboutPlatformValue"] = new() { ["pt"] = "Windows (.NET 10 • C# 14)", ["en"] = "Windows (.NET 10 • C# 14)" };
             target["aboutAppVersionLabel"] = new() { ["pt"] = "Versão do Aplicativo", ["en"] = "Application Version" };
             target["aboutExecModeLabel"] = new() { ["pt"] = "Modo de Execução", ["en"] = "Execution Mode" };
             target["aboutExecAdmin"] = new() { ["pt"] = "Administrador (UAC Elevado)", ["en"] = "Administrator (UAC Elevated)" };

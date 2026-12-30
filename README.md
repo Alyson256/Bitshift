@@ -19,6 +19,7 @@
 
 <p align="center">
   <a href="#documentation">Documentation</a> ·
+  <a href="./SECURITY.md#code-signing-policy">Security &amp; Signing</a> ·
   <a href="https://github.com/Alyson256/Bitshift/releases/latest">Releases</a> ·
   <a href="https://github.com/Alyson256/Bitshift/issues">Issues</a> ·
   <a href="./LICENSE.md">License</a>
@@ -46,6 +47,7 @@
 | **Engineering Methods** | MVVM architecture, Ring-3 design & telemetry polling | [`METHODS.md`](./docs/METHODS.md) | [`METHODS_pt-BR.md`](./docs/METHODS_pt-BR.md) |
 | **Tweaks & Risks** | Script-by-script impact, rollback & antivirus/registry notes | [`RISKS.md`](./docs/RISKS.md) | [`RISKS_pt-BR.md`](./docs/RISKS_pt-BR.md) |
 | **Windows Setup Tips** | Clean OS baseline, maintenance habits & power tuning | [`TIPS.md`](./docs/TIPS.md) | [`TIPS_pt-BR.md`](./docs/TIPS_pt-BR.md) |
+| **Security & Signing** | Ring-3 security boundaries, privacy & Code Signing Policy | [`SECURITY.md`](./SECURITY.md) | [`SECURITY.md`](./SECURITY.md) |
 
 
 ---
