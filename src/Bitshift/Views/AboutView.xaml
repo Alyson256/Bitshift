@@ -174,7 +174,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Right Card: Voluntary Support (3 Minimalist Options + MIT Open-Source Guarantee) -->
+                <!-- Right Card: Voluntary Support (2 Minimalist Options + MIT Open-Source Guarantee) -->
                 <Border Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
@@ -184,11 +184,9 @@
 
                         <TextBlock Text="{Binding SupportDesc}" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,0,0,14" TextWrapping="Wrap"/>
 
-                        <!-- 3 Minimalist Standard Donation Tiles (User's Choice; subtle accent highlight synced by language) -->
+                        <!-- 2 Minimalist Standard Donation Tiles (User's Choice; subtle accent highlight synced by language) -->
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="*" />
@@ -219,35 +217,8 @@
                                 </StackPanel>
                             </Button>
 
-                            <!-- 2. Airtm (Highlighted in EN) -->
-                            <Button Grid.Column="2" Command="{Binding OpenAirtmCommand}" ToolTip="{Binding AirtmUrl}" ToolTipService.Placement="Bottom">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource DonationOptionButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsAirtmRecommended}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
-                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Viewbox Width="15" Height="15" Margin="0,0,7,0" VerticalAlignment="Center">
-                                        <Canvas Width="24" Height="24">
-                                            <Ellipse Canvas.Left="3" Canvas.Top="3" Width="18" Height="18"
-                                                     Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="2"/>
-                                            <Path Data="M3,12 H21 M12,3 C14.8,6 14.8,18 12,21 C9.2,18 9.2,6 12,3 Z"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                                  StrokeThickness="1.7" StrokeLineJoin="Round"/>
-                                        </Canvas>
-                                    </Viewbox>
-                                    <TextBlock Text="Airtm" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-
-                            <!-- 3. LivePix (Highlighted in PT-BR) -->
-                            <Button Grid.Column="4" Command="{Binding OpenLivePixCommand}" ToolTip="{Binding LivePixUrl}" ToolTipService.Placement="Bottom">
+                            <!-- 2. LivePix (Highlighted in PT-BR) -->
+                            <Button Grid.Column="2" Command="{Binding OpenLivePixCommand}" ToolTip="{Binding LivePixUrl}" ToolTipService.Placement="Bottom">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource DonationOptionButton}">
                                         <Style.Triggers>

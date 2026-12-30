@@ -10,11 +10,9 @@ namespace Bitshift.Services
         public const string RepositoryUrl = $"https://github.com/{RepositoryOwner}/{RepositoryName}";
         public const string ReleasesUrl = $"{RepositoryUrl}/releases";
         public const string KofiUrl = "https://ko-fi.com/alyson256";
-        public const string AirtmUrl = "https://airtm.me/alyson256";
         public const string LivePixUrl = "https://livepix.gg/alyson256";
 
         public const string PlatformKofi = "kofi";
-        public const string PlatformAirtm = "airtm";
         public const string PlatformLivePix = "livepix";
 
         // Supabase PostgreSQL REST RPC endpoint (anon/publishable insert-only; never embed DB passwords or service_role keys)
@@ -25,7 +23,6 @@ namespace Bitshift.Services
             platformId?.Trim().ToLowerInvariant() switch
             {
                 PlatformLivePix => "LivePix",
-                PlatformAirtm => "Airtm",
                 PlatformKofi => "Ko-fi",
                 _ => null
             };
@@ -34,7 +31,6 @@ namespace Bitshift.Services
             platformId?.Trim().ToLowerInvariant() switch
             {
                 PlatformLivePix => LivePixUrl,
-                PlatformAirtm => AirtmUrl,
                 PlatformKofi => KofiUrl,
                 _ => null
             };

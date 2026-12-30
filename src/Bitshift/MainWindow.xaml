@@ -418,7 +418,7 @@
                             <TextBlock Text="{Binding OpenReleaseLabel}" HorizontalAlignment="Center"/>
                         </Button>
 
-                        <!-- Preferred Support Shortcut (navigates to About & Support until user picks Ko-fi / Airtm / LivePix) -->
+                        <!-- Preferred Support Shortcut (navigates to About & Support until user picks Ko-fi / LivePix) -->
                         <Button Command="{Binding OpenKofiCommand}" Style="{StaticResource SidebarButton}" ToolTip="{Binding SidebarSupportTooltip}" Margin="0,4,0,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="&#xEB51;" Style="{StaticResource RailIconStyle}" Foreground="{DynamicResource BrandKofiBrush}"/>

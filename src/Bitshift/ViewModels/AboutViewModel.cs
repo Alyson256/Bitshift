@@ -15,7 +15,6 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string pageSubtitle = string.Empty;
         [ObservableProperty] private string repositoryUrl = AppLinks.RepositoryUrl;
         [ObservableProperty] private string kofiUrl = AppLinks.KofiUrl;
-        [ObservableProperty] private string airtmUrl = AppLinks.AirtmUrl;
         [ObservableProperty] private string livePixUrl = AppLinks.LivePixUrl;
 
         [ObservableProperty] private string archTitle = string.Empty;
@@ -42,7 +41,6 @@ namespace Bitshift.ViewModels
         [ObservableProperty] private string openSourceNotice = string.Empty;
         [ObservableProperty] private bool isLivePixRecommended;
         [ObservableProperty] private bool isKofiRecommended;
-        [ObservableProperty] private bool isAirtmRecommended;
 
         [ObservableProperty] private string feedbackBtnLabel = string.Empty;
         [ObservableProperty] private string feedbackTooltipLabel = string.Empty;
@@ -134,14 +132,12 @@ namespace Bitshift.ViewModels
             {
                 IsLivePixRecommended = saved == AppLinks.PlatformLivePix;
                 IsKofiRecommended = saved == AppLinks.PlatformKofi;
-                IsAirtmRecommended = saved == AppLinks.PlatformAirtm;
                 return;
             }
 
             bool isPt = string.Equals(_localizationService.CurrentLanguage, "pt", StringComparison.OrdinalIgnoreCase);
             IsLivePixRecommended = isPt;
             IsKofiRecommended = !isPt;
-            IsAirtmRecommended = !isPt;
         }
 
         [RelayCommand]
@@ -251,9 +247,6 @@ namespace Bitshift.ViewModels
 
         [RelayCommand]
         private void OpenKofi() => SelectAndOpenSupportPlatform(AppLinks.PlatformKofi, KofiUrl);
-
-        [RelayCommand]
-        private void OpenAirtm() => SelectAndOpenSupportPlatform(AppLinks.PlatformAirtm, AirtmUrl);
 
         private void SelectAndOpenSupportPlatform(string platformId, string url)
         {
