@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>$(MSBuildProjectDirectory)\obj\Bitshift.generated.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\bitshift.ico</ApplicationIcon>
+    <RootNamespace>Bitshift</RootNamespace>
+    <AssemblyName>Bitshift</AssemblyName>
+    <Product>Bitshift</Product>
+    <Authors>Alyson Araújo</Authors>
+    <Company>Alyson Araújo</Company>
+    <Description>Windows 10/11 Hardware Telemetry &amp; System Optimization Suite</Description>
+    <Copyright>Copyright © 2026 Alyson Araújo</Copyright>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RollForward>LatestMinor</RollForward>
+  </PropertyGroup>
+
+  <Target Name="GenerateVersionedAppManifest" BeforeTargets="BeforeBuild;MarkupCompilePass1;GenerateTemporaryTargetAssembly;CoreCompile;PrepareResources">
+    <PropertyGroup>
+      <_ManifestTemplate>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\app.manifest'))</_ManifestTemplate>
+      <_VersionedManifest>$([System.Text.RegularExpressions.Regex]::Replace('$(_ManifestTemplate)', 'assemblyIdentity\s+version="[^"]+"', 'assemblyIdentity version="$(AssemblyVersion)"'))</_VersionedManifest>
+    </PropertyGroup>
+    <MakeDir Directories="$(MSBuildProjectDirectory)\obj" />
+    <WriteLinesToFile File="$(MSBuildProjectDirectory)\obj\Bitshift.generated.manifest"
+                      Lines="$(_VersionedManifest)"
+                      Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bitshift.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\bitshift.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.5" />
+    <PackageReference Include="System.Management" Version="10.0.5" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <Compile Remove="Services\Mocks\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Scripts\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </None>
+  </ItemGroup>
+
+</Project>

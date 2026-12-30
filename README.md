@@ -1,151 +1,69 @@
-<div align="center">
+<a id="top"></a>
 
-# windows-optimizer( new Bitshift) 
+<p align="center">
+  <img src="./assets/banner.svg" alt="BitShift – Modern Windows Telemetry & Optimization" width="100%" />
+</p>
 
-**Post-install Windows 11 optimization scripts — safe, documented, and fully reversible.**
+<p align="center">
+  <a href="https://github.com/Alyson256/Bitshift/releases/latest"><img src="https://img.shields.io/badge/Download-v4.5_Beta-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Download Latest Release" /></a>
+  <img src="https://img.shields.io/badge/.NET-10-0B111E?style=flat-square&logo=dotnet&logoColor=38BDF8" alt=".NET 10" />
+  <img src="https://img.shields.io/badge/Architecture-User--Mode_(Ring--3)-0B111E?style=flat-square&logo=shield&logoColor=10B981" alt="User-Mode Ring-3" />
+  <a href="./LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-0B111E?style=flat-square&logoColor=38BDF8" alt="MIT License" /></a>
+  <a href="./docs/DONATE.md"><img src="https://img.shields.io/badge/Support-Project-111A2E?style=flat-square&logo=githubsponsors&logoColor=38BDF8" alt="Support BitShift" /></a>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Windows 11](https://img.shields.io/badge/Windows-11-0078D4?logo=windows)](https://www.microsoft.com/windows/windows-11)
-[![Batch + PowerShell](https://img.shields.io/badge/Batch_%2B_PowerShell-hybrid-5391FE?logo=powershell)](scripts/)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+<p align="center">
+  <a href="./README.md"><img src="https://img.shields.io/badge/Lang-English-0078D4?style=flat-square" alt="English" /></a>
+  <a href="./README.pt-BR.md"><img src="https://img.shields.io/badge/Idioma-Portugu%C3%AAs_(BR)-111A2E?style=flat-square" alt="Português (Brasil)" /></a>
+</p>
 
-** Language / Idioma:** &nbsp; [🇺🇸 English](README.md) &nbsp;|&nbsp; [🇧🇷 Português](docs/pt-BR.md)
+<p align="center">
+  <a href="#documentation">Documentation</a> ·
+  <a href="./SECURITY.md#code-signing-policy">Security &amp; Signing</a> ·
+  <a href="https://github.com/Alyson256/Bitshift/releases/latest">Releases</a> ·
+  <a href="https://github.com/Alyson256/Bitshift/issues">Issues</a> ·
+  <a href="./LICENSE.md">License</a>
+</p>
 
-</div>
+> [!NOTE]
+> **BitShift (v4.5)** is a lightweight, native Windows 10/11 desktop utility built with **C#, .NET 10, WPF-UI, and Win32/WMI APIs** — combining live hardware telemetry, 1-click PC Boost, and modular reversible system tweaks inside a bilingual (EN / PT-BR) interface.
 
 ---
+
+## Documentation
 
 > [!IMPORTANT]
-> **BitShift v4.5 (Major Overhaul) — Release Packaging in Progress**
->
-> The complete rewrite from legacy scripts to a native desktop application is now feature-complete and in final preparation before merging into `main`. The legacy `.bat` scripts on this branch remain functional during this transition.
->
-> **Current Final Steps:** Executable packaging, code signing setup, and final MVP validation.
->
-> **What's coming in v4.5:**
-> - **Modern Native Stack:** Rebuilt from the ground up with **.NET 10, C#, WPF-UI, and native Win32/WMI APIs**
-> - **User-Mode (Ring-3) Safe:** Zero kernel drivers, low memory footprint, and visibility-aware telemetry polling
-> - **Revamped Fluent UI:** Dark/Light themes, Windows accent color sync, bilingual support (**EN / PT-BR**), and native Win32 system tray
-> - **New Core Modules:** Live hardware telemetry (*Overview*), 1-click **PC Boost** (power profiles, cache & Standby List RAM cleanup), and modular reversible **System Tweaks**
+> **Strictly User-Mode (Ring-3):** BitShift installs **zero kernel drivers** and avoids anti-cheat conflicts. Elevated privileges (UAC) are requested strictly on demand for system-level tweaks or Standby List memory cleanup.
 
----
-##  What it does
+> [!WARNING]
+> **Before running tweaks or cleanups in Release mode:** review [`docs/RISKS.md`](./docs/RISKS.md) for script-by-script impact (including potential conflicts with 24/7 antivirus/registry monitors) and create a Windows Restore Point (`01_restore_point.bat`).
 
-A collection of `.bat` scripts (with inline PowerShell for system ops) designed to make a clean Windows 11 install feel faster, quieter, and more private — **without touching anything that would break your system**.
+> [!TIP]
+> Want to test the UI without touching your system? Run `mock.bat` (or launch in **Debug** mode) to simulate normal, slow, empty, error, and UAC-denied states safely.
 
-Every script is:
--  **Safe** — targets only non-essential services and policy registry keys
--  **Reversible** — `10_undo_all.bat` restores Windows defaults
--  **Transparent** — each change is logged with a timestamp
--  **Documented** — see [docs/RISKS.md](docs/RISKS.md) for a full breakdown
+| Guide | Focus | English | Português (BR) |
+| :--- | :--- | :---: | :---: |
+| **Services & Contracts** | DI container, service interfaces, Win32/WMI & Mock-First layer | [`SERVICES.md`](./docs/SERVICES.md) | [`SERVICES_pt-BR.md`](./docs/SERVICES_pt-BR.md) |
+| **Engineering Methods** | MVVM architecture, Ring-3 design & telemetry polling | [`METHODS.md`](./docs/METHODS.md) | [`METHODS_pt-BR.md`](./docs/METHODS_pt-BR.md) |
+| **Tweaks & Risks** | Script-by-script impact, rollback & antivirus/registry notes | [`RISKS.md`](./docs/RISKS.md) | [`RISKS_pt-BR.md`](./docs/RISKS_pt-BR.md) |
+| **Windows Setup Tips** | Clean OS baseline, maintenance habits & power tuning | [`TIPS.md`](./docs/TIPS.md) | [`TIPS_pt-BR.md`](./docs/TIPS_pt-BR.md) |
+| **Security & Signing** | Ring-3 security boundaries, privacy & Code Signing Policy | [`SECURITY.md`](./SECURITY.md) | [`SECURITY.md`](./SECURITY.md) |
+
 
 ---
 
-## Quick Start
 
-> **Requires:** Windows 11, Administrator privileges.
+<p align="center">
+  <a href="#top"><img src="./assets/footer.svg" alt="BitShift – Transparent, Reversible, and User-Mode Safe" width="100%" /></a>
+</p>
 
-```batch
-git clone https://github.com/YOUR_USER/win-optimizer.git
-cd win-optimizer\scripts
+<p align="center">
+  <a href="https://github.com/Alyson256/Bitshift/releases/latest"><img src="https://img.shields.io/badge/Latest_Release-v4.5_Beta-0078D4?style=flat-square" alt="Latest Release" /></a>
+  <a href="https://github.com/Alyson256/Bitshift/issues/new"><img src="https://img.shields.io/badge/Report-Bug_%2F_Idea-111A2E?style=flat-square&logoColor=38BDF8" alt="Report Bug or Idea" /></a>
+  <a href="./docs/DONATE.md"><img src="https://img.shields.io/badge/Support-Project-111A2E?style=flat-square&logo=githubsponsors&logoColor=38BDF8" alt="Support BitShift" /></a>
+  <a href="#top"><img src="https://img.shields.io/badge/%E2%86%91_Back_to-Top-0B111E?style=flat-square" alt="Back to Top" /></a>
+</p>
 
-:: Right-click > Run as administrator
-00_run_all.bat
-```
-
-You can also run each script **individually** — they work standalone.
-
----
-
-## Project Structure
-
-```
-win-optimizer/
-├── scripts/
-│   ├── 00_run_all.bat          ← Master launcher (admin auto-elevation)
-│   ├── 01_restore_point.bat    ← Creates restore point FIRST
-│   ├── 02_services_manual.bat  ← Non-essential services → Manual
-│   ├── 03_disable_recall.bat   ← Disable Windows Recall (AI snapshots)
-│   ├── 04_disable_telemetry.bat← Telemetry + DiagTrack off
-│   ├── 05_power_plan.bat       ← High Performance plan
-│   ├── 06_visual_tweaks.bat    ← Disable animations/transparency
-│   ├── 07_network_tweaks.bat   ← Nagle off, TCP tuning, DNS cache
-│   ├── 08_privacy_tweaks.bat   ← Ads ID, location, activity history
-│   ├── 09_startup_cleanup.bat  ← Startup audit (read-only)
-│   ├── 10_undo_all.bat         ← Revert EVERYTHING to defaults
-│   ├── 11_remove_bloatware.bat ← Remove non-essential UWP apps
-│   ├── 12_system_cleanup.bat   ← Clear DNS cache, Temp, and Recycle Bin
-│   └── _lib/                   ← Shared: colors, logger, admin-check
-├── tools/
-│   └── check_status.bat        ← Audit current state (no changes)
-└── docs/
-    ├── TIPS.md                 ← Clean install tips & best practices
-    ├── RISKS.md                ← Risk breakdown per script
-    └── pt-BR.md                ← Portuguese documentation
-```
-
----
-
-## Scripts Reference ( more will be add)
-
-| Script | Category | Risk | Reversible |
-|--------|----------|------|-----------|
-| `01_restore_point` | Safety | None | — |
-| `02_services_manual` | Performance | 🟢 Low | ✓ |
-| `03_disable_recall` | Privacy | 🟢 Low | ✓ |
-| `04_disable_telemetry` | Privacy | 🟢 Low | ✓ |
-| `05_power_plan` | Performance | 🟢 Low | ✓ |
-| `06_visual_tweaks` | Performance | 🟢 Low | ✓ |
-| `07_network_tweaks` | Performance | 🟡 Medium | ✓ |
-| `08_privacy_tweaks` | Privacy | 🟢 Low | ✓ |
-| `09_startup_cleanup` | Audit | None (read-only) | — |
-| `10_undo_all` | Revert | None | — |
-| `11_remove_bloatware` | Cleanup | 🟢 Low | ✓ Store |
-| `12_system_cleanup` | Cleanup | None | — |
-| `check_status` | Audit | None (read-only) | — |
-
-> Full risk description for each script: [docs/RISKS.md](docs/RISKS.md)  
-> Clean install tips and best practices: [docs/TIPS.md](docs/TIPS.md)
-
----
-
-## Reverting Changes
-
-Run `10_undo_all.bat` as Administrator to restore all settings to Windows defaults.
-Alternatively, use the System Restore point created in step 01.
-
----
-
-## What is NOT changed
-
-To avoid any chance of breaking your system, these are intentionally left alone:
-
--  No hosts file modifications (see [docs/RISKS.md](docs/RISKS.md) for optional extra steps)
--  No Windows Defender / Security Center changes
--  No core Windows Update policy changes
--  No hardware driver tweaks
--  No CPU/GPU overclocking
-
----
-
-## Português
-
-Documentação em PT-BR disponível em [docs/pt-BR.md](docs/pt-BR.md).
-
----
-
-## Contributing
-
-Issues and PRs are welcome! Please read [docs/RISKS.md](docs/RISKS.md) before submitting new tweaks.
-New scripts must follow the `_lib/` conventions (admin check, logger, colors) and must include a corresponding undo step in `10_undo_all.bat`.
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-## Author
-
-**Alyson** · [github.com/Alyson256](https://github.com/Alyson256)
-
+<p align="center">
+  Developed by <a href="https://github.com/Alyson256"><strong>Alyson Araújo</strong></a> · Released under the <a href="./LICENSE.md">MIT License</a>
+</p>

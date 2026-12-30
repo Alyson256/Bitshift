@@ -1,117 +1,181 @@
-# Riscos e Detalhes
+<p align="left">
+  <a href="../README.pt-BR.md"><img src="https://img.shields.io/badge/%E2%86%90_Voltar_ao-README-0B111E?style=flat-square&logoColor=38BDF8" alt="Voltar ao README" /></a>
+  <a href="./RISKS_pt-BR.md"><img src="https://img.shields.io/badge/Idioma-Portugu%C3%AAs_(BR)-0078D4?style=flat-square" alt="Português (BR)" /></a>
+  <a href="./RISKS.md"><img src="https://img.shields.io/badge/Lang-English-111A2E?style=flat-square" alt="English" /></a>
+</p>
 
-Explicação transparente sobre o que cada script faz, quais chaves de registro são alteradas e quais os riscos envolvidos.
+# Riscos e Detalhes das Operações
+
+> [!NOTE]
+> Detalhamento transparente do que cada ação do **PC Boost** e cada script de **System Tweaks** (`01`–`19`) modifica no Windows, quais áreas do sistema são tocadas e o nível de risco associado.
+
+| Nível de Risco | Significado |
+| :--- | :--- |
+| 🟢 **Nenhum** | Diagnósticos somente-leitura, comandos oficiais de reparo/limpeza de cache ou ações de reversão. |
+| 🟢 **Baixo** | Ajustes reversíveis, limpeza de temporários ou serviços alterados para inicialização manual com impacto mínimo. |
+| 🟡 **Médio** | Alterações combinadas de múltiplos recursos, ajustes na pilha de rede ou operações sensíveis a monitores de segurança 24/7. |
 
 ---
 
-## 02 — Serviços → Manual
+## Antivírus, Monitores de Registro 24/7 e Otimizadores Concorrentes
 
+**Risco: 🟡 Médio (Operacional / Estado Parcial)**
+
+> [!WARNING]
+> Como o BitShift ainda não possui assinatura digital e o módulo **System Tweaks** invoca ferramentas nativas do Windows (`cmd.exe`, `reg.exe`, `sc.exe`, `powershell.exe`, `powercfg.exe`) para alterar chaves em `HKLM`/`HKCU` e serviços, **monitores comportamentais 24/7 e mecanismos HIPS** (como **Kaspersky System Watcher**, Bitdefender Advanced Threat Defense ou outras proteções de endpoint/registro) podem interceptar ou reverter mudanças no meio da execução.
+
+* **Ações bloqueadas ou colocadas em quarentena:** escudos comportamentais podem interromper gravações específicas no Registro ou etapas de scripts, deixando um ajuste **parcialmente aplicado**.
+* **Sobrescritas silenciosas 24/7:** outros otimizadores, suítes de fabricantes ou agentes de política corporativa podem reverter planos de energia, parâmetros de rede ou chaves de telemetria em agendamentos ou na reinicialização.
+* **Interferência na reversão:** o `10_undo_all.bat` também remove chaves de Diretiva de Grupo em `HKLM` e restaura serviços; se o antivírus bloqueá-lo, as configurações permanecerão inalteradas até que a execução seja permitida.
+
+> [!TIP]
+> **Boas práticas antes de aplicar alterações:**
+> 1. Nunca execute múltiplos otimizadores ou utilitários de registro ao mesmo tempo.
+> 2. Sempre confira o ZIP da release usando `SHA256SUMS.txt` antes de aprovar alertas no seu antivírus.
+> 3. Execute o `01_restore_point.bat` primeiro e acompanhe o console ao vivo em **System Tweaks** para verificar mensagens de `Access denied` ou códigos de saída diferentes de zero.
+
+---
+
+## Ações do PC Boost
+
+### Limpeza de RAM e Cache Standby do Sistema
 **Risco: 🟢 Baixo**
 
-Altera para `start=demand` (Manual), e NÃO `start=disabled` (Desativado).
-O serviço continuará iniciando caso o Windows ou outro aplicativo solicite.
+Em compilações **Release**, solicita os privilégios `SeProfileSingleProcessPrivilege` e `SeIncreaseQuotaPrivilege` para limpar as listas de páginas *Standby* e *Modified* do Windows via `NtSetSystemInformation` (`ntdll.dll`), reduz o cache de arquivos do sistema via `SetSystemFileCacheSize`, executa `GC.Collect()` e chama `EmptyWorkingSet` (`psapi.dll`) nos processos de usuário acessíveis (processos protegidos, de sistema e anti-cheat são ignorados com segurança caso o acesso seja negado).
 
-| Serviço | Padrão | Alterado para | Impacto se interrompido |
-|---------|--------|---------------|-------------------------|
-| SysMain | Automático | Manual | Sem pré-carregamento de disco. Impacto imperceptível em SSDs. |
-| WSearch | Automático | Manual | Indexação de pesquisa pausada. A busca de arquivos ainda funciona. |
-| DiagTrack | Automático | Manual | Telemetria para de enviar dados. |
-| XblAuthManager | Automático | Manual | Login do Xbox Live pode pedir senha no primeiro uso. |
-| RemoteRegistry | Automático | Manual | Edição remota de registro desativada. |
+* Sem privilégios de Administrador, apenas os *working sets* acessíveis do usuário são aparados.
+* Desativado em compilações **Mock / Debug**.
+* Pode causar breves leituras em disco (*page-in*) enquanto aplicativos ativos recarregam páginas necessárias.
 
----
-
-## 03 — Desativar Windows Recall
-
+### Arquivos Antigos e Limpeza Segura do Sistema
 **Risco: 🟢 Baixo**
 
-Escreve `DisableAIDataAnalysis = 1` nas chaves de Diretiva de Grupo (Group Policy):
-- `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI`
-- `HKCU\Software\Policies\Microsoft\Windows\WindowsAI`
+Escaneia e remove caches temporários seguros (`%TEMP%`, `C:\Windows\Temp`, cache de download do Windows Update, logs antigos e arquivos inativos conforme o limite de dias escolhido: `7`, `15`, `30` ou `90`). Arquivos bloqueados em uso pelo Windows são ignorados com segurança.
 
-Essas são **chaves de política** — elas sobrescrevem as configurações do usuário, mas podem ser removidas de forma limpa.
-Afeta apenas builds do Windows 11 24H2 ou superiores (≥ 26100).
-
----
-
-## 04 — Desativar Telemetria
-
+### Modos de Energia do Sistema (`Eco` / `Balanced` / `High Performance`)
 **Risco: 🟢 Baixo**
 
-- Define `AllowTelemetry = 0` em dois caminhos de política.
-- No Windows 11 **Home**, a Microsoft pode forçar um mínimo de nível 1 (Básico) apesar da chave estar definida como 0. Isso é padrão do Windows. A chave ainda é escrita.
-- NÃO modifica o arquivo `hosts` (sem risco de bloquear os servidores de atualização do Windows).
-
-### Opcional: Bloqueio no arquivo Hosts
-Se você deseja bloquear pontos finais de telemetria em nível de rede, pode adicionar entradas manualmente em `C:\Windows\System32\drivers\etc\hosts`. Isso não é feito automaticamente porque pode, ocasionalmente, bloquear serviços legítimos da Microsoft (ex: CDNs de atualização que compartilham IPs).
+Alterna o esquema de energia ativo do Windows via `powercfg`. Planos de maior desempenho podem aumentar o consumo de energia e o ruído das ventoinhas em notebooks na bateria; retornar para **Balanced** ou **Eco** tem efeito imediato.
 
 ---
 
-## 05 — Plano de Energia
+## Scripts de System Tweaks (`src/Bitshift/Scripts/`)
 
+> [!IMPORTANT]
+> Comece sempre pelo **`01_restore_point.bat`** antes de combinar vários ajustes. A maioria das alterações de registro, serviços, energia e visual pode ser desfeita a qualquer momento via **`10_undo_all.bat`**.
+
+### 01 — Criar Ponto de Restauração (`01_restore_point.bat`)
+**Risco: 🟢 Nenhum**
+
+Cria um ponto de restauração nativo do Windows (`WMI` / `Checkpoint-Computer`) antes de aplicar mudanças no Registro ou serviços. Exige privilégios de Administrador e a Proteção do Sistema ativada na unidade principal.
+
+### 02 — Serviços → Manual (`02_services_manual.bat`)
 **Risco: 🟢 Baixo**
 
-- O plano de Alto Desempenho consome mais energia — relevante apenas para notebooks na bateria.
-- Desativar a hibernação remove o arquivo `hiberfil.sys` (~tamanho da sua RAM). Isso é irreversível a partir deste script; execute `10_undo_all.bat` ou rode `powercfg /h on` manualmente.
-- Desativar o "Fast Startup" (Inicialização Rápida) significa um desligamento ligeiramente mais lento. Isso é intencional — a Inicialização Rápida é uma hibernação híbrida que pode causar problemas de estado em drivers ao ligar o PC.
+Define `start=demand` (Manual), e **não** `start=disabled`. Os serviços continuam iniciando sob demanda sempre que o Windows ou algum aplicativo solicitar explicitamente.
 
----
+| Serviço | Padrão | Alterado para | Impacto quando parado |
+| :--- | :--- | :--- | :--- |
+| `SysMain` | Automático | Manual | Sem pré-carregamento em segundo plano (efeito desprezível em SSDs NVMe/SATA). |
+| `WSearch` | Automático | Manual | Indexação em segundo plano pausada; a busca de arquivos continua funcionando. |
+| `DiagTrack` | Automático | Manual | Interrompe envios de telemetria em segundo plano. |
+| `XblAuthManager` | Automático | Manual | O login no Xbox Live pode solicitar confirmação ou levar um instante ao abrir pela primeira vez. |
+| `RemoteRegistry` | Automático | Manual | Desativa a edição remota do Registro. |
 
-## 06 — Ajustes Visuais
+### 03 — Desativar Windows Recall (`03_disable_recall.bat`)
+**Risco: 🟢 Baixo**
 
-**Risco: 🟢 Baixo / 🟢 Nenhum**
+Grava `DisableAIDataAnalysis = 1` nas chaves de Diretiva de Grupo:
+* `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI`
+* `HKCU\Software\Policies\Microsoft\Windows\WindowsAI`
 
-Todas as alterações são feitas em `HKCU` (apenas para o usuário atual). A suavização de fontes ClearType é explicitamente preservada para manter a boa legibilidade.
-O Explorer (Windows) é reiniciado automaticamente — a barra de tarefas piscará brevemente.
+São chaves de política que podem ser removidas de forma limpa via `10_undo_all.bat`. Afeta compilações do Windows 11 24H2+ (`>= 26100`).
 
----
+### 04 — Desativar Telemetria (`04_disable_telemetry.bat`)
+**Risco: 🟢 Baixo**
 
-## 07 — Ajustes de Rede
+* Define `AllowTelemetry = 0` nas políticas de `DataCollection` do Windows.
+* No Windows 11 **Home**, a Microsoft impõe o nível mínimo `1` (Básico) mesmo quando configurado como `0`.
+* **Não** edita `C:\Windows\System32\drivers\etc\hosts`, evitando bloqueios acidentais no Windows Update ou CDNs da Microsoft Store.
 
+### 05 — Plano de Energia Alto Desempenho (`05_power_plan.bat`)
+**Risco: 🟢 Baixo**
+
+* Ativa o plano de Alto Desempenho e reduz a latência de suspensão de USB/disco (aumenta o consumo em repouso em notebooks fora da tomada).
+* Desativar a hibernação remove o arquivo `hiberfil.sys`; reative quando quiser via `10_undo_all.bat` ou `powercfg /h on`.
+* Desativar a Inicialização Rápida torna o desligamento a frio ligeiramente mais lento em troca de uma inicialização mais limpa de kernel e drivers no boot.
+
+### 06 — Ajustes Visuais (`06_visual_tweaks.bat`)
+**Risco: 🟢 Baixo**
+
+Todas as alterações atuam apenas em `HKCU` (usuário atual). A suavização de fontes ClearType é preservada. O Windows Explorer pode reiniciar brevemente para aplicar imediatamente os atrasos reduzidos de menu e barra de tarefas.
+
+### 07 — Ajustes de Rede (`07_network_tweaks.bat`)
 **Risco: 🟡 Médio**
 
-- **Algoritmo Nagle desativado**: Pode aumentar ligeiramente o uso de largura de banda de upload (mais pacotes pequenos). Benéfico para jogos, videochamadas e SSH. Sem desvantagens para a maioria das conexões de banda larga.
-- **ECN desativado**: Alguns roteadores raros não suportam ECN e podem derrubar conexões. Desativar isso evita esse caso isolado.
-- **NetworkThrottlingIndex**: Definir como `0xFFFFFFFF` remove o estrangulamento em segundo plano do Windows em streams de multimídia. Benéfico para jogos e softwares de áudio (DAWs).
+* **Algoritmo de Nagle desativado (`TcpNoDelay` / `TcpAckFrequency`):** reduz latência em jogos, chamadas de voz e SSH, com pequeno aumento na sobrecarga de pacotes curtos.
+* **ECN desativado:** evita perda de pacotes em roteadores domésticos mais antigos que tratam mal as flags ECN.
+* **`NetworkThrottlingIndex = 0xFFFFFFFF`:** remove a limitação de banda em segundo plano aplicada pelo Windows para fluxos multimídia.
 
----
-
-## 08 — Ajustes de Privacidade
-
+### 08 — Ajustes de Privacidade (`08_privacy_tweaks.bat`)
 **Risco: 🟢 Nenhum**
 
-Todas as chaves são de nível de usuário (`HKCU`) ou chaves de política que o Windows lê, mas das quais não depende para estabilidade.
-O acesso à câmera/microfone **não** é alterado — eles continuam controláveis pelo usuário em Configurações > Privacidade.
+Atua em `HKCU` e chaves de Diretiva de Grupo para ID de publicidade, sugestões no menu Iniciar e telemetria de digitação. As permissões de câmera e microfone em **Configurações do Windows → Privacidade** permanecem inalteradas.
 
----
-
-## 09 — Auditoria de Inicialização
-
-**Risco: Nenhum (somente leitura)**
-
-Exibe uma lista de entradas de registro de inicialização e tarefas agendadas. Nenhuma alteração é feita.
-
----
-
-## 10 — Desfazer Tudo
-
-**Risco: 🟢 Nenhum**
-
-Restaura os padrões **excluindo chaves de política** (a abordagem mais limpa — evita escrever valores incorretos).
-Os serviços são revertidos para o estado padrão de fábrica correto (`Automático` ou `Manual`). Os efeitos visuais voltam para "Deixar o Windows escolher".
-
----
-
-## 11 — Remover Bloatware
-
+### 09 — Limpeza de Inicialização (`09_startup_cleanup.bat`)
 **Risco: 🟢 Baixo**
 
-Remove aplicativos UWP pré-instalados via PowerShell. Não afeta componentes cruciais do sistema operacional. O script pausa para perguntar se a Xbox Game Bar (que possui funcionalidade nativa de gravação de tela) deve ser removida. Todos os aplicativos podem ser reinstalados livremente através da Microsoft Store.
+Remove chaves de atraso artificial de inicialização (`Serialize\StartupDelayInMSec`) e audita entradas de startup sem apagar aplicativos do usuário.
 
----
+### 10 — Desfazer Tudo (`10_undo_all.bat`)
+**Risco: 🟢 Nenhum**
 
-## 12 — Limpeza de Sistema e Rede
+Reverte os ajustes removendo as chaves de Diretiva de Grupo adicionadas, restaurando os tipos padrão de inicialização dos serviços do Windows 11 (`auto` / `demand`), restabelecendo o plano Equilibrado e devolvendo os efeitos visuais para *"Deixar o Windows escolher"*.
 
-**Risco: Nenhum**
+### 11 — Remover Bloatware (`11_remove_bloatware.bat`)
+**Risco: 🟢 Baixo**
 
-Esvazia pastas temporárias oficiais do Windows (`%TEMP%`, `C:\Windows\Temp`), limpa o cache de resolução de DNS do adaptador de rede, exclui o cache de download de atualizações limpas do Windows e esvazia a lixeira globalmente. Essencialmente equivale ao uso de um limpador padrão do Windows, sem risco aos dados do usuário ou arquivos de sistema.
+Remove aplicativos UWP pré-instalados via PowerShell sem tocar em dependências essenciais do sistema. Aplicativos removidos podem ser reinstalados a qualquer momento pela Microsoft Store.
+
+### 12 — Limpeza Profunda de Cache e Temporários (`12_system_cleanup.bat`)
+**Risco: 🟢 Nenhum**
+
+Limpa pastas temporárias oficiais do Windows (`%TEMP%`, `C:\Windows\Temp`), esvazia o cache do resolvedor DNS, remove caches antigos de download do Windows Update e limpa despejos temporários com segurança.
+
+### 13 — Debloat Completo do Windows 11 (`13_win11_debloat.bat`)
+**Risco: 🟡 Médio**
+
+Combina a remoção de bloatware UWP com a desativação de Copilot, Recall, Widgets da barra de tarefas e sugestões patrocinadas no Iniciar/Busca.
+
+> [!CAUTION]
+> Como diversos recursos de consumo são desativados em conjunto, crie um Ponto de Restauração (`01_restore_point.bat`) antes da execução. Aplicativos individuais continuam disponíveis para reinstalação na Microsoft Store.
+
+### 14 — Verificador de Arquivos do Sistema (`14_repair_sfc.bat`)
+**Risco: 🟢 Nenhum (Leitura/Reparo)**
+
+Executa o `sfc /scannow` nativo para verificar e reparar binários protegidos do Windows. Diagnóstico e reparo seguros; pode levar alguns minutos.
+
+### 15 — Reparo da Imagem do Sistema DISM (`15_repair_dism.bat`)
+**Risco: 🟢 Baixo**
+
+Executa `DISM /Online /Cleanup-Image /CheckHealth` e `/RestoreHealth` para reparar o repositório de componentes do Windows usando o Windows Update ou fontes locais de forma segura.
+
+### 16 — Verificação Online de Integridade do Disco (`16_repair_chkdsk.bat`)
+**Risco: 🟢 Nenhum (Leitura/Varredura Online)**
+
+Executa `chkdsk %SystemDrive% /scan` sem travar a unidade nem forçar reinicialização. Se encontrar corrupção, retorna um código de saída indicando que uma varredura offline `/f` na próxima reinicialização é recomendada.
+
+### 17 — Reparar Componentes do Windows Update (`17_repair_wu_reset.bat`)
+**Risco: 🟢 Baixo**
+
+Para temporariamente `wuauserv`, `bits` e `cryptsvc`, limpa os caches de `SoftwareDistribution\Download` e `catroot2` e reinicia os serviços normalmente. Não remove atualizações já instaladas.
+
+### 18 — Limpar DNS e Cache de Rede (`18_network_flush_dns.bat`)
+**Risco: 🟢 Nenhum**
+
+Executa `ipconfig /flushdns`, `ipconfig /registerdns`, `netsh interface ip delete arpcache` e `nbtstat -R` sem derrubar conexões de rede ativas.
+
+### 19 — Desativar Economia de Energia Ethernet e EEE (`19_network_disable_eee.bat`)
+**Risco: 🟢 Baixo**
+
+Desativa Energy-Efficient Ethernet (`*EEE` / `EEELinkAdvertisement`), Green Ethernet, `PowerSavingMode` e desligamento do adaptador (`PnPCapabilities = 24`) em placas Ethernet físicas via PowerShell para evitar micro-quedas ou picos de latência ao sair de repouso. Aumenta ligeiramente o consumo ocioso da placa de rede; reversível via `10_undo_all.bat`.

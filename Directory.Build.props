@@ -1,0 +1,25 @@
+<Project>
+  <!--
+    Single Source of Truth for BitShift version across:
+    - Assembly / File / InformationalVersion metadata
+    - Frontend UI (About & Support, Window/Update badges via AppVersionProvider)
+    - Backend payloads (Supabase feedback p_app_version & GitHub API User-Agent)
+    - Windows app.manifest assemblyIdentity
+    - GitHub Actions CI/CD (.github/workflows/release-windows.yml)
+    Change ONLY BitshiftVersion below to bump the entire project.
+  -->
+  <PropertyGroup>
+    <BitshiftVersion Condition="'$(BitshiftVersion)' == ''">4.5.0</BitshiftVersion>
+    <_BitshiftNumericVersion>$([System.String]::Copy('$(BitshiftVersion)').Split('-')[0])</_BitshiftNumericVersion>
+
+    <Version Condition="'$(Version)' == ''">$(BitshiftVersion)</Version>
+    <InformationalVersion Condition="'$(InformationalVersion)' == ''">$(BitshiftVersion)</InformationalVersion>
+    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">$(_BitshiftNumericVersion).0</AssemblyVersion>
+    <FileVersion Condition="'$(FileVersion)' == ''">$(_BitshiftNumericVersion).0</FileVersion>
+
+    <!-- Strict compiler hygiene: treat warnings as errors during development and CI -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-minimum</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="100%" height="100%">
+  <defs>
+    <linearGradient id="rainFade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="18%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="82%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <mask id="rainMask">
+      <rect width="1200" height="400" fill="url(#rainFade)" />
+    </mask>
+
+    <clipPath id="cardClip">
+      <rect width="1200" height="400" />
+    </clipPath>
+
+    <text id="binA" font-family="Consolas, 'Cascadia Code', monospace" font-size="13" fill="#38BDF8">
+      <tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">1</tspan>
+      <tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan>
+      <tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan>
+      <tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">1</tspan>
+      <tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan>
+    </text>
+    <text id="binB" font-family="Consolas, 'Cascadia Code', monospace" font-size="13" fill="#0078D4">
+      <tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">0</tspan>
+      <tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan>
+      <tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan>
+      <tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">0</tspan>
+      <tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan>
+    </text>
+    <text id="binC" font-family="Consolas, 'Cascadia Code', monospace" font-size="12" fill="#60A5FA">
+      <tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan>
+      <tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan>
+      <tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">0</tspan>
+      <tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">1</tspan>
+      <tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">0</tspan><tspan x="0" dy="20">1</tspan><tspan x="0" dy="20">0</tspan>
+    </text>
+  </defs>
+
+  <style>
+    .title { font: 800 62px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: -1px; }
+    .subtitle { font: 600 16px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 2.2px; }
+    .tagline { font: 400 17px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .pill-text { font: 600 13px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .ui-label { font: 700 11px 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 0.9px; }
+    .ui-mono { font: 600 12px Consolas, 'Cascadia Code', monospace; }
+
+    @keyframes fall {
+      from { transform: translateY(0px); }
+      to { transform: translateY(400px); }
+    }
+    .rain-fast   { animation: fall 9s linear infinite; }
+    .rain-med    { animation: fall 13s linear infinite; }
+    .rain-slow   { animation: fall 17s linear infinite; }
+    .rain-xslow  { animation: fall 21s linear infinite; }
+
+    .chevron-top { animation: bitShiftTop 3.2s ease-in-out infinite; }
+    .chevron-bottom { animation: bitShiftBottom 3.2s ease-in-out infinite; }
+    @keyframes bitShiftTop {
+      0%, 100% { transform: translateX(0px); }
+      45%, 55% { transform: translateX(2.5px); }
+    }
+    @keyframes bitShiftBottom {
+      0%, 100% { transform: translateX(0px); }
+      55%, 65% { transform: translateX(2.5px); }
+    }
+
+    .bar-cpu { transform-origin: 0 0; animation: cpuLoad 5s ease-in-out infinite; }
+    @keyframes cpuLoad {
+      0%, 100% { transform: scaleX(0.18); }
+      35% { transform: scaleX(0.36); }
+      70% { transform: scaleX(0.14); }
+    }
+
+    .bar-ram { transform-origin: 0 0; animation: ramPurge 6s ease-in-out infinite; }
+    @keyframes ramPurge {
+      0%, 25% { transform: scaleX(0.76); }
+      45%, 75% { transform: scaleX(0.36); }
+      100% { transform: scaleX(0.76); }
+    }
+
+    .bar-gpu { transform-origin: 0 0; animation: gpuLoad 7s ease-in-out infinite; }
+    @keyframes gpuLoad {
+      0%, 100% { transform: scaleX(0.24); }
+      50% { transform: scaleX(0.32); }
+    }
+
+    .cursor { animation: blink 1.1s step-end infinite; }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+  </style>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="400" fill="#0B111E" />
+
+    <g mask="url(#rainMask)">
+      <g transform="translate(32, 0)" opacity="0.14"><g class="rain-slow" style="animation-delay:-3s"><use href="#binA" y="0" /><use href="#binA" y="-400" /></g></g>
+      <g transform="translate(110, 0)" opacity="0.09"><g class="rain-med" style="animation-delay:-8s"><use href="#binB" y="0" /><use href="#binB" y="-400" /></g></g>
+      <g transform="translate(195, 0)" opacity="0.12"><g class="rain-xslow" style="animation-delay:-5s"><use href="#binC" y="0" /><use href="#binC" y="-400" /></g></g>
+      <g transform="translate(285, 0)" opacity="0.08"><g class="rain-fast" style="animation-delay:-2s"><use href="#binA" y="0" /><use href="#binA" y="-400" /></g></g>
+      <g transform="translate(375, 0)" opacity="0.11"><g class="rain-slow" style="animation-delay:-11s"><use href="#binB" y="0" /><use href="#binB" y="-400" /></g></g>
+      <g transform="translate(465, 0)" opacity="0.10"><g class="rain-med" style="animation-delay:-4s"><use href="#binC" y="0" /><use href="#binC" y="-400" /></g></g>
+      <g transform="translate(555, 0)" opacity="0.15"><g class="rain-fast" style="animation-delay:-6s"><use href="#binA" y="0" /><use href="#binA" y="-400" /></g></g>
+      <g transform="translate(635, 0)" opacity="0.18"><g class="rain-med" style="animation-delay:-1s"><use href="#binB" y="0" /><use href="#binB" y="-400" /></g></g>
+      <g transform="translate(725, 0)" opacity="0.12"><g class="rain-xslow" style="animation-delay:-9s"><use href="#binC" y="0" /><use href="#binC" y="-400" /></g></g>
+      <g transform="translate(820, 0)" opacity="0.14"><g class="rain-slow" style="animation-delay:-7s"><use href="#binA" y="0" /><use href="#binA" y="-400" /></g></g>
+      <g transform="translate(915, 0)" opacity="0.11"><g class="rain-fast" style="animation-delay:-3s"><use href="#binB" y="0" /><use href="#binB" y="-400" /></g></g>
+      <g transform="translate(1010, 0)" opacity="0.15"><g class="rain-med" style="animation-delay:-10s"><use href="#binC" y="0" /><use href="#binC" y="-400" /></g></g>
+      <g transform="translate(1095, 0)" opacity="0.18"><g class="rain-slow" style="animation-delay:-4s"><use href="#binA" y="0" /><use href="#binA" y="-400" /></g></g>
+      <g transform="translate(1162, 0)" opacity="0.13"><g class="rain-fast" style="animation-delay:-7s"><use href="#binB" y="0" /><use href="#binB" y="-400" /></g></g>
+    </g>
+
+    <g transform="translate(68, 92) scale(2.15)">
+      <rect x="4" y="2" width="6" height="28" fill="#FFFFFF" />
+      <path class="chevron-top" d="M12,2 H20 L28,8 L20,14 H12 L20,8 Z" fill="#0078D4" />
+      <path class="chevron-bottom" d="M12,18 H20 L28,24 L20,30 H12 L20,24 Z" fill="#38BDF8" />
+    </g>
+
+    <text x="158" y="148" class="title">
+      <tspan fill="#FFFFFF">Bit</tspan><tspan fill="#38BDF8">Shift</tspan>
+    </text>
+
+    <text x="72" y="202" class="subtitle" fill="#60A5FA">TELEMETRIA &amp; OTIMIZAÇÃO MODERNA PARA WINDOWS</text>
+    <text x="72" y="240" class="tagline" fill="#CBD5E1">Leve  •  Zero Drivers de Kernel  •  100% Código Aberto</text>
+
+    <g transform="translate(72, 274)">
+      <rect x="0" y="0" width="90" height="32" fill="#111A2E" stroke="#243554" stroke-width="1" />
+      <text x="45" y="21" text-anchor="middle" class="pill-text" fill="#E2E8F0">.NET 10</text>
+
+      <rect x="102" y="0" width="90" height="32" fill="#111A2E" stroke="#243554" stroke-width="1" />
+      <text x="147" y="21" text-anchor="middle" class="pill-text" fill="#E2E8F0">WPF-UI</text>
+
+      <rect x="204" y="0" width="142" height="32" fill="#111A2E" stroke="#243554" stroke-width="1" />
+      <text x="275" y="21" text-anchor="middle" class="pill-text" fill="#E2E8F0">User-Mode Seguro</text>
+
+      <rect x="358" y="0" width="108" height="32" fill="#111A2E" stroke="#243554" stroke-width="1" />
+      <text x="412" y="21" text-anchor="middle" class="pill-text" fill="#38BDF8">Licença MIT</text>
+    </g>
+
+    <g transform="translate(712, 66)">
+      <rect x="0" y="0" width="420" height="268" fill="#0D131F" stroke="#1E293B" stroke-width="1.5" />
+
+      <path d="M 1 34 H 419" stroke="#1E293B" stroke-width="1" />
+      <g transform="translate(16, 9) scale(0.5)">
+        <rect x="4" y="2" width="6" height="28" fill="#FFFFFF" />
+        <path d="M12,2 H20 L28,8 L20,14 H12 L20,8 Z" fill="#0078D4" />
+        <path d="M12,18 H20 L28,24 L20,30 H12 L20,24 Z" fill="#38BDF8" />
+      </g>
+      <text x="38" y="22" class="pill-text" fill="#E2E8F0">BitShift</text>
+
+      <line x1="354" y1="17" x2="364" y2="17" stroke="#64748B" stroke-width="1.3" />
+      <rect x="376" y="13" width="8" height="8" fill="none" stroke="#64748B" stroke-width="1.3" />
+      <path d="M396 13 L404 21 M404 13 L396 21" stroke="#64748B" stroke-width="1.3" />
+
+      <rect x="18" y="48" width="384" height="48" fill="#131B2B" stroke="#1E293B" stroke-width="1" />
+      <text x="32" y="67" class="ui-label" fill="#94A3B8">CPU</text>
+      <rect x="32" y="78" width="356" height="7" fill="#1E293B" />
+      <g transform="translate(32, 78)">
+        <rect class="bar-cpu" x="0" y="0" width="356" height="7" fill="#3B82F6" />
+      </g>
+
+      <rect x="18" y="106" width="384" height="48" fill="#131B2B" stroke="#1E293B" stroke-width="1" />
+      <text x="32" y="125" class="ui-label" fill="#94A3B8">RAM • STANDBY LIST</text>
+      <rect x="32" y="136" width="356" height="7" fill="#1E293B" />
+      <g transform="translate(32, 136)">
+        <rect class="bar-ram" x="0" y="0" width="356" height="7" fill="#10B981" />
+      </g>
+
+      <rect x="18" y="164" width="384" height="48" fill="#131B2B" stroke="#1E293B" stroke-width="1" />
+      <text x="32" y="183" class="ui-label" fill="#94A3B8">GPU • VRAM</text>
+      <rect x="32" y="194" width="356" height="7" fill="#1E293B" />
+      <g transform="translate(32, 194)">
+        <rect class="bar-gpu" x="0" y="0" width="356" height="7" fill="#F59E0B" />
+      </g>
+
+      <rect x="18" y="224" width="384" height="28" fill="#090D16" stroke="#1E293B" stroke-width="1" />
+      <text x="30" y="242" class="ui-mono" fill="#94A3B8">&gt; StandbyList purged ... OK</text>
+      <rect class="cursor" x="234" y="232" width="7" height="12" fill="#38BDF8" />
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,478 @@
+<UserControl x:Class="Bitshift.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="820" d:DesignWidth="1100">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="0,0,18,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /> <!-- Header & Top Actions -->
+                <RowDefinition Height="Auto" /> <!-- Feedback / State Banners -->
+                <RowDefinition Height="Auto" /> <!-- 2x2 Hardware Cards: CPU, GPU, RAM, Storage -->
+                <RowDefinition Height="Auto" /> <!-- Collapsible General System Specs -->
+            </Grid.RowDefinitions>
+
+            <!-- ── Header Row (Reference Layout) ── -->
+            <Grid Grid.Row="0" Margin="0,0,0,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Style="{StaticResource Text2XL}" Text="{Binding TitleLabel}" />
+                    <TextBlock Style="{StaticResource TextSm}" Text="{Binding DescriptionLabel}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <!-- Action Buttons: Copy + Export (General Specs lives directly below as an expandable extension) -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Command="{Binding CopySpecsCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,8,0" Padding="12,7">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE8C8;" Style="{StaticResource FluentIconSm}" Margin="0,0,6,0"/>
+                            <TextBlock Text="{Binding CopySpecsBtnLabel}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Command="{Binding ExportSpecsCommand}" Style="{StaticResource OutlineButton}" Padding="12,7">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xEDE1;" Style="{StaticResource FluentIconSm}" Margin="0,0,6,0"/>
+                            <TextBlock Text="{Binding ExportSpecsBtnLabel}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- ── Status / Loading / Error / Action Feedback Banners ── -->
+            <StackPanel Grid.Row="1">
+                <!-- Loading State -->
+                <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,14"
+                        Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding LoadingMessage}" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" FontFamily="{StaticResource MonoFont}"/>
+                </Border>
+
+                <!-- Error State -->
+                <Border Background="{DynamicResource StatusDangerBgBrush}" BorderBrush="{DynamicResource StatusDangerBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,14"
+                        Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{Binding ErrorMessage}" Foreground="{DynamicResource StatusDangerBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                        <Button Grid.Column="1" Content="{Binding RetryBtnLabel}" Command="{Binding RetryCommand}" Style="{StaticResource OutlineButton}" Padding="12,5"/>
+                    </Grid>
+                </Border>
+
+                <!-- Copy / Export Feedback -->
+                <Border Background="{DynamicResource StatusSuccessBgBrush}" BorderBrush="{DynamicResource StatusSuccessBrush}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,14"
+                        Visibility="{Binding ActionFeedback, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding ActionFeedback}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="12" FontFamily="{StaticResource MonoFont}"/>
+                </Border>
+            </StackPanel>
+
+            <!-- ── 2x2 Hardware Cards Grid (CPU, GPU, RAM, Storage) ── -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- ── 1. PROCESSOR (CPU) ── -->
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardStyle}" VerticalAlignment="Stretch">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE7F8;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusInfoBrush}" FontSize="14"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding CpuCardTitle}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
+                                <TextBlock Text="{Binding CpuModel}" ToolTip="{Binding CpuModel}" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Simple Bar Telemetry -->
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource InnerBoxRadius}" Padding="12,10" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="{Binding CurrentLoadLabel}" Style="{StaticResource MonoLabelStyle}"/>
+                                    <TextBlock Text="{Binding CpuUsage, StringFormat={}{0:F1}%}" Style="{StaticResource MonoValueStyle}" FontSize="13"/>
+                                </Grid>
+                                <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding CpuUsage}" Foreground="{DynamicResource StatusInfoBrush}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Linear Specs -->
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding ManufacturerLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CpuManufacturer}" ToolTip="{Binding CpuManufacturer}" Style="{StaticResource SpecValueStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding CoresThreadsLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CpuCoresThreads}" Style="{StaticResource MonoDataStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding BaseBoostLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CpuBaseBoost}" ToolTip="{Binding CpuBaseBoost}" Style="{StaticResource MonoDataStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding CacheL3Label}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CpuCacheL3}" Style="{StaticResource MonoDataStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="4" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding SocketLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CpuSocket}" Style="{StaticResource MonoDataStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="5" Padding="0,6,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding VirtualizationLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding CpuVirtualization}" Style="{StaticResource SpecValueStyle}"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 2. GRAPHICS CARD (GPU) ── -->
+                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Stretch">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE7F4;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusWarningBrush}" FontSize="14"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding GpuCardTitle}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
+                                <TextBlock Text="{Binding GpuModel}" ToolTip="{Binding GpuModel}" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Simple Bar Telemetry -->
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource InnerBoxRadius}" Padding="12,10" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding GpuVramUsedGB, StringFormat={}{0:F1}}" Style="{StaticResource MonoLabelStyle}"/>
+                                        <TextBlock Text=" / " Style="{StaticResource MonoLabelStyle}"/>
+                                        <TextBlock Text="{Binding GpuVramTotalGB, StringFormat={}{0:F1} GB VRAM}" Style="{StaticResource MonoLabelStyle}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding GpuVramUsagePercentage, StringFormat={}{0:F0}%}" Style="{StaticResource MonoValueStyle}" FontSize="13"/>
+                                </Grid>
+                                <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding GpuVramUsagePercentage}" Foreground="{DynamicResource StatusWarningBrush}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Linear Specs -->
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding GpuVramLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding GpuVram}" Style="{StaticResource MonoDataStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding GpuDirectXLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding GpuDirectX}" Style="{StaticResource SpecValueStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding GpuDriverLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding GpuDriver}" ToolTip="{Binding GpuDriver}" Style="{StaticResource MonoDataStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding GpuMonitorLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding GpuMonitor}" ToolTip="{Binding GpuMonitor}" Style="{StaticResource SpecValueStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="4" Padding="0,6,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding GpuDisplayLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding GpuResolution}" ToolTip="{Binding GpuResolution}" Style="{StaticResource MonoDataStyle}"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 3. INSTALLED MEMORY (RAM) ── -->
+                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource CardStyle}" VerticalAlignment="Stretch">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE950;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource StatusSuccessBrush}" FontSize="14"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding RamCardTitle}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
+                                <TextBlock Text="{Binding RamSummary}" ToolTip="{Binding RamSummary}" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Simple Bar Telemetry -->
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource InnerBoxRadius}" Padding="12,10" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding RamUsedGB, StringFormat={}{0:F1}}" Style="{StaticResource MonoLabelStyle}"/>
+                                        <TextBlock Text=" / " Style="{StaticResource MonoLabelStyle}"/>
+                                        <TextBlock Text="{Binding RamTotalGB, StringFormat={}{0:F1} GB}" Style="{StaticResource MonoLabelStyle}"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding RamUsagePercentage, StringFormat={}{0:F0}%}" Style="{StaticResource MonoValueStyle}" FontSize="13"/>
+                                </Grid>
+                                <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding RamUsagePercentage}" Foreground="{DynamicResource StatusSuccessBrush}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Linear Specs -->
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding TotalCapacityLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding RamTotalCapacity}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding MemTypeLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding RamType}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="2" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding MemSpeedLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding RamSpeed}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="3" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding MemSlotsLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding RamSlots}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="4" Padding="0,6,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding MemPartNoLabel}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding RamPartNumber}" ToolTip="{Binding RamPartNumber}" Style="{StaticResource MonoValueStyle}"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 4. STORAGE (DISK) ── -->
+                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Stretch">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="8" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" Margin="0,0,12,0">
+                                <TextBlock Text="&#xEDA2;" Style="{StaticResource FluentIcon}" Foreground="{DynamicResource AccentTextBrush}" FontSize="14"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding DiskCardTitle}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}"/>
+                                <TextBlock Text="{Binding PrimaryDiskSummary}" ToolTip="{Binding PrimaryDiskSummary}" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Simple Bar Telemetry -->
+                        <Border Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="{StaticResource InnerBoxRadius}" Padding="12,10" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="{Binding DiskActivityLabel}" Style="{StaticResource MonoLabelStyle}"/>
+                                    <TextBlock Text="{Binding DiskActiveTime, StringFormat={}{0:F1}%}" Style="{StaticResource MonoValueStyle}" FontSize="13"/>
+                                </Grid>
+                                <ProgressBar Style="{StaticResource FlatBarStyle}" Value="{Binding DiskActiveTime}" Foreground="{DynamicResource AccentBrush}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Storage Drives List OR Empty State -->
+                        <TextBlock Text="{Binding NoDisksLabel}" Style="{StaticResource MonoLabelStyle}" Padding="0,8"
+                                   Visibility="{Binding HasNoStorage, Converter={StaticResource BoolToVis}}"/>
+
+                        <ItemsControl ItemsSource="{Binding StorageItems}"
+                                      Visibility="{Binding HasNoStorage, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Label}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Value}" ToolTip="{Binding Value}" Style="{StaticResource MonoValueStyle}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ── Expandable Extension: General System Specifications ── -->
+            <StackPanel Grid.Row="3" Margin="0,18,0,0">
+                <Button Command="{Binding ToggleGeneralSpecsCommand}" Cursor="Hand" HorizontalContentAlignment="Stretch" Padding="16,13">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+                            <Setter Property="BorderThickness" Value="1" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="12" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ShowGeneralSpecs}" Value="True">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding GeneralSpecsSectionLabel}" Foreground="{DynamicResource ForegroundBrush}" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding GeneralSpecsSummaryLabel}" Foreground="{DynamicResource TextMutedBrush}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                            <TextBlock Text="{Binding GeneralSpecsToggleLabel}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock FontSize="11" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource FluentIconSm}">
+                                        <Setter Property="Text" Value="&#xE70D;" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ShowGeneralSpecs}" Value="True">
+                                                <Setter Property="Text" Value="&#xE70E;" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </Button>
+
+                <ItemsControl ItemsSource="{Binding GeneralSpecCategories}" Margin="0,12,-12,0"
+                              Visibility="{Binding ShowGeneralSpecs, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource TextSm}" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}" Margin="0,0,0,10"/>
+                                    <ItemsControl ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1" Padding="0,5">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" Style="{StaticResource MonoLabelStyle}" Margin="0,0,10,0"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Value}" ToolTip="{Binding Value}" Style="{StaticResource SpecValueStyle}"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
