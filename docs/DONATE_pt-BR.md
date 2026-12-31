@@ -21,10 +21,12 @@
 
 ## Meios de Contribuição
 
-| Plataforma | Indicação | Dados / Link |
+| Plataforma | Método | Link |
 | :--- | :--- | :--- |
-| **LivePix** | Pix | https://livepix.gg/alyson256
-| **Ko-fi** | Cartão / PayPal | [ko-fi.com/alyson256](https://ko-fi.com/alyson256) |
+| **LivePix** | Brasil (Pix • taxa da plataforma) | [livepix.gg/alyson256](https://livepix.gg/alyson256) |
+| **Ko-fi** | Internacional (Cartão / PayPal) | [ko-fi.com/alyson256](https://ko-fi.com/alyson256) |
+
+---
 
 ## Outras Formas Gratuitas de Apoiar
 

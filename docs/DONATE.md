@@ -21,10 +21,10 @@
 
 ## Ways to Support
 
-| Method | Best For | Details / Link |
+| Platform | Payment Method | Link |
 | :--- | :--- | :--- |
-| **Ko-fi** | Credit/Debit Card & PayPal | [ko-fi.com/alyson256](https://ko-fi.com/alyson256) |
-| **LivePix** | Brazil Pix | https://livepix.gg/alyson256
+| **Ko-fi** | International (Card / PayPal) | [ko-fi.com/alyson256](https://ko-fi.com/alyson256) |
+| **LivePix** | Brazil (Pix • platform fee applies) | [livepix.gg/alyson256](https://livepix.gg/alyson256) |
 
 ---
 
