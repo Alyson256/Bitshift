@@ -54,7 +54,7 @@ Na tela *"Vamos conectar você a uma rede"*, pressione `Shift + F10` para abrir 
 > **Mantenha o Windows Defender ativo:** nenhum ajuste de privacidade ou telemetria do BitShift desativa, pausa ou enfraquece a proteção nativa do Defender.
 
 > [!WARNING]
-> **Antivírus com monitoramento comportamental 24/7 ou protetores de Registro** (como Kaspersky, Bitdefender ou similares): valide primeiro o arquivo `SHA256SUMS.txt`, acompanhe o console ao vivo do BitShift para identificar bloqueios de escrita e nunca execute outros otimizadores simultaneamente (detalhes em [`RISKS_pt-BR.md`](./RISKS_pt-BR.md)).
+> **Windows SmartScreen & Antivírus 24/7:** como o BitShift ainda é distribuído sem assinatura digital enquanto constrói adoção comunitária para certificação open-source gratuita, o Windows SmartScreen pode alertar na primeira execução (**Mais informações → Executar assim mesmo** após validar `SHA256SUMS.txt` — veja [`SECURITY.md`](../SECURITY.md#code-signing--windows-smartscreen-notice)). Em suítes com monitoramento comportamental 24/7 ou protetores de Registro (como Kaspersky, Bitdefender ou similares), acompanhe o console ao vivo do BitShift para identificar bloqueios de escrita e nunca execute outros otimizadores simultaneamente (detalhes em [`RISKS_pt-BR.md`](./RISKS_pt-BR.md)).
 
 * **Opcional:** desative *"Envio automático de amostra"* na **Segurança do Windows** se preferir evitar uploads automáticos.
 * **Instalação rápida e limpa de utilitários essenciais via `winget`:**

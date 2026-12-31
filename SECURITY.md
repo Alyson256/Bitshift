@@ -25,9 +25,22 @@ BitShift is 100% open-source (MIT License) with **zero background telemetry, zer
 * The optional in-app feedback form is triggered solely by explicit user action and transmits only the star rating, optional text message, UI language, and app version — never usernames, file paths, or hardware identifiers.
 * The optional update check performs a read-only request to the public GitHub Releases API for `Alyson256/Bitshift`.
 
+## Code Signing & Windows SmartScreen Notice
+
+> [!NOTE]
+> **Unsigned Open-Source Releases (SmartScreen Warning):** Official BitShift releases are currently **not digitally signed**, so Windows may display a **Microsoft Defender SmartScreen** prompt (*"Windows protected your PC"*) on first launch. This is **not** a malware detection — it happens solely because BitShift is an independent open-source project still building the public adoption and community visibility required for a free **SignPath Foundation** certificate (or equivalent open-source CA).
+
+### How to Verify Before Running
+
+1. **Verify checksums:** compare the downloaded archive and `Bitshift.exe` against the CI-generated `SHA256SUMS.txt` attached to every GitHub Release.
+2. **Audit the CI build:** inspect the public build logs in [GitHub Actions](https://github.com/Alyson256/Bitshift/actions) (`release-windows.yml`) confirming all automated xUnit tests and script SHA-256 checks passed.
+3. **Or build from source:** clone this repository and run `dotnet publish src/Bitshift/Bitshift.csproj -c Release -r win-x64 --self-contained true` locally.
+
+Once verified, you can proceed through the SmartScreen prompt via **More info → Run anyway**.
+
 ## Code Signing Policy
 
-> **Status:** Code signing certificate application with the **SignPath Foundation** is currently **pending approval**. Until approved, release artifacts are distributed with CI-generated `SHA256SUMS.txt` checksums. Once approved, official releases will be signed with: *Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).*
+> **Status:** Currently distributing unsigned reproducible CI builds with `SHA256SUMS.txt`. BitShift intends to reapply for free **SignPath Foundation** code signing once the project reaches broader public community adoption.
 
 ### Team Roles & Members
 
@@ -38,14 +51,14 @@ BitShift is 100% open-source (MIT License) with **zero background telemetry, zer
 
 ### Scope of Signed Artifacts
 
-* **Signed (upon approval):** first-party Windows release binary (`Bitshift.exe`) built directly from this repository.
+* **Target artifact (once code signing is enabled):** first-party Windows release binary (`Bitshift.exe`) built directly from this repository.
 * **Not covered by the project certificate:** third-party Microsoft `.NET 10` runtime DLLs bundled in the self-contained package and standalone `.bat` scripts (which are instead protected by embedded SHA-256 verification via `ScriptIntegrityGuard` and published in `SHA256SUMS.txt`).
 
 ### Build Provenance & Pipeline Integrity
 
 * Official binaries are compiled exclusively on GitHub-hosted `windows-latest` runners via [`.github/workflows/release-windows.yml`](./.github/workflows/release-windows.yml) from SemVer tags (`vX.Y.Z`) on `main`.
 * The build workflow enforces `ContinuousIntegrationBuild=true`, `Deterministic=true`, `TreatWarningsAsErrors=true`, commit-SHA-pinned GitHub Actions, least-privilege `GITHUB_TOKEN` scopes, and automated xUnit verification (`dotnet test`) before packaging.
-* Private code signing keys are never stored on local developer machines.
+* Private code signing keys will never be stored on local developer machines.
 
 ## Reporting a Vulnerability
 

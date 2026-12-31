@@ -22,7 +22,7 @@
 **Risk: 🟡 Medium (Operational / Partial State)**
 
 > [!WARNING]
-> Because BitShift is not digitally signed yet and **System Tweaks** invokes native Windows tools (`cmd.exe`, `reg.exe`, `sc.exe`, `powershell.exe`, `powercfg.exe`) to modify `HKLM`/`HKCU` keys and services, **24/7 behavioral monitors and HIPS engines** (such as **Kaspersky System Watcher**, Bitdefender Advanced Threat Defense, or other endpoint/registry-guard tools) may intercept or revert changes mid-run.
+> Because BitShift is currently an unsigned open-source build (still building the public adoption required for free code signing via SignPath Foundation — see [`SECURITY.md`](../SECURITY.md#code-signing--windows-smartscreen-notice)), Windows may display a **SmartScreen** warning on first launch. In addition, because **System Tweaks** invokes native Windows tools (`cmd.exe`, `reg.exe`, `sc.exe`, `powershell.exe`, `powercfg.exe`) from `System32` to modify `HKLM`/`HKCU` keys and services, **24/7 behavioral monitors and HIPS engines** (such as **Kaspersky System Watcher**, Bitdefender Advanced Threat Defense, or other endpoint/registry-guard tools) may intercept or revert changes mid-run.
 
 * **Blocked or quarantined actions:** behavioral shields may block specific registry writes or script steps mid-execution, leaving a tweak **partially applied**.
 * **24/7 silent overwrites:** companion optimizers, OEM suites, or policy-enforcing security agents may reset power plans, network parameters, or telemetry keys on schedule or reboot.
@@ -50,7 +50,7 @@ In **Release** builds, requests `SeProfileSingleProcessPrivilege` and `SeIncreas
 ### Dated Files & Safe System Cleanup
 **Risk: 🟢 Low**
 
-Scans and cleans safe temporary caches (`%TEMP%`, `C:\Windows\Temp`, Windows Update download cache, old logs, and inactive files matching the selected age threshold in days: `7`, `15`, `30`, or `90`). Locked files currently in use by Windows are skipped safely.
+Scans and cleans user-selected opt-in categories: temporary caches (`%TEMP%`, `C:\Windows\Temp`), Windows graphics/Explorer icon & thumbnail caches, Windows Update download cache, old `.log` / crash dump files, and — exclusively when opted in — incomplete temporary download artifacts in `Downloads` (`.crdownload`, `.opdownload`, `.part`, `.tmp`, `.temp` older than the selected threshold of `7`, `15`, `30`, or `90` days, sent safely to the **Recycle Bin** rather than permanently deleted). Personal documents are never targeted, NTFS junctions/symlinks are skipped, and locked files currently in use by Windows are ignored safely.
 
 ### System Power Modes (`Eco` / `Balanced` / `High Performance`)
 **Risk: 🟢 Low**
@@ -101,8 +101,8 @@ These policy keys can be deleted cleanly via `10_undo_all.bat`. Affects Windows 
 ### 05 — High Performance Power Plan (`05_power_plan.bat`)
 **Risk: 🟢 Low**
 
-* Activates the High Performance plan and reduces USB/disk sleep latency (increases idle power draw on battery-powered laptops).
-* Disabling hibernation removes `hiberfil.sys`; re-enable anytime with `10_undo_all.bat` or `powercfg /h on`.
+* Activates the canonical High Performance scheme without creating orphaned duplicate power plans, and reduces AC USB/disk sleep latency (increases idle power draw on battery-powered laptops).
+* **Hibernation is preserved by default** in automated/UI runs (`AUTO_CONFIRM`) to protect laptops on battery; it is disabled (`hiberfil.sys` removed) only if explicitly confirmed, and can be re-enabled anytime via `10_undo_all.bat` or `powercfg /h on`.
 * Disabling Fast Startup produces slightly slower cold shutdowns in exchange for cleaner kernel/driver initialization on boot.
 
 ### 06 — Visual Tweaks (`06_visual_tweaks.bat`)
@@ -135,7 +135,7 @@ Reverts tweaks by deleting added Group Policy keys, restoring Windows 11 default
 ### 11 — Remove Bloatware (`11_remove_bloatware.bat`)
 **Risk: 🟢 Low**
 
-Removes pre-installed consumer UWP apps via PowerShell without touching core OS dependencies. Removed Store apps can be reinstalled anytime via the Microsoft Store.
+Removes only pure promotional/Bing UWP bloatware via PowerShell while explicitly preserving productivity, work, media, and gaming apps (Teams Work/School, Outlook, OneDrive, Xbox/Game Pass, Clipchamp, Spotify, Media Player, To Do, Power Automate). Removed Store apps can be reinstalled anytime via the Microsoft Store.
 
 ### 12 — Deep Cache & Temp Cleanup (`12_system_cleanup.bat`)
 **Risk: 🟢 None**
@@ -145,7 +145,7 @@ Clears official Windows temporary folders (`%TEMP%`, `C:\Windows\Temp`), flushes
 ### 13 — Complete Windows 11 Debloat (`13_win11_debloat.bat`)
 **Risk: 🟡 Medium**
 
-Combines UWP bloatware removal with disabling Copilot, Recall, taskbar Widgets, and sponsored Start/Search suggestions.
+Combines pure promotional UWP bloatware removal with reversible policy keys disabling Copilot, Recall, taskbar Widgets, and sponsored Start/Search suggestions — while preserving Teams (Work/School), Outlook, OneDrive, Xbox/Game Pass, Clipchamp, and user media apps.
 
 > [!CAUTION]
 > Because multiple consumer features are disabled together, create a System Restore Point (`01_restore_point.bat`) beforehand. Individual Store apps remain reinstallable from the Microsoft Store.

@@ -22,7 +22,7 @@
 **Risco: 🟡 Médio (Operacional / Estado Parcial)**
 
 > [!WARNING]
-> Como o BitShift ainda não possui assinatura digital e o módulo **System Tweaks** invoca ferramentas nativas do Windows (`cmd.exe`, `reg.exe`, `sc.exe`, `powershell.exe`, `powercfg.exe`) para alterar chaves em `HKLM`/`HKCU` e serviços, **monitores comportamentais 24/7 e mecanismos HIPS** (como **Kaspersky System Watcher**, Bitdefender Advanced Threat Defense ou outras proteções de endpoint/registro) podem interceptar ou reverter mudanças no meio da execução.
+> Como o BitShift ainda é um build open-source sem assinatura digital (enquanto constrói a adoção pública exigida para certificação gratuita via SignPath Foundation — veja [`SECURITY.md`](../SECURITY.md#code-signing--windows-smartscreen-notice)), o Windows pode exibir um alerta do **SmartScreen** na primeira execução. Além disso, como o módulo **System Tweaks** invoca ferramentas nativas do Windows (`cmd.exe`, `reg.exe`, `sc.exe`, `powershell.exe`, `powercfg.exe`) a partir do `System32` para alterar chaves em `HKLM`/`HKCU` e serviços, **monitores comportamentais 24/7 e mecanismos HIPS** (como **Kaspersky System Watcher**, Bitdefender Advanced Threat Defense ou outras proteções de endpoint/registro) podem interceptar ou reverter mudanças no meio da execução.
 
 * **Ações bloqueadas ou colocadas em quarentena:** escudos comportamentais podem interromper gravações específicas no Registro ou etapas de scripts, deixando um ajuste **parcialmente aplicado**.
 * **Sobrescritas silenciosas 24/7:** outros otimizadores, suítes de fabricantes ou agentes de política corporativa podem reverter planos de energia, parâmetros de rede ou chaves de telemetria em agendamentos ou na reinicialização.
@@ -50,7 +50,7 @@ Em compilações **Release**, solicita os privilégios `SeProfileSingleProcessPr
 ### Arquivos Antigos e Limpeza Segura do Sistema
 **Risco: 🟢 Baixo**
 
-Escaneia e remove caches temporários seguros (`%TEMP%`, `C:\Windows\Temp`, cache de download do Windows Update, logs antigos e arquivos inativos conforme o limite de dias escolhido: `7`, `15`, `30` ou `90`). Arquivos bloqueados em uso pelo Windows são ignorados com segurança.
+Escaneia e remove apenas as categorias opt-in escolhidas pelo usuário: temporários (`%TEMP%`, `C:\Windows\Temp`), cache de miniaturas/ícones e Direct3D do Windows, cache de download do Windows Update, logs `.log` antigos / dumps de falha e — somente quando selecionado — artefatos temporários de downloads incompletos em `Downloads` (`.crdownload`, `.opdownload`, `.part`, `.tmp`, `.temp` mais antigos que `7`, `15`, `30` ou `90` dias, enviados para a **Lixeira** em vez de apagados permanentemente). Documentos pessoais nunca são tocados, symlinks/NTFS junctions são ignorados e arquivos bloqueados em uso pelo Windows são pulados com segurança.
 
 ### Modos de Energia do Sistema (`Eco` / `Balanced` / `High Performance`)
 **Risco: 🟢 Baixo**
@@ -101,8 +101,8 @@ São chaves de política que podem ser removidas de forma limpa via `10_undo_all
 ### 05 — Plano de Energia Alto Desempenho (`05_power_plan.bat`)
 **Risco: 🟢 Baixo**
 
-* Ativa o plano de Alto Desempenho e reduz a latência de suspensão de USB/disco (aumenta o consumo em repouso em notebooks fora da tomada).
-* Desativar a hibernação remove o arquivo `hiberfil.sys`; reative quando quiser via `10_undo_all.bat` ou `powercfg /h on`.
+* Ativa o plano canônico de Alto Desempenho sem criar planos duplicados órfãos e reduz a latência de suspensão de USB/disco em tomada AC (aumenta o consumo em repouso em notebooks fora da tomada).
+* **A hibernação é preservada por padrão** em execuções automáticas/via interface (`AUTO_CONFIRM`) para proteger notebooks na bateria; só é desativada (`hiberfil.sys` removido) mediante confirmação explícita, podendo ser reativada via `10_undo_all.bat` ou `powercfg /h on`.
 * Desativar a Inicialização Rápida torna o desligamento a frio ligeiramente mais lento em troca de uma inicialização mais limpa de kernel e drivers no boot.
 
 ### 06 — Ajustes Visuais (`06_visual_tweaks.bat`)
@@ -135,7 +135,7 @@ Reverte os ajustes removendo as chaves de Diretiva de Grupo adicionadas, restaur
 ### 11 — Remover Bloatware (`11_remove_bloatware.bat`)
 **Risco: 🟢 Baixo**
 
-Remove aplicativos UWP pré-instalados via PowerShell sem tocar em dependências essenciais do sistema. Aplicativos removidos podem ser reinstalados a qualquer momento pela Microsoft Store.
+Remove apenas bloatware promocional/Bing puro via PowerShell, preservando explicitamente aplicativos de produtividade, trabalho, mídia e jogos do usuário (Teams Work/School, Outlook, OneDrive, Xbox/Game Pass, Clipchamp, Spotify, Media Player, To Do e Power Automate). Aplicativos removidos podem ser reinstalados a qualquer momento pela Microsoft Store.
 
 ### 12 — Limpeza Profunda de Cache e Temporários (`12_system_cleanup.bat`)
 **Risco: 🟢 Nenhum**
@@ -145,7 +145,7 @@ Limpa pastas temporárias oficiais do Windows (`%TEMP%`, `C:\Windows\Temp`), esv
 ### 13 — Debloat Completo do Windows 11 (`13_win11_debloat.bat`)
 **Risco: 🟡 Médio**
 
-Combina a remoção de bloatware UWP com a desativação de Copilot, Recall, Widgets da barra de tarefas e sugestões patrocinadas no Iniciar/Busca.
+Combina a remoção de bloatware promocional UWP puro com diretivas reversíveis que desativam Copilot, Recall, Widgets da barra de tarefas e sugestões patrocinadas no Iniciar/Busca — preservando Teams (Work/School), Outlook, OneDrive, Xbox/Game Pass, Clipchamp e aplicativos de mídia do usuário.
 
 > [!CAUTION]
 > Como diversos recursos de consumo são desativados em conjunto, crie um Ponto de Restauração (`01_restore_point.bat`) antes da execução. Aplicativos individuais continuam disponíveis para reinstalação na Microsoft Store.

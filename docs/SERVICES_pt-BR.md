@@ -16,10 +16,10 @@
 | Serviço / Camada | Responsabilidade | APIs / Mecanismo | Privilégio |
 | :--- | :--- | :--- | :--- |
 | **Telemetria de Hardware** | Coleta de CPU, GPU, RAM e Armazenamento com *polling* pausado quando minimizado ou fora da aba ativa | Win32 / WMI / Performance Counters | Padrão (User) |
-| **PC Boost & Memória** | Troca de planos de energia (`Eco`, `Balanced`, `High Performance`), limpeza de temporários e purga de *Standby List* | `powercfg`, Win32 File I/O, `ntdll.dll` (`NtSetSystemInformation`) | Sob demanda (UAC) |
-| **Catálogo de Tweaks** | Execução isolada, verificação SHA-256 e reversão dos 18 ajustes modulares selecionáveis (mais `00_run_all.bat` e `10_undo_all.bat`) com Ponto de Restauração | Process runner isolado / WMI `SystemRestore` | Elevado (UAC) |
-| **Bandeja Nativa (System Tray)** | Ícone, menu de contexto e minimização com baixo consumo de RAM sem dependências externas de WinForms | P/Invoke (`Shell_NotifyIconW`) | Padrão (User) |
-| **Verificação de Atualizações** | Consulta assíncrona à API de Releases do GitHub (`UpdateCheckService`) com validação de versão | `HttpClient` (GitHub Releases API) | Padrão (User) |
+| **PC Boost & Memória** | Fachada modular (`OptimizationService` → `Services/Optimization/*`: `PowerPlanService`, `DiskCleaner`, `RamOptimizer`, `SafeFileEnumerator`) para planos de energia, limpeza segura opt-in e purga de *Standby List* | `powercfg`, Win32 File I/O (anti-symlink), `ntdll.dll` (`NtSetSystemInformation`) | Sob demanda (UAC) |
+| **Catálogo de Tweaks** | Execução isolada, verificação SHA-256 anti-TOCTOU dos 24 arquivos `.bat` empacotados (18 ajustes selecionáveis, `00_run_all.bat`, `10_undo_all.bat` e 4 auxiliares em `_lib/`) e suporte a Ponto de Restauração | Process runner isolado (`System32`) / WMI `SystemRestore` | Elevado (UAC) |
+| **Bandeja Nativa (System Tray)** | Ícone, menu de contexto e minimização com baixo consumo de RAM sem dependências externas de WinForms | `[LibraryImport]` P/Invoke (`Shell_NotifyIconW`) | Padrão (User) |
+| **Atualizações & Feedback Opcional** | Consulta assíncrona à API de Releases do GitHub (`UpdateCheckService`) e avaliação opcional/anônima (`FeedbackService`, zero PII) | `HttpClient` (GitHub Releases API / Supabase RPC) | Padrão (User) |
 | **Localização & Tema** | Alternância em tempo real entre PT-BR / EN e sincronização de tema claro/escuro com a cor de destaque do Windows | ResourceDictionaries / WPF-UI | Padrão (User) |
 
 ---

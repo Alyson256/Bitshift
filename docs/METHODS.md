@@ -55,11 +55,12 @@
 
 ---
 
-## 5. Reversibility, Transparency & Diagnostics
+## 5. Reversibility, Integrity & Per-User Isolation
 
-* **Restore Points & Rollback:** `01_restore_point.bat` creates a native Windows Restore Point prior to modifications, and `10_undo_all.bat` removes policy keys to restore Windows defaults.
-* **User-controlled export:** **Overview → Export** writes `.json` or `.txt` files only to the location chosen via `SaveFileDialog`.
-* **Local crash logging:** unhandled exceptions are logged locally to `%LocalAppData%\Bitshift\crash.log`, with zero external telemetry or data transmission.
+* **Restore Points & Rollback:** `01_restore_point.bat` creates a native Windows Restore Point prior to modifications, and `10_undo_all.bat` removes policy keys and restores Windows defaults.
+* **Anti-TOCTOU SHA-256 Script Guard:** all 24 bundled `.bat` files (`20` root scripts + `4` `_lib/` helpers) are verified against embedded SHA-256 hashes before execution and staged inside a per-user ACL-protected directory.
+* **Hardened Win32 P/Invoke & NTFS Safety:** native interop is isolated under `Services/Native/*` using `[LibraryImport]` and `DefaultDllImportSearchPaths(DllImportSearchPath.System32)` (blocking DLL search-order hijacking), system executables resolve strictly from `System32`, and directory walkers block NTFS junctions/symlinks.
+* **User-controlled export & local crash logging:** **Overview → Export** writes `.json` or `.txt` files only to the path chosen via `SaveFileDialog`. Unhandled exceptions are written locally to ACL-isolated `%LocalAppData%\Bitshift\crash.log` with user profile paths redacted, size-capped, and zero external telemetry.
 
 > [!TIP]
 > **Safe Mock-First development:** in **Debug** mode, `App.xaml.cs` enables mock services by default. Set `BITSHIFT_MOCK_SCENARIO=normal|slow|empty|error|uac-denied` (or run `mock.bat`) to exercise every UI state without modifying Windows.

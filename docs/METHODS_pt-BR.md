@@ -55,11 +55,12 @@
 
 ---
 
-## 5. Reversibilidade, Transparência & Diagnóstico
+## 5. Reversibilidade, Integridade & Isolamento por Usuário
 
-* **Pontos de Restauração e Reversão:** `01_restore_point.bat` cria um Ponto de Restauração nativo antes das alterações e `10_undo_all.bat` remove chaves de diretiva para restaurar os padrões do Windows.
-* **Exportação sob controle do usuário:** **Visão Geral → Exportar** grava `.json` ou `.txt` exclusivamente no caminho escolhido via `SaveFileDialog`.
-* **Registro de falhas local:** exceções não tratadas são gravadas localmente em `%LocalAppData%\Bitshift\crash.log`, sem telemetria nem envio externo de dados.
+* **Pontos de Restauração e Reversão:** `01_restore_point.bat` cria um Ponto de Restauração nativo antes das alterações e `10_undo_all.bat` remove chaves de diretiva e restaura os padrões do Windows.
+* **Guarda SHA-256 Anti-TOCTOU nos Scripts:** todos os 24 arquivos `.bat` empacotados (`20` scripts principais + `4` auxiliares em `_lib/`) têm o hash SHA-256 validado antes da execução e são copiados para um diretório temporário isolado por ACL do usuário.
+* **P/Invoke Endurecido & Segurança NTFS:** chamadas Win32 ficam isoladas em `Services/Native/*` com `[LibraryImport]` e `DefaultDllImportSearchPaths(DllImportSearchPath.System32)` (prevenção de *DLL Search Order Hijacking*), binários nativos são resolvidos exclusivamente a partir do `System32` e a varredura de arquivos bloqueia NTFS junctions/symlinks.
+* **Exportação sob controle do usuário & log local:** **Visão Geral → Exportar** grava `.json` ou `.txt` exclusivamente no caminho escolhido via `SaveFileDialog`. Exceções não tratadas são gravadas localmente em `%LocalAppData%\Bitshift\crash.log` protegido por ACL por usuário, com redação de caminhos do perfil, limite de tamanho e zero telemetria externa.
 
 > [!TIP]
 > **Desenvolvimento seguro via Mocks:** em modo **Debug**, `App.xaml.cs` ativa serviços simulados por padrão. Defina a variável de ambiente `BITSHIFT_MOCK_SCENARIO=normal|slow|empty|error|uac-denied` (ou execute `mock.bat`) para validar todos os estados da interface sem tocar no sistema.

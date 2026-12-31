@@ -35,6 +35,9 @@
 > [!IMPORTANT]
 > **Strictly User-Mode (Ring-3):** BitShift installs **zero kernel drivers** and avoids anti-cheat conflicts. Elevated privileges (UAC) are requested strictly on demand for system-level tweaks or Standby List memory cleanup.
 
+> [!NOTE]
+> **Windows SmartScreen Notice (Unsigned Open-Source Build):** Because BitShift is an independent open-source project still building public adoption (a requirement for free open-source code signing certificates such as SignPath Foundation), Windows may display a **SmartScreen** warning on first launch. Verify `SHA256SUMS.txt` from the GitHub Release (or build locally from source via `dotnet publish`), then click **More info → Run anyway** — see [`SECURITY.md`](./SECURITY.md#code-signing--windows-smartscreen-notice).
+
 > [!WARNING]
 > **Before running tweaks or cleanups in Release mode:** review [`docs/RISKS.md`](./docs/RISKS.md) for script-by-script impact (including potential conflicts with 24/7 antivirus/registry monitors) and create a Windows Restore Point (`01_restore_point.bat`).
 

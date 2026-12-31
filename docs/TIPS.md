@@ -54,7 +54,7 @@ On the *"Let's connect you to a network"* screen, press `Shift + F10` to open Co
 > **Keep Windows Defender enabled:** no privacy or telemetry tweak in BitShift disables, pauses, or weakens native Defender protection.
 
 > [!WARNING]
-> **Antivirus suites with 24/7 behavioral shields or registry guards** (such as Kaspersky, Bitdefender, or similar): verify `SHA256SUMS.txt` first, watch the live BitShift console for blocked writes, and never run competing optimizers simultaneously (see [`RISKS.md`](./RISKS.md) for details).
+> **Windows SmartScreen & 24/7 antivirus suites:** because BitShift is currently an unsigned open-source build (still building community adoption for free code signing), Windows SmartScreen may prompt on first run (**More info → Run anyway** after verifying `SHA256SUMS.txt` — see [`SECURITY.md`](../SECURITY.md#code-signing--windows-smartscreen-notice)). If you use 24/7 behavioral shields or registry guards (such as Kaspersky, Bitdefender, or similar), watch the live BitShift console for blocked writes and never run competing optimizers simultaneously (see [`RISKS.md`](./RISKS.md)).
 
 * **Optional:** turn off *"Automatic sample submission"* in **Windows Security** if you prefer to avoid automatic uploads.
 * **Fast, clean install of essential utilities via `winget`:**
